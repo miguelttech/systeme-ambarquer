@@ -538,3 +538,48 @@ Pour la Gare, « Cube 3D » est gratuit mais incompatible avec son montage : la 
 **Vérification :** `tsc` sans erreur ; captures relues (accueil, catalogue sur ordinateur et mobile, fiche, Ma croix, Studio).
 
 **Remarque :** les .BIN de `proteus/` ont été réécrits par une publication depuis l'application le 18/12 à 00 h 05. Ils sont laissés hors des commits.
+
+## 14. Studio de création : tout fonctionne, et on voit ce qu'on fait
+
+**Problèmes constatés et causes :**
+
+| Problème | Cause |
+|---|---|
+| « Les effets ne font rien » | Cliquer sur un effet ne faisait que le sélectionner : il fallait ensuite « Ajouter les images ». Sur une image vide, l'effet produisait des images vides. À 31 images/s, 12 images duraient 0,4 s. |
+| « La lecture ne marche pas » | Avec une seule image, il n'y a rien à faire défiler, et aucun message ne le disait. |
+| « Le texte ne s'affiche pas » | Le texte saisi ne se posait qu'en cliquant ensuite sur la grille, sans bouton ni aperçu. En police 5 × 7, un mot de plus de 2 ou 3 lettres dépassait de l'écran. |
+| « La gomme efface trop » | Elle reprenait l'épaisseur et la symétrie du crayon, sans montrer les LED concernées. |
+| « À quoi sert le crayon ? » | Il *inversait* les LED : repasser sur une LED allumée l'éteignait. |
+
+**Corrections** (`components/Studio.tsx`, `lib/studio.ts`) :
+- **Outils.** Ils sont nommés dans la barre : Dessiner, Gomme, Ligne, Rectangle, Ellipse, Remplir, Texte, Tampon. Une bande sous la barre rappelle l'outil actif et son usage. « Dessiner » allume toujours ; « Gomme » éteint toujours.
+- **Empreinte au survol.** Ce que l'outil va toucher est dessiné avant le clic : taille, symétrie, texte, tampon. Pour la gomme, les LED concernées sont entourées en rouge.
+- **Texte.**
+  - Saisie, aperçu, puis « Poser au centre » (ou touche Entrée), ou un clic sur la grille.
+  - Ajustement automatique : grandes lettres 5 × 7 si le texte tient sur une ligne, sinon petite police 3 × 5 sur deux lignes, avec les mots longs coupés en parts égales.
+  - Au-delà, « Faire défiler ce texte » crée l'animation défilante. Elle est insérée après l'image courante : elle ne remplace plus tout.
+- **Tampons.** Bouton « Poser au centre », en plus du clic sur la grille.
+- **Effets.**
+  - Aperçu animé avant de les ajouter, avec un message clair si l'image est vide.
+  - La durée de l'effet est réglée en images et en secondes (0,8 s par défaut, quelle que soit la vitesse).
+  - « Ajouter à l'animation et lire » insère les images puis lance la lecture. L'aperçu reste figé sur l'image de départ pendant la lecture.
+- **Nouveautés.**
+  - « Image depuis un fichier » : une photo ou un logo est réduit à 16 × 16, avec un seuil de lumière réglable et une option pour inverser. On peut remplacer l'image courante ou en créer une nouvelle.
+  - « Rendre l'image symétrique maintenant ».
+- **Lisibilité.**
+  - Panneau des images plus large, textes en 13–14 px, vignettes plus grandes, mention « vide ».
+  - Bouton « Lire / Pause » avec son libellé, messages qui disparaissent seuls.
+  - L'état « ● non enregistré » est mis en évidence.
+- **Nom.** L'entrée du menu s'appelle « Studio de création », pour tous les comptes, administrateur compris.
+- **Modifications de l'administrateur.** Quand l'admin modifie dans le Studio une animation fournie avec le catalogue, elle est marquée (`editee`). La mise à jour du catalogue au démarrage ne l'écrase plus.
+
+**Administration :** les statistiques tiennent dans une bande compacte, et le catalogue remonte en haut de la page.
+
+**Vérification par un test d'interaction** (Chrome sans fenêtre, vrais clics et vraies touches) : 12 points sur 12 réussis, sans aucune erreur dans la console.
+- Tampon : croix de 33 LED.
+- Gomme : un clic éteint exactement 1 LED ; glissée sur une ligne, elle efface exactement cette ligne.
+- Dessiner deux fois au même endroit : la LED reste allumée.
+- Trait glissé : 16 LED.
+- Texte « GARDE » posé.
+- Aperçu de l'effet affiché, « Zoom avant » ajoute 25 images, et la lecture avance.
+- « PHARMACIE DE GARDE » défilant ajouté.

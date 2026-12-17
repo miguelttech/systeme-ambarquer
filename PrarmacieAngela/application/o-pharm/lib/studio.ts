@@ -111,6 +111,110 @@ export function pointsTexte(texte: string, x: number, y: number): Point[] {
   return pts;
 }
 
+// petite police 3 x 5 : 4 caractères par ligne, deux lignes sur l'écran 16 x 16
+const PETITE: Record<string, string> = {
+  "A": ".#.#.#####.##.#",
+  "B": "##.#.###.#.###.",
+  "C": ".###..#..#...##",
+  "D": "##.#.##.##.###.",
+  "E": "####..##.#..###",
+  "F": "####..##.#..#..",
+  "G": ".###..#.##.#.##",
+  "H": "#.##.#####.##.#",
+  "I": "###.#..#..#.###",
+  "J": "..#..#..##.#.#.",
+  "K": "#.##.###.#.##.#",
+  "L": "#..#..#..#..###",
+  "M": "#.########.##.#",
+  "N": "##.#.##.##.##.#",
+  "O": ".#.#.##.##.#.#.",
+  "P": "##.#.###.#..#..",
+  "Q": ".#.#.##.###..##",
+  "R": "##.#.###.#.##.#",
+  "S": ".###...#...###.",
+  "T": "###.#..#..#..#.",
+  "U": "#.##.##.##.####",
+  "V": "#.##.##.##.#.#.",
+  "W": "#.##.########.#",
+  "X": "#.##.#.#.#.##.#",
+  "Y": "#.##.#.#..#..#.",
+  "Z": "###..#.#.#..###",
+  "0": "####.##.##.####",
+  "1": ".#.##..#..#.###",
+  "2": "##...#.#.#..###",
+  "3": "##...#.#...###.",
+  "4": "#.##.####..#..#",
+  "5": "####..##...###.",
+  "6": ".###..####.####",
+  "7": "###..#.#..#..#.",
+  "8": "####.#####.####",
+  "9": "####.####..###.",
+  " ": "...............",
+  "-": "......###......",
+  "/": "..#..#.#.#..#..",
+  "+": "....#.###.#....",
+  "!": ".#..#..#.....#.",
+  ".": ".............#.",
+  ":": "....#.....#....",
+  "'": ".#..#..........",
+};
+
+const normaliser = (texte: string) =>
+  texte.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+
+/** Découpe le texte en lignes de 4 caractères au plus (en coupant aux espaces si possible). */
+function lignesPetites(texte: string): string[] {
+  const mots = normaliser(texte).trim().split(/\s+/).filter(Boolean);
+  const lignes: string[] = [];
+  let cur = "";
+  for (let m of mots) {
+    if (m.length > 4) {                                   // mot long : coupé en parts égales (GAR / DE)
+      if (cur) { lignes.push(cur); cur = ""; }
+      const parts = Math.ceil(m.length / 4), taille = Math.ceil(m.length / parts);
+      for (let i = 0; i < m.length; i += taille) lignes.push(m.slice(i, i + taille));
+      continue;
+    }
+    if (!m) continue;
+    if (!cur) cur = m;
+    else if (cur.length + 1 + m.length <= 4) cur += " " + m;
+    else { lignes.push(cur); cur = m; }
+  }
+  if (cur) lignes.push(cur);
+  return lignes;
+}
+
+export type TexteCompose = { pts: Point[]; police: "grande" | "petite" | "trop-long" };
+
+/**
+ * Le texte tel qu'il tiendra sur UNE image, centré sur (cx, cy) :
+ * police 5 × 7 s'il tient sur une ligne, sinon police 3 × 5 sur une ou deux lignes ; sinon « trop-long »
+ * (il faut alors le faire défiler).
+ */
+export function composerTexte(texte: string, cx = 8, cy = 8): TexteCompose {
+  const t = normaliser(texte).trim();
+  if (!t) return { pts: [], police: "grande" };
+  const cols = colonnesDuTexte(t);
+  while (cols.length && cols[cols.length - 1] === 0) cols.pop();
+  if (cols.length <= N) {
+    const x0 = Math.round(cx - cols.length / 2), y0 = Math.round(cy - 3.5);
+    return { pts: pointsTexte(t, x0, y0), police: "grande" };
+  }
+  const lignes = lignesPetites(t);
+  if (lignes.length > 2) return { pts: [], police: "trop-long" };
+  const pts: Point[] = [];
+  const hauteur = lignes.length * 5 + (lignes.length - 1) * 2;
+  const y0 = Math.round(cy - hauteur / 2);
+  lignes.forEach((l, j) => {
+    const largeur = l.length * 4 - 1;
+    const x0 = Math.round(cx - largeur / 2);
+    [...l].forEach((c, i) => {
+      const m = PETITE[c] ?? PETITE[" "];
+      for (let r = 0; r < 5; r++) for (let q = 0; q < 3; q++) if (m[r * 3 + q] === "#") pts.push([x0 + i * 4 + q, y0 + j * 7 + r]);
+    });
+  });
+  return { pts, police: "petite" };
+}
+
 // ------------------------------------------------------------------------------------------ tampons
 const motif = (lignes: string[]) => lignes;
 export const TAMPONS: Record<string, { nom: string; motif: string[] }> = {

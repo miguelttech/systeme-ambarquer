@@ -111,6 +111,8 @@ function migrer(db: DatabaseSync) {
   if (!colsA.includes("duree_image_ms"))
     db.exec("ALTER TABLE animations ADD COLUMN duree_image_ms INTEGER NOT NULL DEFAULT 256");
   // generations : fichiers telecharges en zip, ou publies directement dans le projet Proteus
+  // 1 : l'administration a modifie l'animation dans le Studio ; le seed ne l'ecrase plus au demarrage
+  if (!colsA.includes("editee")) db.exec("ALTER TABLE animations ADD COLUMN editee INTEGER NOT NULL DEFAULT 0");
   const colsG = (db.prepare("PRAGMA table_info(generations)").all() as { name: string }[]).map((c) => c.name);
   if (!colsG.includes("via")) db.exec("ALTER TABLE generations ADD COLUMN via TEXT NOT NULL DEFAULT 'zip'");
 }
@@ -140,7 +142,7 @@ function remplir(db: DatabaseSync) {
   // un motif du seed modifie (categorie, images, description) est reporte sur la base existante
   const maj = db.prepare(
     `UPDATE animations SET categorie = ?, description = ?, trames = ?, duree_image_ms = ?
-     WHERE slug = ? AND origine = 'catalogue' AND (categorie <> ? OR description <> ? OR duree_image_ms <> ? OR trames <> ?)`,
+     WHERE slug = ? AND origine = 'catalogue' AND editee = 0 AND (categorie <> ? OR description <> ? OR duree_image_ms <> ? OR trames <> ?)`,
   );
   for (const g of graines) {
     const trames = JSON.stringify(g.trames);

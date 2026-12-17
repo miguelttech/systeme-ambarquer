@@ -115,13 +115,13 @@ export function Coque({ infos, children }: { infos: InfosCoque; children: React.
         <div className={`px-3 pb-3 pt-2 ${compact ? "flex justify-center" : ""}`}>
           <Link
             href="/studio"
-            title={admin ? "Ajouter une animation au catalogue" : "Créer une animation"}
+            title="Studio de création : dessiner et animer"
             className={`flex h-14 items-center gap-3 rounded-2xl bg-emeraude-50 font-semibold text-teinte-texte shadow-[var(--ombre)] transition hover:brightness-95 ${
               compact ? "w-14 justify-center" : "px-5"
             }`}
           >
             <PencilLine size={22} strokeWidth={1.8} className="shrink-0" />
-            {!compact && <span className="whitespace-nowrap">{admin ? "Ajouter au catalogue" : "Créer une animation"}</span>}
+            {!compact && <span className="whitespace-nowrap">Studio de création</span>}
           </Link>
         </div>
 

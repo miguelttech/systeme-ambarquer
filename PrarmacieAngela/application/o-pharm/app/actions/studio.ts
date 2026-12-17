@@ -52,7 +52,7 @@ export async function enregistrerCreation(d: Donnees): Promise<ResultatStudio> {
       const r = db
         .prepare(
           `UPDATE animations SET titre = ?, description = ?, categorie = ?, formule = ?, trames = ?, duree_image_ms = ?,
-           prix = CASE WHEN ? = 'gratuite' THEN 0 ELSE prix END WHERE slug = ? AND origine = 'catalogue'`,
+           prix = CASE WHEN ? = 'gratuite' THEN 0 ELSE prix END, editee = 1 WHERE slug = ? AND origine = 'catalogue'`,
         )
         .run(titre, description, categorie, formule, json, d.dureeImageMs, formule, d.slug);
       if (Number(r.changes) === 0) return { ok: false, erreur: "Animation introuvable." };

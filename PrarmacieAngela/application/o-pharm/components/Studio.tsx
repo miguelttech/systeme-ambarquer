@@ -1,8 +1,12 @@
 "use client";
 /**
- * Studio plein écran, organisé comme un logiciel de design :
- * barre d'outils en haut, images à gauche, plan de travail au centre, propriétés à droite, ligne de temps en bas.
- * Raccourcis : B crayon, E gomme, L ligne, R rectangle, O ellipse, G remplissage, T texte, S tampon,
+ * Studio de création, plein écran, organisé comme un logiciel de design :
+ * outils en haut (avec leur nom), images à gauche, plan de travail au centre, propriétés à droite, lecture en bas.
+ *
+ * Principe : ce qui va changer se voit avant de cliquer. Au survol du plan, l'empreinte exacte de l'outil
+ * (épaisseur, symétrie, texte, tampon) est dessinée en transparence ; un effet se prévisualise avant d'être ajouté.
+ *
+ * Raccourcis : B dessiner, E gomme, L ligne, R rectangle, O ellipse, G remplir, T texte, S tampon,
  * ← → image précédente / suivante, Espace lecture, N nouvelle image, Ctrl+D dupliquer, Suppr retirer,
  * Ctrl+Z annuler, Ctrl+Y ou Ctrl+Maj+Z rétablir, Ctrl+S enregistrer.
  */
@@ -10,15 +14,15 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, useTransition 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Circle, Contrast, Copy, Eraser, FlipHorizontal2, FlipVertical2, Layers,
-  Minus, PaintBucket, Pause, Pencil, Play, Plus, Redo2, RotateCcw, RotateCw, Save, Square, SquareDashed, Stamp,
-  Trash2, Type, Undo2, Wand2,
+  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Circle, Contrast, Copy, Eraser, FlipHorizontal2, FlipVertical2, ImageUp,
+  Layers, Minus, PaintBucket, Pause, Pencil, Play, Plus, Redo2, RotateCcw, RotateCw, Save, Square, SquareDashed,
+  Stamp, Trash2, Type, Undo2, Wand2,
 } from "lucide-react";
 import { CroixLed } from "./CroixLed";
 import { messageDefilant } from "@/lib/police";
 import {
-  allumee, decaler, EFFETS, ellipse, epaissir, genererEffet, ligne, miroirH, miroirV, negatif, poser, pointsTampon,
-  pointsTexte, rectangle, remplir, symetriser, TAMPONS, tourner90, VIDE, type Point, type Symetrie,
+  allumee, composerTexte, decaler, depuisFonction, EFFETS, ellipse, epaissir, genererEffet, ligne, miroirH, miroirV,
+  negatif, poser, pointsTampon, rectangle, remplir, symetriser, TAMPONS, tourner90, VIDE, type Point, type Symetrie,
 } from "@/lib/studio";
 import { enregistrerCreation, supprimerCreation } from "@/app/actions/studio";
 
@@ -26,15 +30,15 @@ type Trame = string[];
 type Outil = "crayon" | "gomme" | "ligne" | "rectangle" | "ellipse" | "remplir" | "texte" | "tampon";
 const VITESSES: Record<number, string> = { 256: "4 img/s", 128: "8 img/s", 64: "16 img/s", 32: "31 img/s" };
 
-const OUTILS: { id: Outil; nom: string; touche: string; icone: typeof Pencil }[] = [
-  { id: "crayon", nom: "Crayon", touche: "B", icone: Pencil },
-  { id: "gomme", nom: "Gomme", touche: "E", icone: Eraser },
-  { id: "ligne", nom: "Ligne", touche: "L", icone: Minus },
-  { id: "rectangle", nom: "Rectangle", touche: "R", icone: Square },
-  { id: "ellipse", nom: "Ellipse", touche: "O", icone: Circle },
-  { id: "remplir", nom: "Remplissage", touche: "G", icone: PaintBucket },
-  { id: "texte", nom: "Texte", touche: "T", icone: Type },
-  { id: "tampon", nom: "Tampon", touche: "S", icone: Stamp },
+const OUTILS: { id: Outil; nom: string; touche: string; aide: string; icone: typeof Pencil }[] = [
+  { id: "crayon", nom: "Dessiner", touche: "B", aide: "Allume les LED sous la souris", icone: Pencil },
+  { id: "gomme", nom: "Gomme", touche: "E", aide: "Éteint les LED sous la souris", icone: Eraser },
+  { id: "ligne", nom: "Ligne", touche: "L", aide: "Glissez d'un point à un autre", icone: Minus },
+  { id: "rectangle", nom: "Rectangle", touche: "R", aide: "Glissez d'un coin à l'autre", icone: Square },
+  { id: "ellipse", nom: "Ellipse", touche: "O", aide: "Glissez d'un coin à l'autre", icone: Circle },
+  { id: "remplir", nom: "Remplir", touche: "G", aide: "Inverse toute une zone d'un clic", icone: PaintBucket },
+  { id: "texte", nom: "Texte", touche: "T", aide: "Écrivez, puis posez le texte", icone: Type },
+  { id: "tampon", nom: "Tampon", touche: "S", aide: "Pose un motif tout prêt", icone: Stamp },
 ];
 
 export type InitialStudio = {
@@ -60,6 +64,9 @@ type Props = {
   retour: string;
 };
 
+const estVide = (t: Trame) => !t.some((l) => l.includes("#"));
+const nbEffetPour = (dureeMs: number) => Math.max(4, Math.min(48, Math.round(800 / dureeMs))); // ~0,8 s d'effet
+
 /** Vignette d'une image : ne se redessine que si son image change. */
 const Vignette = memo(function Vignette({ t, taille }: { t: Trame; taille: number }) {
   const trames = useMemo(() => [t], [t]);
@@ -69,7 +76,7 @@ const Vignette = memo(function Vignette({ t, taille }: { t: Trame; taille: numbe
 export function Studio(p: Props) {
   const { admin, capaciteMs, maxStudio, durees, initial } = p;
   const router = useRouter();
-  // ---------------------------------------------------------------- état du document et historique
+  // ---------------------------------------------------------------- document et historique
   const [trames, setTrames] = useState<Trame[]>(initial?.trames ?? [VIDE]);
   const [passe, setPasse] = useState<Trame[][]>([]);
   const [futur, setFutur] = useState<Trame[][]>([]);
@@ -106,7 +113,7 @@ export function Studio(p: Props) {
   };
   const modifierImage = (f: (t: Trame) => Trame) => changer((ts) => ts.map((t, i) => (i === k ? f(t) : t)));
 
-  // ---------------------------------------------------------------- outils
+  // ---------------------------------------------------------------- outils et panneaux
   const [outil, setOutil] = useState<Outil>("crayon");
   const [epaisseur, setEpaisseur] = useState(1);
   const [plein, setPlein] = useState(false);
@@ -116,18 +123,26 @@ export function Studio(p: Props) {
   const [tampon, setTampon] = useState("croix");
   const [onglet, setOnglet] = useState<"dessin" | "effets" | "animation">("dessin");
   const [effet, setEffet] = useState("apparition");
-  const [nbEffet, setNbEffet] = useState(12);
-  const [message, setMessage] = useState("");
+  const [nbEffet, setNbEffet] = useState(() => nbEffetPour(dureeMs));
   const [survol, setSurvol] = useState<Point | null>(null);
   const [apercuForme, setApercuForme] = useState<Trame | null>(null);
   const [lecture, setLecture] = useState(false);
   const [note, setNote] = useState<{ type: "ok" | "erreur"; texte: string } | null>(null);
+  const [photo, setPhoto] = useState<{ lum: number[]; seuil: number; inverse: boolean; nom: string } | null>(null);
   const [enCours, demarrer] = useTransition();
 
   const maxTrames = Math.min(maxStudio, capaciteMs === null ? maxStudio : Math.floor(capaciteMs / dureeMs));
   const courante = trames[k] ?? VIDE;
   const plan = useRef<HTMLDivElement>(null);
   const geste = useRef<{ depart: Point; base: Trame; valeur: boolean; dernier: Point } | null>(null);
+  const texte = useMemo(() => composerTexte(texteOutil), [texteOutil]);
+
+  useEffect(() => setNbEffet(nbEffetPour(dureeMs)), [dureeMs]);
+  useEffect(() => {
+    if (!note) return;
+    const id = setTimeout(() => setNote(null), 4500);
+    return () => clearTimeout(id);
+  }, [note]);
 
   const cellule = (e: React.PointerEvent): Point | null => {
     const r = plan.current?.getBoundingClientRect();
@@ -136,11 +151,18 @@ export function Studio(p: Props) {
     const y = Math.floor(((e.clientY - r.top) / r.height) * 16);
     return x >= 0 && x < 16 && y >= 0 && y < 16 ? [x, y] : null;
   };
-  const points = (pts: Point[]) => symetriser(epaissir(pts, epaisseur), symetrie);
+  const pinceau = (pts: Point[]) => symetriser(epaissir(pts, epaisseur), symetrie);
   const forme = (a: Point, b: Point): Point[] =>
     outil === "ligne" ? ligne(a[0], a[1], b[0], b[1])
       : outil === "rectangle" ? rectangle(a[0], a[1], b[0], b[1], plein)
         : ellipse(a[0], a[1], b[0], b[1], plein);
+  /** Ce que l'outil va toucher s'il est utilisé en c (affiché au survol). */
+  const empreinte = (c: Point): Point[] => {
+    if (outil === "texte") return symetriser(composerTexte(texteOutil, c[0], c[1]).pts, symetrie);
+    if (outil === "tampon") return symetriser(pointsTampon(tampon, c[0], c[1]), symetrie);
+    if (outil === "remplir") return [c];
+    return pinceau([c]);
+  };
 
   const appui = (e: React.PointerEvent) => {
     const c = cellule(e);
@@ -148,12 +170,15 @@ export function Studio(p: Props) {
     setLecture(false);
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     if (outil === "remplir") return modifierImage((t) => remplir(t, c[0], c[1]));
-    if (outil === "texte") return modifierImage((t) => poser(t, symetriser(pointsTexte(texteOutil, c[0], c[1]), symetrie), true));
-    if (outil === "tampon") return modifierImage((t) => poser(t, symetriser(pointsTampon(tampon, c[0], c[1]), symetrie), true));
-    const valeur = outil === "gomme" ? false : outil === "crayon" ? !allumee(courante, c[0], c[1]) : true;
+    if (outil === "texte") {
+      if (texte.police === "trop-long") return setNote({ type: "erreur", texte: "Texte trop long pour une image : utilisez « Faire défiler »." });
+      return modifierImage((t) => poser(t, empreinte(c), true));
+    }
+    if (outil === "tampon") return modifierImage((t) => poser(t, empreinte(c), true));
+    const valeur = outil !== "gomme"; // dessiner allume toujours, la gomme éteint toujours
     geste.current = { depart: c, base: courante, valeur, dernier: c };
-    if (outil === "crayon" || outil === "gomme") modifierImage((t) => poser(t, points([c]), valeur));
-    else setApercuForme(poser(courante, points(forme(c, c)), true));
+    if (outil === "crayon" || outil === "gomme") modifierImage((t) => poser(t, pinceau([c]), valeur));
+    else setApercuForme(poser(courante, pinceau(forme(c, c)), true));
   };
   const deplacement = (e: React.PointerEvent) => {
     const c = cellule(e);
@@ -164,10 +189,10 @@ export function Studio(p: Props) {
       if (c[0] === g.dernier[0] && c[1] === g.dernier[1]) return;
       const trait = ligne(g.dernier[0], g.dernier[1], c[0], c[1]); // pas de trous si la souris va vite
       g.dernier = c;
-      setTrames((ts) => ts.map((t, i) => (i === k ? poser(t, points(trait), g.valeur) : t))); // même geste : pas d'historique
+      setTrames((ts) => ts.map((t, i) => (i === k ? poser(t, pinceau(trait), g.valeur) : t))); // même geste : pas d'historique
     } else {
       g.dernier = c;
-      setApercuForme(poser(g.base, points(forme(g.depart, c)), true));
+      setApercuForme(poser(g.base, pinceau(forme(g.depart, c)), true));
     }
   };
   const relache = () => {
@@ -183,8 +208,10 @@ export function Studio(p: Props) {
 
   // ---------------------------------------------------------------- images
   const inserer = (nouvelles: Trame[], apres = true) => {
-    if (trames.length + nouvelles.length > maxTrames)
-      return setNote({ type: "erreur", texte: `À ${VITESSES[dureeMs]}, le montage accepte ${maxTrames} images au plus.` });
+    if (trames.length + nouvelles.length > maxTrames) {
+      setNote({ type: "erreur", texte: `À ${VITESSES[dureeMs]}, votre croix accepte ${maxTrames} images au plus.` });
+      return false;
+    }
     changer((ts) => [...ts.slice(0, k + (apres ? 1 : 0)), ...nouvelles, ...ts.slice(k + (apres ? 1 : 0))]);
     setK(k + (apres ? 1 : 0));
     return true;
@@ -204,22 +231,73 @@ export function Studio(p: Props) {
     });
     setK(j);
   };
-  const appliquerEffet = () => {
-    const def = EFFETS.find((x) => x.id === effet)!;
-    const suite = genererEffet(effet, courante, nbEffet, trames[k + 1]);
-    if (inserer(suite)) setNote({ type: "ok", texte: `${def.nom} : ${suite.length} images ajoutées après l'image ${k + 1}.` });
-  };
-  const genererMessage = () => {
-    if (!message.trim()) return;
-    let pas = 1;
-    let t = messageDefilant(message, pas);
-    while (t.length > maxTrames && pas < 8) t = messageDefilant(message, ++pas);
-    if (t.length > maxTrames) return setNote({ type: "erreur", texte: "Texte trop long : raccourcissez-le ou ralentissez." });
-    changer(() => t);
-    setK(0);
+  /** Ajoute une suite d'images ; si le document n'est qu'une image vide, la remplace. */
+  const ajouterSuite = (suite: Trame[], message: string) => {
+    const seuleVide = trames.length === 1 && estVide(trames[0]);
+    if (seuleVide) {
+      if (suite.length > maxTrames) return setNote({ type: "erreur", texte: `Trop d'images : ${maxTrames} au plus à cette vitesse.` });
+      changer(() => suite);
+      setK(0);
+    } else if (!inserer(suite)) return;
     setLecture(true);
-    if (titre === "Sans titre") setTitre(message.slice(0, 60));
+    setNote({ type: "ok", texte: message });
   };
+
+  // effets : aperçu calculé à partir de l'image choisie (figée pendant la lecture)
+  const kFige = useRef(0);
+  if (!lecture) kFige.current = k;
+  const kEffet = lecture ? Math.min(kFige.current, trames.length - 1) : k;
+  const baseEffet = trames[kEffet] ?? VIDE;
+  const defEffet = EFFETS.find((x) => x.id === effet)!;
+  const suiteEffet = useMemo(
+    () => (estVide(baseEffet) ? [] : genererEffet(effet, baseEffet, nbEffet, trames[kEffet + 1])),
+    [effet, baseEffet, nbEffet, trames, kEffet],
+  );
+  const appliquerEffet = () => {
+    if (!suiteEffet.length) return;
+    if (trames.length + suiteEffet.length > maxTrames)
+      return setNote({ type: "erreur", texte: `À ${VITESSES[dureeMs]}, votre croix accepte ${maxTrames} images au plus.` });
+    changer((ts) => [...ts.slice(0, kEffet + 1), ...suiteEffet, ...ts.slice(kEffet + 1)]);
+    setK(kEffet + 1);
+    setLecture(true);
+    setNote({ type: "ok", texte: `${defEffet.nom} : ${suiteEffet.length} images ajoutées. Lecture en cours.` });
+  };
+  const faireDefiler = () => {
+    if (!texteOutil.trim()) return;
+    let pas = 1;
+    let t = messageDefilant(texteOutil, pas);
+    while (t.length > maxTrames && pas < 8) t = messageDefilant(texteOutil, ++pas);
+    if (t.length > maxTrames) return setNote({ type: "erreur", texte: "Texte trop long : raccourcissez-le." });
+    ajouterSuite(t, `« ${texteOutil} » défile : ${t.length} images ajoutées.`);
+    if (titre === "Sans titre") setTitre(texteOutil.slice(0, 60));
+  };
+
+  // image importée : réduite à 16 x 16, puis seuil de luminosité
+  const chargerPhoto = (f: File) => {
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 16;
+      const ctx = c.getContext("2d")!;
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, 16, 16);
+      const s = Math.min(16 / img.width, 16 / img.height);
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, (16 - img.width * s) / 2, (16 - img.height * s) / 2, img.width * s, img.height * s);
+      const d = ctx.getImageData(0, 0, 16, 16).data;
+      const lum = Array.from({ length: 256 }, (_, i) => 0.299 * d[4 * i] + 0.587 * d[4 * i + 1] + 0.114 * d[4 * i + 2]);
+      const moyenne = lum.reduce((a, b) => a + b, 0) / 256;
+      setPhoto({ lum, seuil: Math.round(moyenne), inverse: moyenne > 140, nom: f.name });
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => setNote({ type: "erreur", texte: "Image illisible : choisissez un fichier PNG ou JPEG." });
+    img.src = url;
+  };
+  const tramePhoto = useMemo(
+    () => (photo ? depuisFonction((x, y) => (photo.lum[y * 16 + x] > photo.seuil) !== photo.inverse) : null),
+    [photo],
+  );
 
   // ---------------------------------------------------------------- enregistrement
   const enregistrer = () =>
@@ -241,6 +319,11 @@ export function Studio(p: Props) {
   };
 
   // ---------------------------------------------------------------- lecture et raccourcis
+  const basculerLecture = () => {
+    if (!lecture && trames.length < 2)
+      return setNote({ type: "erreur", texte: "Une seule image : ajoutez des images (+, Dupliquer) ou un effet pour animer." });
+    setLecture((l) => !l);
+  };
   useEffect(() => {
     if (!lecture) return;
     const id = setInterval(() => setK((i) => (i + 1) % trames.length), dureeMs);
@@ -265,10 +348,10 @@ export function Studio(p: Props) {
     if (ctrl && touche === "d") { e.preventDefault(); return void inserer([courante]); }
     if (ctrl) return;
     const o = OUTILS.find((x) => x.touche.toLowerCase() === touche);
-    if (o) return setOutil(o.id);
+    if (o) { setOutil(o.id); return setOnglet("dessin"); }
     if (e.key === "ArrowRight") { setLecture(false); return setK((i) => Math.min(trames.length - 1, i + 1)); }
     if (e.key === "ArrowLeft") { setLecture(false); return setK((i) => Math.max(0, i - 1)); }
-    if (e.key === " ") { e.preventDefault(); return setLecture((l) => !l); }
+    if (e.key === " ") { e.preventDefault(); return basculerLecture(); }
     if (touche === "n") return void inserer([VIDE]);
     if (e.key === "Delete" || e.key === "Backspace") return retirer();
   };
@@ -286,80 +369,97 @@ export function Studio(p: Props) {
 
   // ---------------------------------------------------------------- rendu
   const affichee = apercuForme ?? courante;
-  const precedente = pelure && k > 0 ? trames[k - 1] : null;
-  const suivante = pelure && k < trames.length - 1 ? trames[k + 1] : null;
+  const precedente = pelure && !lecture && k > 0 ? trames[k - 1] : null;
+  const suivante = pelure && !lecture && k < trames.length - 1 ? trames[k + 1] : null;
+  const fantome = useMemo(() => {
+    const s = new Set<number>();
+    if (survol && !geste.current && !lecture) for (const [x, y] of empreinte(survol)) if (x >= 0 && x < 16 && y >= 0 && y < 16) s.add(y * 16 + x);
+    return s;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [survol, outil, epaisseur, symetrie, texteOutil, tampon, lecture]);
   const allumees = affichee.join("").split("#").length - 1;
   const duree = ((trames.length * dureeMs) / 1000).toFixed(1).replace(".", ",");
+  const outilActif = OUTILS.find((o) => o.id === outil)!;
+  const debutant = trames.length === 1 && estVide(trames[0]) && !modifie;
+
   const btnBarre = (actif: boolean) =>
-    `flex h-9 w-9 items-center justify-center rounded-lg transition ${actif ? "bg-led text-nuit-900" : "text-white/75 hover:bg-white/10 hover:text-white"}`;
+    `flex h-9 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-medium transition ${actif ? "bg-led text-nuit-900" : "text-white/80 hover:bg-white/10 hover:text-white"}`;
   const btnPanneau = "flex h-9 items-center justify-center gap-1.5 rounded-lg border border-bordure px-2.5 text-[13px] font-medium hover:bg-surface-2 disabled:opacity-40";
-  const titreBloc = "mb-2 text-[12px] font-semibold text-secondaire";
+  const titreBloc = "mb-2 text-[13px] font-semibold";
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-ivoire text-texte">
       {/* ============================================================ barre du haut */}
-      <header className="flex h-12 shrink-0 items-center gap-2 bg-nuit-900 px-2 text-white">
-        <Link href={p.retour} className="flex h-9 items-center gap-1.5 rounded-lg px-2 text-[13px] text-white/75 hover:bg-white/10 hover:text-white"
+      <header className="flex h-14 shrink-0 items-center gap-2 bg-nuit-900 px-2 text-white">
+        <Link href={p.retour} className="flex h-9 items-center gap-1.5 rounded-lg px-2 text-[14px] text-white/80 hover:bg-white/10 hover:text-white"
           onClick={(e) => { if (modifie && !confirm("Quitter sans enregistrer ?")) e.preventDefault(); }}>
           <ArrowLeft size={16} /> O-Pharm
         </Link>
-        <span className="h-5 w-px bg-white/15" />
+        <span className="h-6 w-px bg-white/15" />
         <div className="flex items-center gap-0.5" role="toolbar" aria-label="Outils de dessin">
-          {OUTILS.map(({ id, nom, touche, icone: I }) => (
-            <button key={id} className={btnBarre(outil === id)} onClick={() => setOutil(id)} title={`${nom} (${touche})`} aria-label={nom} aria-pressed={outil === id}>
-              <I size={17} />
+          {OUTILS.map(({ id, nom, touche, aide, icone: I }) => (
+            <button key={id} className={btnBarre(outil === id)} onClick={() => { setOutil(id); setOnglet("dessin"); }}
+              title={`${nom} (${touche}) : ${aide}`} aria-label={nom} aria-pressed={outil === id}>
+              <I size={17} /> <span className="hidden xl:inline">{nom}</span>
             </button>
           ))}
         </div>
-        <span className="h-5 w-px bg-white/15" />
+        <span className="h-6 w-px bg-white/15" />
         <button className={btnBarre(false)} onClick={annuler} disabled={!passe.length} title="Annuler (Ctrl+Z)" aria-label="Annuler"><Undo2 size={17} /></button>
         <button className={btnBarre(false)} onClick={retablir} disabled={!futur.length} title="Rétablir (Ctrl+Y)" aria-label="Rétablir"><Redo2 size={17} /></button>
 
         <div className="mx-auto flex min-w-0 items-center gap-2">
           <input value={titre} onChange={(e) => { setTitre(e.target.value); setModifie(true); }} maxLength={60} aria-label="Titre de l'animation"
-            className="w-56 min-w-0 truncate rounded-md bg-transparent px-2 py-1 text-center text-[14px] font-semibold outline-none hover:bg-white/10 focus:bg-white/10" />
-          <span className="hidden tabular-nums text-[12px] text-white/45 md:inline">{modifie ? "modifié" : "enregistré"}</span>
+            className="w-44 min-w-0 truncate xl:w-56 rounded-md bg-transparent px-2 py-1 text-center text-[15px] font-semibold outline-none hover:bg-white/10 focus:bg-white/10" />
+          <span className={`hidden text-[12px] md:inline ${modifie ? "text-ambre" : "text-white/50"}`}>{modifie ? "● non enregistré" : "enregistré"}</span>
         </div>
 
-        <span className="hidden tabular-nums text-[12px] text-white/45 lg:inline">{p.nomMontage}</span>
+        <span className="hidden text-[12px] text-white/50 2xl:inline">{p.nomMontage}</span>
         {initial?.slug && p.supprimable && (
           <button onClick={effacer} disabled={enCours} className={`${btnBarre(false)} text-red-300`} title="Supprimer l'animation" aria-label="Supprimer l'animation"><Trash2 size={17} /></button>
         )}
-        <button onClick={enregistrer} disabled={enCours} className="flex h-9 items-center gap-2 rounded-lg bg-emeraude-600 px-3 text-[13px] font-semibold hover:bg-emeraude-700 disabled:opacity-50">
+        <button onClick={enregistrer} disabled={enCours} className="flex h-9 items-center gap-2 rounded-lg bg-emeraude-600 px-3.5 text-[14px] font-semibold hover:bg-emeraude-700 disabled:opacity-50">
           <Save size={16} /> {enCours ? "Enregistrement…" : admin && !initial?.slug ? "Publier au catalogue" : "Enregistrer"}
         </button>
       </header>
 
       <div className="flex min-h-0 flex-1">
         {/* ========================================================== images (gauche) */}
-        <aside className="hidden w-[184px] shrink-0 flex-col border-r border-bordure bg-surface md:flex">
+        <aside className="hidden w-[216px] shrink-0 flex-col border-r border-bordure bg-surface md:flex">
           <div className="flex items-center justify-between px-3 pb-2 pt-3">
-            <p className="text-[12px] font-semibold">Images <span className="tabular-nums font-normal text-secondaire">{trames.length}</span></p>
+            <p className="text-[14px] font-semibold">Images <span className="tabular-nums font-normal text-secondaire">{trames.length}</span></p>
             <div className="flex gap-0.5">
-              <button className="rounded-md p-1.5 hover:bg-surface-2" title="Nouvelle image (N)" aria-label="Nouvelle image" onClick={() => inserer([VIDE])}><Plus size={15} /></button>
-              <button className="rounded-md p-1.5 hover:bg-surface-2" title="Dupliquer (Ctrl+D)" aria-label="Dupliquer l'image" onClick={() => inserer([courante])}><Copy size={15} /></button>
-              <button className="rounded-md p-1.5 text-erreur hover:bg-erreur/10" title="Retirer (Suppr)" aria-label="Retirer l'image" onClick={retirer}><Trash2 size={15} /></button>
+              <button className="rounded-md p-1.5 hover:bg-surface-2" title="Nouvelle image vide (N)" aria-label="Nouvelle image" onClick={() => inserer([VIDE])}><Plus size={17} /></button>
+              <button className="rounded-md p-1.5 hover:bg-surface-2" title="Dupliquer l'image (Ctrl+D)" aria-label="Dupliquer l'image" onClick={() => inserer([courante])}><Copy size={16} /></button>
+              <button className="rounded-md p-1.5 text-erreur hover:bg-erreur/10" title="Retirer l'image (Suppr)" aria-label="Retirer l'image" onClick={retirer}><Trash2 size={16} /></button>
             </div>
           </div>
           <div ref={liste} className="flex-1 space-y-1 overflow-y-auto px-2 pb-3">
             {trames.map((t, i) => (
               <button key={i} data-image={i} onClick={() => { setK(i); setLecture(false); }} aria-label={`Image ${i + 1}`} aria-current={i === k}
-                className={`flex w-full items-center gap-2 rounded-lg p-1.5 text-left transition ${i === k ? "bg-emeraude-50 ring-1 ring-emeraude-600" : "hover:bg-surface-2"}`}>
-                <span className="w-7 text-right tabular-nums text-[12px] text-secondaire">{i + 1}</span>
-                <span className="overflow-hidden rounded-md"><Vignette t={t} taille={56} /></span>
+                className={`flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition ${i === k ? "bg-emeraude-50 ring-1 ring-emeraude-600" : "hover:bg-surface-2"}`}>
+                <span className="w-7 text-right tabular-nums text-[13px] font-medium text-secondaire">{i + 1}</span>
+                <span className="overflow-hidden rounded-md"><Vignette t={t} taille={68} /></span>
+                {estVide(t) && <span className="text-[12px] text-secondaire">vide</span>}
               </button>
             ))}
           </div>
           <div className="flex gap-1 border-t border-bordure p-2">
-            <button className={`${btnPanneau} flex-1`} disabled={k === 0} onClick={() => deplacer(-1)} title="Monter l'image" aria-label="Monter l'image"><ArrowUp size={14} /></button>
-            <button className={`${btnPanneau} flex-1`} disabled={k === trames.length - 1} onClick={() => deplacer(1)} title="Descendre l'image" aria-label="Descendre l'image"><ArrowDown size={14} /></button>
+            <button className={`${btnPanneau} flex-1`} disabled={k === 0} onClick={() => deplacer(-1)} title="Monter l'image"><ArrowUp size={15} /> Monter</button>
+            <button className={`${btnPanneau} flex-1`} disabled={k === trames.length - 1} onClick={() => deplacer(1)} title="Descendre l'image"><ArrowDown size={15} /> Descendre</button>
           </div>
         </aside>
 
         {/* ========================================================== plan de travail */}
         <main className="relative flex min-w-0 flex-1 flex-col bg-[radial-gradient(var(--bordure)_1px,transparent_1px)] [background-size:18px_18px]">
-          <div className="flex min-h-0 flex-1 items-center justify-center p-4 sm:p-8">
-            <div className="boitier aspect-square h-full max-h-full max-w-full p-[2.2%] shadow-[0_30px_80px_-30px_rgba(11,27,43,.6)]">
+          <div className="flex h-10 shrink-0 items-center gap-2 border-b border-bordure bg-surface/80 px-4 text-[13px] text-secondaire">
+            <outilActif.icone size={15} className="text-teinte-texte" />
+            <span className="font-semibold text-texte">{outilActif.nom}</span>
+            <span>· {outilActif.aide}{symetrie !== "aucune" && " · symétrie active"}</span>
+            <span className="ml-auto tabular-nums">Image {k + 1} sur {trames.length}</span>
+          </div>
+          <div className="flex min-h-0 flex-1 items-center justify-center p-4 sm:p-6">
+            <div className="boitier relative aspect-square h-full max-h-full max-w-full p-[2.2%] shadow-[0_30px_80px_-30px_rgba(11,27,43,.6)]">
               <div
                 ref={plan}
                 className="relative grid h-full w-full touch-none select-none"
@@ -375,63 +475,70 @@ export function Studio(p: Props) {
                 {affichee.map((l, y) =>
                   [...l].map((c, x) => {
                     const on = c === "#";
+                    const vise = fantome.has(y * 16 + x);
+                    const efface = vise && outil === "gomme";
                     const avant = !on && precedente && allumee(precedente, x, y);
                     const apres = !on && !avant && suivante && allumee(suivante, x, y);
-                    const vise = survol && survol[0] === x && survol[1] === y;
                     return (
                       <span key={`${x}-${y}`} className="relative flex items-center justify-center"
                         style={{ borderRight: x === 7 ? "1px solid rgba(255,255,255,.08)" : undefined, borderBottom: y === 7 ? "1px solid rgba(255,255,255,.08)" : undefined }}>
                         <span className="block h-[78%] w-[78%] rounded-full"
                           style={{
-                            background: on ? "#3DF59A" : avant ? "#1f6b4a" : apres ? "#1b4a64" : "#123426",
-                            boxShadow: on ? "0 0 12px rgba(61,245,154,.75)" : vise ? "0 0 0 2px rgba(255,255,255,.55)" : undefined,
+                            background: on ? (efface ? "#7a5050" : "#3DF59A") : vise ? "rgba(61,245,154,.45)" : avant ? "#1f6b4a" : apres ? "#1b4a64" : "#123426",
+                            boxShadow: efface ? "0 0 0 2px #ff7a7a" : on ? "0 0 12px rgba(61,245,154,.75)" : vise ? "0 0 0 1px rgba(255,255,255,.6)" : undefined,
                           }} />
                       </span>
                     );
                   }),
                 )}
               </div>
+              {debutant && !survol && (
+                <p className="pointer-events-none absolute inset-x-0 bottom-[8%] text-center text-[14px] text-white/70">
+                  Choisissez un outil en haut, puis dessinez sur la grille.
+                </p>
+              )}
             </div>
           </div>
           {note && (
             <button onClick={() => setNote(null)} role="status"
-              className={`absolute left-1/2 top-4 -translate-x-1/2 rounded-lg px-4 py-2 text-[13px] font-medium shadow-[var(--ombre)] ${note.type === "ok" ? "bg-nuit-900 text-led" : "bg-erreur text-white"}`}>
+              className={`absolute left-1/2 top-14 z-10 max-w-[90%] -translate-x-1/2 rounded-lg px-4 py-2 text-[14px] font-medium shadow-[var(--ombre)] ${note.type === "ok" ? "bg-nuit-900 text-led" : "bg-erreur text-white"}`}>
               {note.texte}
             </button>
           )}
-          {/* ligne de temps */}
-          <div className="flex h-12 shrink-0 items-center gap-3 border-t border-bordure bg-surface px-3">
-            <button onClick={() => setLecture((l) => !l)} className="flex h-8 w-8 items-center justify-center rounded-full bg-emeraude-600 text-white" aria-label={lecture ? "Pause" : "Lire"} title="Lecture (Espace)">
-              {lecture ? <Pause size={15} /> : <Play size={15} />}
+          {/* lecture */}
+          <div className="flex h-14 shrink-0 items-center gap-3 border-t border-bordure bg-surface px-4">
+            <button onClick={basculerLecture} className="flex h-9 items-center gap-2 rounded-full bg-emeraude-600 px-4 text-[14px] font-semibold text-white hover:bg-emeraude-700"
+              aria-label={lecture ? "Pause" : "Lire l'animation"} title="Lecture (Espace)">
+              {lecture ? <Pause size={16} /> : <Play size={16} />} {lecture ? "Pause" : "Lire"}
             </button>
             <input type="range" min={0} max={Math.max(0, trames.length - 1)} value={k} onChange={(e) => { setLecture(false); setK(Number(e.target.value)); }}
-              className="flex-1 accent-emeraude-600" aria-label="Image affichée" />
-            <span className="w-24 text-right tabular-nums text-[12px] text-secondaire">{k + 1} / {trames.length}</span>
-            <span className="hidden w-40 text-right tabular-nums text-[12px] text-secondaire sm:inline">
+              className="flex-1 accent-emeraude-600" aria-label="Image affichée" disabled={trames.length < 2} />
+            <span className="w-20 text-right tabular-nums text-[13px] text-secondaire">{k + 1} / {trames.length}</span>
+            <span className="hidden w-44 text-right tabular-nums text-[13px] text-secondaire sm:inline">
               {survol ? `x ${survol[0] + 1} · y ${survol[1] + 1}` : `${allumees} LED`} · {duree} s
             </span>
           </div>
         </main>
 
         {/* ========================================================== propriétés (droite) */}
-        <aside className="hidden w-[300px] shrink-0 flex-col border-l border-bordure bg-surface lg:flex">
+        <aside className="hidden w-[320px] shrink-0 flex-col border-l border-bordure bg-surface lg:flex">
           <div className="flex border-b border-bordure px-2" role="tablist">
             {([["dessin", "Dessin"], ["effets", "Effets"], ["animation", "Animation"]] as const).map(([id, nom]) => (
               <button key={id} role="tab" aria-selected={onglet === id} onClick={() => setOnglet(id)}
-                className={`-mb-px border-b-2 px-3 py-3 text-[13px] font-semibold ${onglet === id ? "border-emeraude-600 text-texte" : "border-transparent text-secondaire hover:text-texte"}`}>
+                className={`-mb-px border-b-2 px-3 py-3 text-[14px] font-semibold ${onglet === id ? "border-emeraude-600 text-texte" : "border-transparent text-secondaire hover:text-texte"}`}>
                 {nom}
               </button>
             ))}
           </div>
-          <div className="flex-1 space-y-6 overflow-y-auto p-4 text-[13px]">
+          <div className="flex-1 space-y-7 overflow-y-auto p-4 text-[14px]">
             {onglet === "dessin" && (
               <>
                 <section>
-                  <p className={titreBloc}>{OUTILS.find((o) => o.id === outil)?.nom}</p>
+                  <p className={titreBloc}>{outilActif.nom}</p>
                   {(outil === "crayon" || outil === "gomme" || outil === "ligne" || outil === "rectangle" || outil === "ellipse") && (
                     <div className="space-y-3">
                       <div>
-                        <p className="mb-1 text-secondaire">Épaisseur</p>
+                        <p className="mb-1 text-[13px] text-secondaire">Taille {outil === "gomme" ? "de la gomme" : "du trait"}</p>
                         <div className="grid grid-cols-3 gap-1 rounded-lg bg-surface-2 p-1">
                           {[1, 2, 3].map((v) => (
                             <button key={v} onClick={() => setEpaisseur(v)} className={`h-8 rounded-md font-semibold ${epaisseur === v ? "bg-surface shadow-[var(--ombre)]" : "text-secondaire"}`}>{v} LED</button>
@@ -441,25 +548,48 @@ export function Studio(p: Props) {
                       {(outil === "rectangle" || outil === "ellipse") && (
                         <label className="flex items-center gap-2"><input type="checkbox" checked={plein} onChange={(e) => setPlein(e.target.checked)} className="accent-emeraude-600" /> Forme pleine</label>
                       )}
+                      <p className="text-[13px] text-secondaire">Au survol, les LED concernées sont entourées{outil === "gomme" ? " en rouge" : ""}.</p>
                     </div>
                   )}
-                  {outil === "remplir" && <p className="text-secondaire">Cliquez dans une zone : elle prend l&apos;état inverse (allumée ↔ éteinte).</p>}
+                  {outil === "remplir" && <p className="text-secondaire">Cliquez dans une zone : toute la zone prend l&apos;état inverse (allumée ↔ éteinte).</p>}
                   {outil === "texte" && (
-                    <div>
-                      <input className="champ h-10 tabular-nums uppercase" value={texteOutil} maxLength={12} onChange={(e) => setTexteOutil(e.target.value)} aria-label="Texte à poser" />
-                      <p className="mt-1 text-secondaire">Cliquez sur le plan : le coin haut-gauche du texte se pose là. Police 5 × 7.</p>
+                    <div className="space-y-2">
+                      <input className="champ h-10" value={texteOutil} maxLength={40} onChange={(e) => setTexteOutil(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key !== "Enter") return;
+                          if (texte.police === "trop-long") faireDefiler();
+                          else modifierImage((t) => poser(t, symetriser(texte.pts, symetrie), true));
+                        }}
+                        placeholder="Votre texte" aria-label="Texte" />
+                      <p className="text-[13px] text-secondaire">
+                        {texte.police === "grande" && "Grandes lettres (5 × 7). "}
+                        {texte.police === "petite" && "Petites lettres (3 × 5), sur deux lignes au plus. "}
+                        {texte.police === "trop-long" ? "Trop long pour une seule image : faites-le défiler." : "Cliquez sur la grille pour le placer, ou posez-le au centre."}
+                      </p>
+                      {texte.police !== "trop-long" && texte.pts.length > 0 && (
+                        <div className="flex items-center gap-3">
+                          <span className="boitier block rounded-md p-1"><Vignette t={poser(VIDE, texte.pts, true)} taille={64} /></span>
+                          <button className="btn-principal h-10 flex-1 text-[14px]" onClick={() => modifierImage((t) => poser(t, symetriser(texte.pts, symetrie), true))}>
+                            Poser au centre
+                          </button>
+                        </div>
+                      )}
+                      <button className="btn-secondaire h-10 w-full text-[14px]" onClick={faireDefiler} disabled={!texteOutil.trim()}>Faire défiler ce texte</button>
                     </div>
                   )}
                   {outil === "tampon" && (
-                    <div className="grid grid-cols-4 gap-1.5">
-                      {Object.entries(TAMPONS).map(([id, tp]) => (
-                        <button key={id} onClick={() => setTampon(id)} title={tp.nom} aria-label={tp.nom} aria-pressed={tampon === id}
-                          className={`rounded-lg p-1 ${tampon === id ? "ring-2 ring-emeraude-600" : "hover:bg-surface-2"}`}>
-                          <span className="boitier block rounded-md p-1">
-                            <Vignette t={vignetteTampon(id)} taille={44} />
-                          </span>
-                        </button>
-                      ))}
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {Object.entries(TAMPONS).map(([id, tp]) => (
+                          <button key={id} onClick={() => setTampon(id)} title={tp.nom} aria-label={tp.nom} aria-pressed={tampon === id}
+                            className={`rounded-lg p-1 ${tampon === id ? "ring-2 ring-emeraude-600" : "hover:bg-surface-2"}`}>
+                            <span className="boitier block rounded-md p-1"><Vignette t={vignetteTampon(id)} taille={48} /></span>
+                          </button>
+                        ))}
+                      </div>
+                      <button className="btn-principal h-10 w-full text-[14px]" onClick={() => modifierImage((t) => poser(t, symetriser(pointsTampon(tampon, 8, 8), symetrie), true))}>
+                        Poser « {TAMPONS[tampon].nom} » au centre
+                      </button>
                     </div>
                   )}
                 </section>
@@ -472,10 +602,17 @@ export function Studio(p: Props) {
                         className={`h-8 rounded-md font-semibold ${symetrie === id ? "bg-surface shadow-[var(--ombre)]" : "text-secondaire"}`}>{nom}</button>
                     ))}
                   </div>
+                  <p className="mt-1.5 text-[13px] text-secondaire">Ce que vous dessinez est reproduit en miroir.</p>
+                  {symetrie !== "aucune" && (
+                    <button className={`${btnPanneau} mt-2 w-full`}
+                      onClick={() => modifierImage((t) => poser(t, symetriser(t.flatMap((l, y) => [...l].flatMap((c, x) => (c === "#" ? [[x, y] as Point] : []))), symetrie), true))}>
+                      Rendre l&apos;image symétrique maintenant
+                    </button>
+                  )}
                   <label className="mt-3 flex items-center gap-2">
                     <input type="checkbox" checked={pelure} onChange={(e) => setPelure(e.target.checked)} className="accent-emeraude-600" />
-                    <Layers size={14} /> Pelure d&apos;oignon
-                    <span className="ml-auto flex gap-1.5 text-[12px] text-secondaire">
+                    <Layers size={15} /> Voir les images voisines
+                    <span className="ml-auto flex items-center gap-1.5 text-[12px] text-secondaire">
                       <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#1f6b4a]" />avant
                       <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#1b4a64]" />après
                     </span>
@@ -483,7 +620,7 @@ export function Studio(p: Props) {
                 </section>
 
                 <section>
-                  <p className={titreBloc}>Transformer l&apos;image</p>
+                  <p className={titreBloc}>Transformer l&apos;image {k + 1}</p>
                   <div className="grid grid-cols-4 gap-1">
                     {[
                       { nom: "Décaler à gauche", i: ArrowLeft, f: (t: Trame) => decaler(t, -1, 0) },
@@ -495,11 +632,37 @@ export function Studio(p: Props) {
                       { nom: "Tourner à gauche", i: RotateCcw, f: (t: Trame) => tourner90(t, false) },
                       { nom: "Tourner à droite", i: RotateCw, f: (t: Trame) => tourner90(t, true) },
                       { nom: "Négatif", i: Contrast, f: negatif },
-                      { nom: "Effacer", i: SquareDashed, f: () => VIDE },
+                      { nom: "Tout effacer", i: SquareDashed, f: () => VIDE },
                     ].map(({ nom, i: I, f }) => (
-                      <button key={nom} className={btnPanneau} title={nom} aria-label={nom} onClick={() => modifierImage(f)}><I size={15} /></button>
+                      <button key={nom} className={btnPanneau} title={nom} aria-label={nom} onClick={() => modifierImage(f)}><I size={16} /></button>
                     ))}
                   </div>
+                </section>
+
+                <section>
+                  <p className={titreBloc}>Image depuis un fichier</p>
+                  <label className={`${btnPanneau} w-full cursor-pointer`}>
+                    <ImageUp size={16} /> {photo ? photo.nom.slice(0, 28) : "Choisir une image (PNG, JPEG…)"}
+                    <input type="file" accept="image/*" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) chargerPhoto(f); e.target.value = ""; }} />
+                  </label>
+                  {photo && tramePhoto && (
+                    <div className="mt-3 space-y-2">
+                      <div className="flex items-center gap-3">
+                        <span className="boitier block rounded-md p-1"><Vignette t={tramePhoto} taille={72} /></span>
+                        <div className="flex-1 space-y-2 text-[13px]">
+                          <label className="block">
+                            <span className="text-secondaire">Seuil de lumière</span>
+                            <input type="range" min={10} max={245} value={photo.seuil} onChange={(e) => setPhoto({ ...photo, seuil: Number(e.target.value) })} className="w-full accent-emeraude-600" />
+                          </label>
+                          <label className="flex items-center gap-2"><input type="checkbox" checked={photo.inverse} onChange={(e) => setPhoto({ ...photo, inverse: e.target.checked })} className="accent-emeraude-600" /> Inverser</label>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <button className="btn-principal h-9 text-[13px]" onClick={() => modifierImage(() => tramePhoto)}>Remplacer l&apos;image</button>
+                        <button className="btn-secondaire h-9 text-[13px]" onClick={() => inserer([tramePhoto])}>Nouvelle image</button>
+                      </div>
+                    </div>
+                  )}
                 </section>
               </>
             )}
@@ -507,29 +670,41 @@ export function Studio(p: Props) {
             {onglet === "effets" && (
               <>
                 <section>
-                  <p className={titreBloc}>Générer à partir de l&apos;image {k + 1}</p>
-                  <div className="space-y-1">
+                  <p className={titreBloc}>Aperçu à partir de l&apos;image {kEffet + 1}</p>
+                  <div className="boitier p-3">
+                    {suiteEffet.length ? (
+                      <CroixLed key={effet + nbEffet} trames={suiteEffet} dureeMs={dureeMs} taille="auto" />
+                    ) : (
+                      <div className="flex aspect-square items-center justify-center p-6 text-center text-[14px] text-white/70">
+                        L&apos;image {kEffet + 1} est vide. Dessinez quelque chose (ou posez un tampon), puis choisissez un effet.
+                      </div>
+                    )}
+                  </div>
+                  <p className="mt-2 text-[13px] text-secondaire">{defEffet.description}</p>
+                </section>
+                <section>
+                  <p className={titreBloc}>Effet</p>
+                  <div className="grid grid-cols-2 gap-1.5">
                     {EFFETS.map((ef) => (
-                      <button key={ef.id} onClick={() => setEffet(ef.id)}
-                        className={`w-full rounded-lg px-3 py-2 text-left transition ${effet === ef.id ? "bg-emeraude-50 ring-1 ring-emeraude-600" : "hover:bg-surface-2"}`}>
-                        <span className="block font-semibold">{ef.nom}</span>
-                        <span className="text-[12px] text-secondaire">{ef.description}</span>
+                      <button key={ef.id} onClick={() => setEffet(ef.id)} title={ef.description}
+                        className={`rounded-lg border px-3 py-2 text-left text-[13px] font-semibold transition ${effet === ef.id ? "border-emeraude-600 bg-emeraude-50 text-teinte-texte" : "border-bordure hover:bg-surface-2"}`}>
+                        {ef.nom}
                       </button>
                     ))}
                   </div>
-                  {EFFETS.find((x) => x.id === effet)?.images && (
+                  {defEffet.images && (
                     <label className="mt-4 block">
-                      <span className="flex justify-between text-secondaire"><span>Nombre d&apos;images</span><span className="tabular-nums">{nbEffet}</span></span>
-                      <input type="range" min={4} max={48} value={nbEffet} onChange={(e) => setNbEffet(Number(e.target.value))} className="w-full accent-emeraude-600" />
+                      <span className="flex justify-between text-[13px] text-secondaire">
+                        <span>Durée de l&apos;effet</span>
+                        <span className="tabular-nums">{nbEffet} images · {((nbEffet * dureeMs) / 1000).toFixed(1).replace(".", ",")} s</span>
+                      </span>
+                      <input type="range" min={4} max={64} value={nbEffet} onChange={(e) => setNbEffet(Number(e.target.value))} className="w-full accent-emeraude-600" />
                     </label>
                   )}
-                  <button onClick={appliquerEffet} className="btn-principal mt-3 h-10 w-full text-[14px]"><Wand2 size={16} /> Ajouter les images</button>
-                </section>
-                <section>
-                  <p className={titreBloc}>Message défilant</p>
-                  <input className="champ h-10" value={message} maxLength={80} onChange={(e) => setMessage(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && genererMessage()} placeholder="PHARMACIE DE GARDE" aria-label="Texte à faire défiler" />
-                  <button onClick={genererMessage} className="btn-secondaire mt-2 h-10 w-full text-[14px]">Remplacer par le message</button>
+                  <button onClick={appliquerEffet} disabled={!suiteEffet.length} className="btn-principal mt-3 h-11 w-full text-[14px]">
+                    <Wand2 size={16} /> Ajouter à l&apos;animation et lire
+                  </button>
+                  <p className="mt-1.5 text-[13px] text-secondaire">Les images sont insérées après l&apos;image {kEffet + 1}.</p>
                 </section>
               </>
             )}
@@ -537,9 +712,9 @@ export function Studio(p: Props) {
             {onglet === "animation" && (
               <>
                 <section>
-                  <p className={titreBloc}>Aperçu</p>
+                  <p className={titreBloc}>Aperçu de l&apos;animation</p>
                   <div className="boitier p-3"><CroixLed trames={trames} dureeMs={dureeMs} taille="auto" /></div>
-                  <p className="mt-2 tabular-nums text-[12px] text-secondaire">{trames.length} × {dureeMs} ms = {duree} s, en boucle</p>
+                  <p className="mt-2 tabular-nums text-[13px] text-secondaire">{trames.length} images × {dureeMs} ms = {duree} s, en boucle</p>
                 </section>
                 <section>
                   <p className={titreBloc}>Vitesse</p>
@@ -552,7 +727,7 @@ export function Studio(p: Props) {
                       </button>
                     ))}
                   </div>
-                  <p className="mt-2 text-secondaire">{maxTrames} images au plus à cette vitesse.</p>
+                  <p className="mt-2 text-[13px] text-secondaire">{maxTrames} images au plus à cette vitesse.</p>
                 </section>
                 {admin && (
                   <section className="space-y-3">
@@ -573,11 +748,11 @@ export function Studio(p: Props) {
                   </section>
                 )}
                 <section>
-                  <p className={titreBloc}>Raccourcis</p>
-                  <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[12px]">
+                  <p className={titreBloc}>Raccourcis clavier</p>
+                  <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13px]">
                     {[["B E L R O G T S", "outils"], ["← →", "image précédente / suivante"], ["Espace", "lecture"], ["N", "nouvelle image"],
                       ["Ctrl D", "dupliquer"], ["Suppr", "retirer l'image"], ["Ctrl Z / Y", "annuler / rétablir"], ["Ctrl S", "enregistrer"]].map(([a, b]) => (
-                      <div key={a} className="contents"><dt className="tabular-nums text-secondaire">{a}</dt><dd>{b}</dd></div>
+                      <div key={a} className="contents"><dt className="font-medium text-secondaire">{a}</dt><dd>{b}</dd></div>
                     ))}
                   </dl>
                 </section>

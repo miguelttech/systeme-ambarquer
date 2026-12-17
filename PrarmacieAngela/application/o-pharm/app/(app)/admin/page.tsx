@@ -39,20 +39,20 @@ export default async function Administration() {
     .all() as { id: number; objet: string; formule: string | null; montant: number; moyen: string; statut: string; cree_le: string; pharmacie: string; titre: string | null }[];
 
   return (
-    <div className="space-y-14">
+    <div className="space-y-10">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="surtitre">Catalogue, prix et pharmacies</p>
           <h1 className="titre-page mt-2">Administration</h1>
         </div>
-        <Link href="/studio" className="btn-principal"><Plus size={18} /> Ajouter une animation</Link>
+        <Link href="/studio" className="btn-principal"><Plus size={18} /> Studio de création</Link>
       </header>
 
-      <dl className="grid grid-cols-2 divide-bordure border-y border-bordure sm:grid-cols-4 sm:divide-x">
+      <dl className="-mt-4 grid grid-cols-2 divide-bordure rounded-xl border border-bordure bg-surface sm:grid-cols-4 sm:divide-x">
         {stats.map((s) => (
-          <div key={s.nom} className="py-5 sm:px-6 sm:first:pl-0">
+          <div key={s.nom} className="flex items-baseline justify-between gap-3 px-4 py-3">
             <dt className="text-[13px] text-secondaire">{s.nom}</dt>
-            <dd className="mt-1 font-titre text-[28px] font-semibold">{s.val}</dd>
+            <dd className="text-[20px] font-semibold">{s.val}</dd>
           </div>
         ))}
       </dl>

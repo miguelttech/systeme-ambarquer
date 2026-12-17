@@ -94,7 +94,7 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
                 ? "Dessinez votre propre animation, image par image ou en message défilant."
                 : "Essayez un autre mot, ou une autre catégorie."}
           </p>
-          {categorie === "creations" && <Link href="/studio" className="btn-principal mt-6">Créer une animation</Link>}
+          {categorie === "creations" && <Link href="/studio" className="btn-principal mt-6">Ouvrir le Studio de création</Link>}
         </div>
       ) : longues ? (
         <div className="space-y-14">
