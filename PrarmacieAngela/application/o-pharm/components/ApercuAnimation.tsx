@@ -4,9 +4,9 @@ import { CroixLed } from "./CroixLed";
 
 /** Aperçu grand format : nuit, plein jour, ou avant/après (animation actuellement sur la croix à gauche). */
 export function ApercuAnimation({ trames, dureeMs = 256, avant, avantDureeMs = 256, plaque }: {
-  trames: string[][];
+  trames: string[][] | string;
   dureeMs?: number;
-  avant?: string[][] | null;
+  avant?: string[][] | string | null;
   avantDureeMs?: number;
   plaque?: string;
 }) {

@@ -100,8 +100,23 @@ const CABLAGE = {
 /** Un morceau d'animation : ses images et la duree d'affichage de chacune. */
 export type Segment = { trames: Trame[]; dureeImageMs: number };
 
+/**
+ * Le montage 2 compteurs 27C64 n'adresse que des images de 256 ms : une animation fluide (32, 64 ou 128 ms)
+ * y est convertie en gardant une image sur 8, 4 ou 2. Même durée, mouvement moins fluide, mais elle passe.
+ */
+export function adapterAuMontage(segments: Segment[], montage: Montage): Segment[] {
+  if (MONTAGES[montage].balayages !== null) return segments;
+  return segments.map((s) => {
+    const d = s.dureeImageMs;
+    if (d >= DUREE_TRAME_MS || DUREE_TRAME_MS % d) return s;
+    const k = DUREE_TRAME_MS / d;
+    return { trames: s.trames.filter((_, i) => i % k === 0), dureeImageMs: DUREE_TRAME_MS };
+  });
+}
+
 /** Verifie qu'une suite d'animations est generable pour un montage. Renvoie la liste des problemes (vide = OK). */
 export function validerSequence(segments: Segment[], montage: Montage): string[] {
+  segments = adapterAuMontage(segments, montage);
   const erreurs: string[] = [];
   const m = MONTAGES[montage];
   const total = segments.reduce((s, x) => s + x.trames.length * x.dureeImageMs, 0);
@@ -165,6 +180,7 @@ function encoder(montage: Montage, trameA: (adresse: number) => Trame): Record<s
 export function genererSequence(segments: Segment[], montage: Montage): Record<string, Uint8Array> {
   const erreurs = validerSequence(segments, montage);
   if (erreurs.length) throw new Error(erreurs.join(" "));
+  segments = adapterAuMontage(segments, montage);
   const m = MONTAGES[montage];
   const toutes = segments.flatMap((s) => s.trames);
   const n = toutes.length;

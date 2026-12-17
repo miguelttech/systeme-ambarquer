@@ -5,6 +5,7 @@ import { trouverAnimation } from "@/lib/catalogue";
 import { dureeTexte, estMontage, MONTAGES, QUADRANTS, type Montage } from "@/lib/croix";
 import { etatProteus } from "@/lib/proteus";
 import { changerMontage } from "@/app/actions/compte";
+import { compacter } from "@/lib/apercu";
 import { CroixLed } from "@/components/CroixLed";
 
 const date = (iso: string) => new Date(iso).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
@@ -37,7 +38,7 @@ export default async function MaCroix() {
       <section className="grid items-start gap-8 md:grid-cols-[minmax(0,340px)_1fr]">
         <div className="boitier p-4">
           {enPlace ? (
-            <CroixLed trames={enPlace.trames} dureeMs={enPlace.duree_image_ms} taille="auto" />
+            <CroixLed trames={compacter(enPlace.trames)} dureeMs={enPlace.duree_image_ms} taille="auto" />
           ) : (
             <div className="plaque grid aspect-square place-items-center px-6 text-center">
               Rien de publié depuis O-Pharm pour l&apos;instant

@@ -12,8 +12,9 @@ import moteur as m
 from scenes import CATALOGUE as _A
 from spectacle_garde import CATALOGUE as _B
 from scenes_3d import CATALOGUE as _C
+from motifs_fluides import CATALOGUE as _M
 
-CATALOGUE = {**_A, **_B, **_C}
+CATALOGUE = {**_M, **_A, **_B, **_C}   # en cas de nom commun, la scène du spectacle l'emporte
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 PROTEUS = os.path.join(ICI, "..", "proteus")

@@ -4,7 +4,7 @@
  */
 import type { Utilisateur } from "./auth";
 import { aLeDroit, trouverAnimation, type Animation } from "./catalogue";
-import { estMontage, genererSequence, validerSequence, type Montage, type Segment } from "./croix";
+import { adapterAuMontage, estMontage, genererSequence, validerSequence, type Montage, type Segment } from "./croix";
 import { db } from "./db";
 
 export type Preparation =
@@ -43,8 +43,9 @@ export function preparer(u: Utilisateur | null, slugs: string[]): Preparation {
     montage,
     animations,
     bins: genererSequence(segments, montage),
-    nbImages: segments.reduce((s, x) => s + x.trames.length, 0),
-    dureeMin: Math.min(...segments.map((x) => x.dureeImageMs)),
+    // ce qui est réellement écrit (montage 27C64 à 2 compteurs : images de 256 ms)
+    nbImages: adapterAuMontage(segments, montage).reduce((s, x) => s + x.trames.length, 0),
+    dureeMin: Math.min(...adapterAuMontage(segments, montage).map((x) => x.dureeImageMs)),
   };
 }
 

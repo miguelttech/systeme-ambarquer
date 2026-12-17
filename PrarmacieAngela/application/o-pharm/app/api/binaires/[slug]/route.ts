@@ -15,7 +15,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   const a = p.animations[0];
   const zip = creerZip([
     ...Object.entries(p.bins).map(([nom, contenu]) => ({ nom, contenu })),
-    { nom: "LISEZMOI.txt", contenu: new TextEncoder().encode(notice(a.titre, a.trames.length, p.montage, a.duree_image_ms)) },
+    { nom: "LISEZMOI.txt", contenu: new TextEncoder().encode(notice(a.titre, p.nbImages, p.montage, p.dureeMin)) },
   ]);
   const id = enregistrerGenerations(u!, p, "zip");
   return new Response(zip, {

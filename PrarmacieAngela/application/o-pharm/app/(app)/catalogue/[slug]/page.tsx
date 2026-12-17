@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { aLeDroit, CATEGORIES, favorisDe, FORMULES, formaterPrix, trouverAnimation } from "@/lib/catalogue";
 import { dureeTexte, MAX_STUDIO, maxImages, MONTAGES, QUADRANTS, validerAnimation } from "@/lib/croix";
 import { montageDe } from "@/lib/preparation";
+import { compacter } from "@/lib/apercu";
 import { infosProteus } from "@/lib/proteus";
 import { ApercuAnimation } from "@/components/ApercuAnimation";
 import { Deploiement } from "@/components/Deploiement";
@@ -42,9 +43,9 @@ export default async function Fiche({ params }: { params: Promise<{ slug: string
       </Link>
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_400px]">
         <ApercuAnimation
-          trames={a.trames}
+          trames={compacter(a.trames)}
           dureeMs={a.duree_image_ms}
-          avant={precedente?.trames}
+          avant={precedente ? compacter(precedente.trames) : null}
           avantDureeMs={precedente?.duree_image_ms}
           plaque={`${a.trames.length} img · ${ips} img/s · ${dureeTexte(a.trames.length, a.duree_image_ms)}`}
         />

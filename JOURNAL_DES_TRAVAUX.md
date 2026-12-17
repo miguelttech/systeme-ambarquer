@@ -481,3 +481,44 @@ Elle dure 65,536 s, exactement la mémoire des 27C512 : la boucle est parfaite. 
 | gérant Gare (formule gratuite) | « Débloquer » pour les animations payantes | 403 | — |
 
 Pour la Gare, « Cube 3D » est gratuit mais incompatible avec son montage : la fiche le dit et propose « Changer de montage » (422).
+
+## 12. Animations plus fluides et plus nettes
+
+**Constat :** les animations semblaient lentes et saccadées, pour deux raisons.
+1. **Les 26 motifs d'origine** n'avaient que 16 images de 256 ms (4 images/s) : le mouvement sautait d'une position à l'autre.
+2. **Les vignettes du catalogue** n'affichaient qu'une partie des images. Pour alléger la page, une image sur 2 à 7 était sautée. Une animation à 31 images/s s'affichait donc à 15 images/s, et les spectacles à environ 4 images/s.
+
+**Les 26 motifs refaits en version fluide** (`animations/motifs_fluides.py`) :
+- **Format.** 128 images de 32 ms (31 images/s), soit exactement 4,096 s : la mémoire du montage d'origine à 1 compteur. Ils restent donc utilisables sur toutes les croix et bouclent sans coupure. Ils gardent leur nom, leur catégorie et leur prix.
+- **Exemples de mouvements :**
+  - croix qui pivote en montrant son dos en contour ;
+  - rotation par quarts de tour, avec un léger dépassement ;
+  - quatre traînées qui courent sur le contour ;
+  - liquide dont la surface ondule, avec des bulles ;
+  - cœur « poum-poum » qui envoie une onde à chaque battement ;
+  - croix qui rebondit avec une vraie chute et s'écrase au sol ;
+  - fondu croix → cœur par champ de distance ;
+  - radar dont les cibles s'éteignent peu à peu ;
+  - jour/nuit qui varie la luminosité par une trame de Bayer ;
+  - et d'autres.
+- **Motifs de Noël.** Ils gardent leur dessin d'origine (`animations/dessins_noel.json`) et gagnent de la neige, un pompon qui bouge, un clin d'œil et une guirlande.
+- **Sauvegarde.** La version d'origine (16 images) est conservée dans `animations/motifs_origine_16images.json`.
+
+**Base de données :** au démarrage, `lib/db.ts` reporte maintenant sur la base existante les images, la cadence et la description d'un motif du seed qui a changé.
+
+**Montage 2 compteurs 27C64** (Pharmacie de la Gare) : il n'affiche que des images de 256 ms. `adapterAuMontage` (`lib/croix.ts`) y convertit automatiquement une animation fluide en gardant une image sur 8. Les animations fluides du catalogue, gratuites ou débloquées, sont donc utilisables sur cette croix aussi, et la notice du zip indique ce qui est réellement écrit.
+
+**Affichage web :**
+- **`components/CroixLed.tsx`**
+  - Rémanence : une LED qui s'éteint décroît en environ 40 ms, comme une vraie LED vue par l'œil. Le mouvement paraît continu, et une LED qui s'allume s'allume tout de suite. Cet effet est désactivé si le système demande de réduire les animations.
+  - LED en relief (point chaud), dessinées une seule fois.
+  - Fond (boîtier et LED éteintes) dessiné une seule fois par taille : chaque image ne redessine que les LED allumées.
+- **`lib/apercu.ts`**
+  - Les vignettes reçoivent toutes les images, sous une forme compacte : 64 caractères hexadécimaux par image au lieu d'environ 290.
+  - Tailles de page : fiche « Nuit de garde » 744 → 194 Ko ; catalogue 1,18 Mo → 950 Ko, avec toutes les images au lieu d'une sur deux.
+
+**Vérifications :**
+- `tsc` sans erreur, toutes les pages répondent 200, captures relues.
+- Plus aucun motif du catalogue à 256 ms.
+- Zip de la Gare : 16 images de 256 ms ; une animation payante y est refusée (403).
+- **Remarque :** les .BIN de `proteus/` contiennent la « Croix 3D pivotante » (ancienne version), publiée depuis l'application le 17/12 à 23 h 50, et non plus le spectacle. C'est pourquoi `verifier:27c512` signale des différences.

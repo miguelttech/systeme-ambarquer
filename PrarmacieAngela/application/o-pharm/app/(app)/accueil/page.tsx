@@ -4,6 +4,7 @@ import { exigerUtilisateur } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { aLeDroit, FORMULES, formaterPrix, listerAnimations, trouverAnimation, type Formule } from "@/lib/catalogue";
 import { dureeTexte, estMontage, MONTAGES } from "@/lib/croix";
+import { compacter } from "@/lib/apercu";
 import { CroixLed } from "@/components/CroixLed";
 import { CarteAnimation } from "@/components/CarteAnimation";
 import { CarteLongue } from "@/components/CarteLongue";
@@ -45,7 +46,7 @@ export default async function Accueil() {
 
       <section className="grid items-center gap-10 lg:grid-cols-[minmax(0,460px)_1fr]">
         <div className="boitier p-5">
-          {enCours && <CroixLed trames={enCours.trames} dureeMs={enCours.duree_image_ms} taille="auto" />}
+          {enCours && <CroixLed trames={compacter(enCours.trames)} dureeMs={enCours.duree_image_ms} taille="auto" />}
           <p className="plaque mt-4 flex justify-between">
             <span>{u.pharmacie_nom}</span>
             <span>{montage.eprom}</span>

@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { aLeDroit, FORMULES, formaterPrix, listerAnimations, trouverAnimation, type Formule } from "@/lib/catalogue";
 import { prixFormule, annulerPaiement, revenirGratuite } from "@/app/actions/gestion";
 import { Paiement } from "@/components/Paiement";
+import { compacter } from "@/lib/apercu";
 import { CroixLed } from "@/components/CroixLed";
 
 // ce que chaque formule ajoute réellement : l'accès aux animations du catalogue de son niveau
@@ -79,7 +80,7 @@ export default async function Abonnement({
       {anim && (
         <section className="grid items-start gap-8 md:grid-cols-[minmax(0,260px)_1fr]">
           <div className="boitier p-4">
-            <CroixLed trames={anim.trames} dureeMs={anim.duree_image_ms} taille="auto" />
+            <CroixLed trames={compacter(anim.trames)} dureeMs={anim.duree_image_ms} taille="auto" />
           </div>
           <div>
             <h2 className="font-titre text-[26px] font-semibold leading-tight">Débloquer « {anim.titre} »</h2>

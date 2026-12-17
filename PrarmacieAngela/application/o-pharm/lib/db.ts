@@ -137,10 +137,15 @@ function remplir(db: DatabaseSync) {
        popularite, cree_le)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', ?))`,
   );
-  // une categorie changee dans le seed est reportee sur les motifs du catalogue deja en base
-  const cat = db.prepare("UPDATE animations SET categorie = ? WHERE slug = ? AND origine = 'catalogue'");
+  // un motif du seed modifie (categorie, images, description) est reporte sur la base existante
+  const maj = db.prepare(
+    `UPDATE animations SET categorie = ?, description = ?, trames = ?, duree_image_ms = ?
+     WHERE slug = ? AND origine = 'catalogue' AND (categorie <> ? OR description <> ? OR duree_image_ms <> ? OR trames <> ?)`,
+  );
   for (const g of graines) {
-    cat.run(g.categorie, g.slug);
+    const trames = JSON.stringify(g.trames);
+    const duree = g.duree_image_ms ?? 256;
+    maj.run(g.categorie, g.description, trames, duree, g.slug, g.categorie, g.description, duree, trames);
     // popularite et date de demonstration : les derniers motifs sont les "nouveautes"
     ins.run(g.slug, g.titre, g.description, g.categorie, g.formule, g.prix, JSON.stringify(g.trames),
       g.duree_image_ms ?? 256, Math.max(5, 100 - g.numero * 3), `-${Math.max(0, 26 - g.numero) * 4} days`);

@@ -2,8 +2,9 @@
 Exporte les animations Python vers le catalogue de l'application web (PrarmacieAngela/application/seed/motifs.json).
 
 Chaque animation est échantillonnée à 31,25 images/s (une image toutes les 32 ms = 4 balayages à 1 kHz),
-exactement comme dans les .BIN validés dans Proteus. Les anciennes entrées « angela-* » sont remplacées,
-les motifs d'origine (256 ms par image) sont conservés.
+exactement comme dans les .BIN validés dans Proteus. Les anciennes entrées « angela-* » sont remplacées ;
+les 26 motifs d'origine gardent leur nom et leur prix mais prennent leur version fluide (motifs_fluides.py).
+Leur version d'origine (16 images de 256 ms) est conservée dans motifs_origine_16images.json.
 
     python exporter_catalogue.py
 Puis relancer l'application : les nouveaux motifs sont ajoutés automatiquement à la base au démarrage.
@@ -11,6 +12,7 @@ Puis relancer l'application : les nouveaux motifs sont ajoutés automatiquement 
 import json
 import os
 
+import motifs_fluides
 import scenes
 import scenes_3d
 import spectacle_garde
@@ -65,6 +67,11 @@ def trames(anim) -> list[list[str]]:
 def main() -> None:
     with open(SEED, encoding="utf-8") as f:
         seed = [m for m in json.load(f) if not m["slug"].startswith("angela-")]
+    for m in seed:                          # les 26 motifs d'origine, refaits en version fluide (31 images/s)
+        anim = motifs_fluides.CATALOGUE.get(m["slug"])
+        if anim:
+            m.update(description=anim.description, duree_image_ms=DUREE_IMAGE_MS, trames=trames(anim))
+            print(f"{m['slug']:40s} {len(m['trames']):5d} images (fluide)")
     numero = max(m["numero"] for m in seed)
     for nom, (titre, categorie, formule, prix) in FICHES.items():
         anim = TOUTES[nom]

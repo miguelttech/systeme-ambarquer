@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { aLeDroit, listerAnimations } from "@/lib/catalogue";
 import { reglerGarde, supprimerCreneau } from "@/app/actions/gestion";
 import { FormulaireCreneau, Sequence } from "@/components/Programmation";
+import { compacter } from "@/lib/apercu";
 import { CroixLed } from "@/components/CroixLed";
 import { estMontage, MONTAGES, QUADRANTS } from "@/lib/croix";
 import { infosProteus } from "@/lib/proteus";
@@ -66,7 +67,7 @@ export default async function Programmation() {
       <section className="grid items-start gap-8 md:grid-cols-[minmax(0,300px)_1fr]">
         <div className="boitier p-4">
           {aAfficher ? (
-            <CroixLed trames={aAfficher.trames} dureeMs={aAfficher.duree_image_ms} taille="auto" />
+            <CroixLed trames={compacter(aAfficher.trames)} dureeMs={aAfficher.duree_image_ms} taille="auto" />
           ) : (
             <div className="plaque grid aspect-square place-items-center text-center">Aucun créneau en cours</div>
           )}
