@@ -522,3 +522,19 @@ Pour la Gare, « Cube 3D » est gratuit mais incompatible avec son montage : la 
 - Plus aucun motif du catalogue à 256 ms.
 - Zip de la Gare : 16 images de 256 ms ; une animation payante y est refusée (403).
 - **Remarque :** les .BIN de `proteus/` contiennent la « Croix 3D pivotante » (ancienne version), publiée depuis l'application le 17/12 à 23 h 50, et non plus le spectacle. C'est pourquoi `verifier:27c512` signale des différences.
+
+## 13. Typographie uniformisée
+
+**Constat :** trois familles de polices se mélangeaient (Inter pour le texte, Space Grotesk pour les titres, JetBrains Mono en majuscules espacées pour les surtitres, chiffres et dates), avec 17 tailles de texte différentes.
+
+**Correction :**
+- **Une seule famille : Inter**, pour les titres, le texte, les chiffres et les étiquettes. Space Grotesk et JetBrains Mono ne sont plus chargées (`app/layout.tsx`).
+- **Chiffres alignés** (`tabular-nums`) pour les durées, prix, compteurs et dates, au lieu de la police à chasse fixe.
+- **Police à chasse fixe** (police système) uniquement pour les noms de fichiers et les chemins : `U3_HG.BIN`, `proteus/feu_pharmacie.pdsprj`, le code de paiement.
+- **Une échelle de tailles unique**, documentée dans `globals.css` : 12 / 13 / 14 / 16 / 18 / 20 / 28 px, plus le titre de page (28 à 34 px) et le grand titre des pages publiques. Les graisses sont harmonisées en semi-gras pour les titres.
+- **Surtitres et plaques des boîtiers** : texte normal en couleur d'accent, sans majuscules espacées. Les libellés des panneaux du Studio suivent la même règle, et la page Abonnement utilise le même titre de page que les autres.
+- **Onglets du catalogue** : ils ne passent plus sur deux lignes sur mobile.
+
+**Vérification :** `tsc` sans erreur ; captures relues (accueil, catalogue sur ordinateur et mobile, fiche, Ma croix, Studio).
+
+**Remarque :** les .BIN de `proteus/` ont été réécrits par une publication depuis l'application le 18/12 à 00 h 05. Ils sont laissés hors des commits.

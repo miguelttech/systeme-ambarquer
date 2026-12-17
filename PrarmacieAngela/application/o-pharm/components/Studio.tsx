@@ -293,7 +293,7 @@ export function Studio(p: Props) {
   const btnBarre = (actif: boolean) =>
     `flex h-9 w-9 items-center justify-center rounded-lg transition ${actif ? "bg-led text-nuit-900" : "text-white/75 hover:bg-white/10 hover:text-white"}`;
   const btnPanneau = "flex h-9 items-center justify-center gap-1.5 rounded-lg border border-bordure px-2.5 text-[13px] font-medium hover:bg-surface-2 disabled:opacity-40";
-  const titreBloc = "mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-secondaire";
+  const titreBloc = "mb-2 text-[12px] font-semibold text-secondaire";
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-ivoire text-texte">
@@ -318,10 +318,10 @@ export function Studio(p: Props) {
         <div className="mx-auto flex min-w-0 items-center gap-2">
           <input value={titre} onChange={(e) => { setTitre(e.target.value); setModifie(true); }} maxLength={60} aria-label="Titre de l'animation"
             className="w-56 min-w-0 truncate rounded-md bg-transparent px-2 py-1 text-center text-[14px] font-semibold outline-none hover:bg-white/10 focus:bg-white/10" />
-          <span className="hidden font-mono text-[11px] text-white/45 md:inline">{modifie ? "modifié" : "enregistré"}</span>
+          <span className="hidden tabular-nums text-[12px] text-white/45 md:inline">{modifie ? "modifié" : "enregistré"}</span>
         </div>
 
-        <span className="hidden font-mono text-[11px] text-white/45 lg:inline">{p.nomMontage}</span>
+        <span className="hidden tabular-nums text-[12px] text-white/45 lg:inline">{p.nomMontage}</span>
         {initial?.slug && p.supprimable && (
           <button onClick={effacer} disabled={enCours} className={`${btnBarre(false)} text-red-300`} title="Supprimer l'animation" aria-label="Supprimer l'animation"><Trash2 size={17} /></button>
         )}
@@ -334,7 +334,7 @@ export function Studio(p: Props) {
         {/* ========================================================== images (gauche) */}
         <aside className="hidden w-[184px] shrink-0 flex-col border-r border-bordure bg-surface md:flex">
           <div className="flex items-center justify-between px-3 pb-2 pt-3">
-            <p className="text-[12px] font-semibold">Images <span className="font-mono font-normal text-secondaire">{trames.length}</span></p>
+            <p className="text-[12px] font-semibold">Images <span className="tabular-nums font-normal text-secondaire">{trames.length}</span></p>
             <div className="flex gap-0.5">
               <button className="rounded-md p-1.5 hover:bg-surface-2" title="Nouvelle image (N)" aria-label="Nouvelle image" onClick={() => inserer([VIDE])}><Plus size={15} /></button>
               <button className="rounded-md p-1.5 hover:bg-surface-2" title="Dupliquer (Ctrl+D)" aria-label="Dupliquer l'image" onClick={() => inserer([courante])}><Copy size={15} /></button>
@@ -345,7 +345,7 @@ export function Studio(p: Props) {
             {trames.map((t, i) => (
               <button key={i} data-image={i} onClick={() => { setK(i); setLecture(false); }} aria-label={`Image ${i + 1}`} aria-current={i === k}
                 className={`flex w-full items-center gap-2 rounded-lg p-1.5 text-left transition ${i === k ? "bg-emeraude-50 ring-1 ring-emeraude-600" : "hover:bg-surface-2"}`}>
-                <span className="w-7 text-right font-mono text-[11px] text-secondaire">{i + 1}</span>
+                <span className="w-7 text-right tabular-nums text-[12px] text-secondaire">{i + 1}</span>
                 <span className="overflow-hidden rounded-md"><Vignette t={t} taille={56} /></span>
               </button>
             ))}
@@ -406,8 +406,8 @@ export function Studio(p: Props) {
             </button>
             <input type="range" min={0} max={Math.max(0, trames.length - 1)} value={k} onChange={(e) => { setLecture(false); setK(Number(e.target.value)); }}
               className="flex-1 accent-emeraude-600" aria-label="Image affichée" />
-            <span className="w-24 text-right font-mono text-[12px] text-secondaire">{k + 1} / {trames.length}</span>
-            <span className="hidden w-40 text-right font-mono text-[12px] text-secondaire sm:inline">
+            <span className="w-24 text-right tabular-nums text-[12px] text-secondaire">{k + 1} / {trames.length}</span>
+            <span className="hidden w-40 text-right tabular-nums text-[12px] text-secondaire sm:inline">
               {survol ? `x ${survol[0] + 1} · y ${survol[1] + 1}` : `${allumees} LED`} · {duree} s
             </span>
           </div>
@@ -446,7 +446,7 @@ export function Studio(p: Props) {
                   {outil === "remplir" && <p className="text-secondaire">Cliquez dans une zone : elle prend l&apos;état inverse (allumée ↔ éteinte).</p>}
                   {outil === "texte" && (
                     <div>
-                      <input className="champ h-10 font-mono uppercase" value={texteOutil} maxLength={12} onChange={(e) => setTexteOutil(e.target.value)} aria-label="Texte à poser" />
+                      <input className="champ h-10 tabular-nums uppercase" value={texteOutil} maxLength={12} onChange={(e) => setTexteOutil(e.target.value)} aria-label="Texte à poser" />
                       <p className="mt-1 text-secondaire">Cliquez sur le plan : le coin haut-gauche du texte se pose là. Police 5 × 7.</p>
                     </div>
                   )}
@@ -475,7 +475,7 @@ export function Studio(p: Props) {
                   <label className="mt-3 flex items-center gap-2">
                     <input type="checkbox" checked={pelure} onChange={(e) => setPelure(e.target.checked)} className="accent-emeraude-600" />
                     <Layers size={14} /> Pelure d&apos;oignon
-                    <span className="ml-auto flex gap-1.5 text-[11px] text-secondaire">
+                    <span className="ml-auto flex gap-1.5 text-[12px] text-secondaire">
                       <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#1f6b4a]" />avant
                       <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#1b4a64]" />après
                     </span>
@@ -519,7 +519,7 @@ export function Studio(p: Props) {
                   </div>
                   {EFFETS.find((x) => x.id === effet)?.images && (
                     <label className="mt-4 block">
-                      <span className="flex justify-between text-secondaire"><span>Nombre d&apos;images</span><span className="font-mono">{nbEffet}</span></span>
+                      <span className="flex justify-between text-secondaire"><span>Nombre d&apos;images</span><span className="tabular-nums">{nbEffet}</span></span>
                       <input type="range" min={4} max={48} value={nbEffet} onChange={(e) => setNbEffet(Number(e.target.value))} className="w-full accent-emeraude-600" />
                     </label>
                   )}
@@ -539,7 +539,7 @@ export function Studio(p: Props) {
                 <section>
                   <p className={titreBloc}>Aperçu</p>
                   <div className="boitier p-3"><CroixLed trames={trames} dureeMs={dureeMs} taille="auto" /></div>
-                  <p className="mt-2 font-mono text-[12px] text-secondaire">{trames.length} × {dureeMs} ms = {duree} s, en boucle</p>
+                  <p className="mt-2 tabular-nums text-[12px] text-secondaire">{trames.length} × {dureeMs} ms = {duree} s, en boucle</p>
                 </section>
                 <section>
                   <p className={titreBloc}>Vitesse</p>
@@ -577,7 +577,7 @@ export function Studio(p: Props) {
                   <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[12px]">
                     {[["B E L R O G T S", "outils"], ["← →", "image précédente / suivante"], ["Espace", "lecture"], ["N", "nouvelle image"],
                       ["Ctrl D", "dupliquer"], ["Suppr", "retirer l'image"], ["Ctrl Z / Y", "annuler / rétablir"], ["Ctrl S", "enregistrer"]].map(([a, b]) => (
-                      <div key={a} className="contents"><dt className="font-mono text-secondaire">{a}</dt><dd>{b}</dd></div>
+                      <div key={a} className="contents"><dt className="tabular-nums text-secondaire">{a}</dt><dd>{b}</dd></div>
                     ))}
                   </dl>
                 </section>

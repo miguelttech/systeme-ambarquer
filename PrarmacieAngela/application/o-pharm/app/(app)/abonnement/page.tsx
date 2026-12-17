@@ -55,7 +55,7 @@ export default async function Abonnement({
   if (u.role === "admin")
     return (
       <div className="carte max-w-xl p-6">
-        <h1 className="text-[26px] font-semibold">Abonnement</h1>
+        <h1 className="titre-page">Abonnement</h1>
         <p className="mt-2 text-secondaire">Les administrateurs n&apos;ont pas d&apos;abonnement. Les prix se règlent dans l&apos;administration.</p>
         <Link href="/admin" className="btn-secondaire mt-4">Administration</Link>
       </div>
@@ -83,7 +83,7 @@ export default async function Abonnement({
             <CroixLed trames={compacter(anim.trames)} dureeMs={anim.duree_image_ms} taille="auto" />
           </div>
           <div>
-            <h2 className="font-titre text-[26px] font-semibold leading-tight">Débloquer « {anim.titre} »</h2>
+            <h2 className="font-titre text-[28px] font-semibold leading-tight">Débloquer « {anim.titre} »</h2>
             {animDroit?.ok ? (
               <p className="mt-2">
                 Cette animation est déjà accessible ({animDroit.raison}).{" "}
@@ -125,10 +125,10 @@ export default async function Abonnement({
             return (
               <div key={f} className={`carte flex flex-col p-5 ${estActuelle ? "border-2 border-emeraude-600" : ""} ${choisie === f ? "ring-2 ring-led" : ""}`}>
                 <div className="flex items-center justify-between">
-                  <h3 className="text-[19px] font-semibold">{FORMULES[f].nom}</h3>
+                  <h3 className="text-[18px] font-semibold">{FORMULES[f].nom}</h3>
                   {estActuelle && <span className="badge bg-emeraude-50 text-teinte-texte">Actuelle</span>}
                 </div>
-                <p className="mt-2 font-titre text-[26px] font-semibold">
+                <p className="mt-2 font-titre text-[28px] font-semibold">
                   {prix[f] === 0 ? "0 FCFA" : fcfa(prix[f])}
                   <span className="text-[14px] font-normal text-secondaire"> / {periode === "annuel" ? "an" : "mois"}</span>
                 </p>
@@ -179,9 +179,9 @@ export default async function Abonnement({
                 {historique.map((p) => (
                   <tr key={p.id} className="border-b border-bordure last:border-0">
                     <td className="py-3">{p.objet === "abonnement" ? `Formule ${FORMULES[p.formule as Formule]?.nom} (${p.periode})` : `Animation : ${p.titre}`}</td>
-                    <td className="py-3 font-mono">{formaterPrix(p.montant)}</td>
+                    <td className="py-3 tabular-nums">{formaterPrix(p.montant)}</td>
                     <td className="py-3">{p.moyen === "momo" ? "MTN MoMo" : p.moyen === "orange" ? "Orange Money" : "Carte"}</td>
-                    <td className="py-3 font-mono text-[13px]">{new Date(p.cree_le + "Z").toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</td>
+                    <td className="py-3 tabular-nums text-[13px]">{new Date(p.cree_le + "Z").toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</td>
                     <td className="py-3">
                       {p.statut === "en_attente" && gerant ? (
                         <form action={annulerPaiement} className="flex items-center gap-2">

@@ -136,12 +136,12 @@ export function Coque({ infos, children }: { infos: InfosCoque; children: React.
                 title={e.label}
                 className={`relative flex h-10 items-center gap-4 text-[14px] transition ${
                   compact ? "mx-auto w-12 justify-center rounded-full" : "rounded-r-full pl-6 pr-4"
-                } ${est ? "bg-emeraude-50 font-bold text-teinte-texte" : "text-texte hover:bg-surface-2"}`}
+                } ${est ? "bg-emeraude-50 font-semibold text-teinte-texte" : "text-texte hover:bg-surface-2"}`}
               >
                 <Icone size={20} strokeWidth={est ? 2.2 : 1.8} className="shrink-0" />
                 {!compact && <span className="flex-1 truncate">{e.label}</span>}
                 {!compact && e.compte !== undefined && e.compte > 0 && (
-                  <span className={`text-[12px] ${e.alerte ? "font-bold text-ambre" : "font-semibold"}`}>{e.compte}</span>
+                  <span className={`text-[12px] ${e.alerte ? "font-semibold text-ambre" : "font-semibold"}`}>{e.compte}</span>
                 )}
                 {compact && e.alerte && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-ambre" />}
               </Link>
@@ -159,7 +159,7 @@ export function Coque({ infos, children }: { infos: InfosCoque; children: React.
                   key={cat.id}
                   href={`/catalogue?categorie=${cat.id}`}
                   className={`flex h-9 items-center gap-4 rounded-r-full pl-6 pr-4 text-[14px] ${
-                    est ? "bg-emeraude-50 font-bold text-teinte-texte" : "text-texte hover:bg-surface-2"
+                    est ? "bg-emeraude-50 font-semibold text-teinte-texte" : "text-texte hover:bg-surface-2"
                   }`}
                 >
                   <span className="h-3 w-3 shrink-0 rounded-sm" style={{ background: PASTILLES[i % PASTILLES.length] }} />

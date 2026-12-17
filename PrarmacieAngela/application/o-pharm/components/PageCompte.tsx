@@ -17,7 +17,7 @@ export function PageCompte({ titre, sousTitre, children }: { titre: string; sous
           <ChoixTheme compact />
         </div>
         <div className="mx-auto my-auto w-full max-w-[420px] py-10">
-          <h1 className="text-[34px] font-bold leading-tight lg:text-[40px]">{titre}</h1>
+          <h1 className="text-[34px] font-semibold leading-tight lg:text-[40px]">{titre}</h1>
           <p className="mb-8 mt-2 text-secondaire">{sousTitre}</p>
           {children}
         </div>

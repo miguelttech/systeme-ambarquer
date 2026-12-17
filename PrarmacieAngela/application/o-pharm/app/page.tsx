@@ -28,8 +28,8 @@ export default function Accueil() {
         </header>
         <div className="mx-auto grid max-w-[1280px] items-center gap-12 px-4 pb-20 pt-8 sm:px-8 lg:grid-cols-2">
           <div>
-            <h1 className="text-[34px] font-bold leading-[1.08] lg:text-[48px]">Votre croix, votre lumière.</h1>
-            <p className="mt-5 max-w-[520px] text-[17px] text-white/75">
+            <h1 className="text-[34px] font-semibold leading-[1.08] lg:text-[48px]">Votre croix, votre lumière.</h1>
+            <p className="mt-5 max-w-[520px] text-[16px] text-white/75">
               Choisissez une animation, prévisualisez-la sur une croix virtuelle fidèle, et récupérez en un geste les
               fichiers à charger dans les mémoires de votre écran LED 16 × 16.
             </p>
@@ -47,8 +47,8 @@ export default function Accueil() {
         <ol className="mt-10 grid gap-10 border-t border-bordure pt-8 sm:grid-cols-2 lg:grid-cols-4">
           {ETAPES.map(([titre, texte], i) => (
             <li key={titre}>
-              <span className="font-mono text-[13px] text-teinte-texte">Étape {i + 1}</span>
-              <h3 className="mt-1 text-[22px] font-semibold">{titre}</h3>
+              <span className="tabular-nums text-[13px] text-teinte-texte">Étape {i + 1}</span>
+              <h3 className="mt-1 text-[20px] font-semibold">{titre}</h3>
               <p className="mt-2 text-secondaire">{texte}</p>
             </li>
           ))}

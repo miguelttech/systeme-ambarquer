@@ -71,11 +71,11 @@ export default async function Fiche({ params }: { params: Promise<{ slug: string
           <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-bordure py-5 text-[14px]">
             <div>
               <dt className="text-secondaire">Images</dt>
-              <dd className="font-mono font-semibold">{a.trames.length} × {a.duree_image_ms} ms</dd>
+              <dd className="tabular-nums font-semibold">{a.trames.length} × {a.duree_image_ms} ms</dd>
             </div>
             <div>
               <dt className="text-secondaire">Durée</dt>
-              <dd className="font-mono font-semibold">{dureeTexte(a.trames.length, a.duree_image_ms)}, en boucle</dd>
+              <dd className="tabular-nums font-semibold">{dureeTexte(a.trames.length, a.duree_image_ms)}, en boucle</dd>
             </div>
             <div>
               <dt className="text-secondaire">Formule</dt>
@@ -129,16 +129,16 @@ export default async function Fiche({ params }: { params: Promise<{ slug: string
       {exportable && (
         <section id="proteus" className="scroll-mt-24 border-t border-bordure pt-10">
           <p className="surtitre">Fichiers binaires · {m.court}</p>
-          <h2 className="titre-page mt-2">Mettre cette animation dans Proteus</h2>
+          <h2 className="mt-2 text-[28px]">Mettre cette animation dans Proteus</h2>
           <div className="mt-8 grid gap-12 lg:grid-cols-[minmax(0,1fr)_420px]">
-            <div className="max-w-[640px] space-y-6 text-[15px] leading-relaxed">
+            <div className="max-w-[640px] space-y-6 text-[14px] leading-relaxed">
               <p className="text-secondaire">
                 Proteus ne lit pas l&apos;animation directement : il lit le contenu de 4 mémoires EPROM {m.eprom}. L&apos;application
                 transforme donc l&apos;animation en 4 fichiers binaires (.BIN), un par EPROM, c&apos;est-à-dire un par quart de l&apos;écran.
               </p>
               <ol className="space-y-5">
                 <li className="grid grid-cols-[2rem_1fr] gap-2">
-                  <span className="font-mono font-semibold text-emeraude-600">1</span>
+                  <span className="tabular-nums font-semibold text-emeraude-600">1</span>
                   <div>
                     <p className="font-semibold">Générer les fichiers .BIN</p>
                     <p className="text-secondaire">
@@ -148,17 +148,17 @@ export default async function Fiche({ params }: { params: Promise<{ slug: string
                   </div>
                 </li>
                 <li className="grid grid-cols-[2rem_1fr] gap-2">
-                  <span className="font-mono font-semibold text-emeraude-600">2</span>
+                  <span className="tabular-nums font-semibold text-emeraude-600">2</span>
                   <div>
                     <p className="font-semibold">Charger chaque fichier dans son EPROM</p>
                     <p className="text-secondaire">Dans Proteus, double-clic sur l&apos;EPROM, champ « Image File » :</p>
-                    <ul className="mt-2 font-mono text-[13px]">
-                      {QUADRANTS.map((q) => <li key={q.fichier}>{q.eprom} · {q.quart} → {q.fichier}</li>)}
+                    <ul className="mt-2 space-y-0.5 text-[14px]">
+                      {QUADRANTS.map((q) => <li key={q.fichier}>{q.eprom} · {q.quart} → <span className="font-mono text-[13px]">{q.fichier}</span></li>)}
                     </ul>
                   </div>
                 </li>
                 <li className="grid grid-cols-[2rem_1fr] gap-2">
-                  <span className="font-mono font-semibold text-emeraude-600">3</span>
+                  <span className="tabular-nums font-semibold text-emeraude-600">3</span>
                   <div>
                     <p className="font-semibold">Relancer la simulation</p>
                     <p className="text-secondaire">Proteus ne relit les EPROM qu&apos;au démarrage : arrêtez puis relancez la simulation.</p>

@@ -41,7 +41,7 @@ export function Paiement({ objet, libelle, montant, champs, retour }: Props) {
           <span className="badge bg-ambre/15 text-[#8a5a00] sombre:text-ambre">Simulation</span>
           <p className="mt-2">
             Dans la réalité, vous recevriez ce code par SMS ou validation sur votre téléphone. Code simulé :{" "}
-            <span className="font-mono text-[18px] font-bold tracking-widest">{enAttente.code}</span>
+            <span className="font-mono text-[18px] font-semibold tracking-widest">{enAttente.code}</span>
           </p>
         </div>
         <div>
@@ -83,7 +83,7 @@ export function Paiement({ objet, libelle, montant, champs, retour }: Props) {
       {moyen !== "carte" ? (
         <div>
           <label className="etiquette" htmlFor="numero">Numéro {moyen === "momo" ? "MTN" : "Orange"}</label>
-          <input className="champ font-mono" id="numero" name="numero" inputMode="tel" placeholder="6XX XX XX XX" required />
+          <input className="champ tabular-nums" id="numero" name="numero" inputMode="tel" placeholder="6XX XX XX XX" required />
         </div>
       ) : (
         <p className="text-[14px] text-secondaire">Simulation : aucune donnée de carte n&apos;est demandée.</p>

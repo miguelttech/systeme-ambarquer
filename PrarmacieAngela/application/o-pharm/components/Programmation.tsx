@@ -24,11 +24,11 @@ export function FormulaireCreneau({ animations }: { animations: Option[] }) {
       </div>
       <div>
         <label className="etiquette" htmlFor="debut">De</label>
-        <input className="champ font-mono" id="debut" name="debut" type="time" defaultValue="08:00" required />
+        <input className="champ tabular-nums" id="debut" name="debut" type="time" defaultValue="08:00" required />
       </div>
       <div>
         <label className="etiquette" htmlFor="fin">À</label>
-        <input className="champ font-mono" id="fin" name="fin" type="time" defaultValue="12:00" required />
+        <input className="champ tabular-nums" id="fin" name="fin" type="time" defaultValue="12:00" required />
       </div>
       <fieldset className="md:col-span-2">
         <legend className="etiquette">Jours</legend>
@@ -122,9 +122,9 @@ export function Sequence({ animations, actif, capaciteMs, imagesFluides, envoi }
               const a = animations.find((x) => x.slug === s)!;
               return (
                 <li key={`${s}-${i}`} className="flex items-center gap-2 py-2">
-                  <span className="w-6 font-mono text-[13px] text-secondaire">{i + 1}</span>
+                  <span className="w-6 tabular-nums text-[13px] text-secondaire">{i + 1}</span>
                   <span className="flex-1 font-medium">{a.titre}</span>
-                  <span className="font-mono text-[13px] text-secondaire">{secondes(a.nb * a.dureeMs)}</span>
+                  <span className="tabular-nums text-[13px] text-secondaire">{secondes(a.nb * a.dureeMs)}</span>
                   <button type="button" aria-label="Monter" className="rounded-lg p-2 hover:bg-surface-2" onClick={() => deplacer(i, -1)}><ArrowUp size={16} /></button>
                   <button type="button" aria-label="Descendre" className="rounded-lg p-2 hover:bg-surface-2" onClick={() => deplacer(i, 1)}><ArrowDown size={16} /></button>
                   <button type="button" aria-label="Retirer" className="rounded-lg p-2 text-erreur hover:bg-erreur/10" onClick={() => setListe((l) => l.filter((_, k) => k !== i))}><X size={16} /></button>
@@ -137,7 +137,7 @@ export function Sequence({ animations, actif, capaciteMs, imagesFluides, envoi }
           <div className="h-2 overflow-hidden rounded-full bg-surface-2">
             <div className={`h-full rounded-full ${trop ? "bg-erreur" : "bg-emeraude-600"}`} style={{ width: `${Math.min(100, (totalMs / capaciteMs) * 100)}%` }} />
           </div>
-          <p className={`mt-2 font-mono text-[13px] ${trop ? "text-erreur" : "text-secondaire"}`}>
+          <p className={`mt-2 tabular-nums text-[13px] ${trop ? "text-erreur" : "text-secondaire"}`}>
             {total} images · {secondes(totalMs)} sur {secondes(capaciteMs)} de mémoire{trop && " : trop long pour le montage"}
           </p>
         </div>

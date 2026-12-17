@@ -75,12 +75,12 @@ export default async function Parametres() {
                   </div>
                   <div>
                     <label className="etiquette" htmlFor="tel">Téléphone</label>
-                    <input className="champ font-mono" id="tel" name="telephone" defaultValue={pharma.telephone} inputMode="tel" />
+                    <input className="champ tabular-nums" id="tel" name="telephone" defaultValue={pharma.telephone} inputMode="tel" />
                   </div>
                 </div>
               </FormulaireEtat>
             ) : (
-              <dl className="mt-4 space-y-1 text-[15px]">
+              <dl className="mt-4 space-y-1 text-[14px]">
                 <div><dt className="inline text-secondaire">Nom : </dt><dd className="inline">{pharma.nom}</dd></div>
                 <div><dt className="inline text-secondaire">Ville : </dt><dd className="inline">{pharma.ville || "—"}</dd></div>
                 <p className="pt-2 text-[14px] text-secondaire">Seul le gérant peut modifier ces informations.</p>
@@ -104,7 +104,7 @@ export default async function Parametres() {
                 {equipe.map((m) => (
                   <tr key={m.id} className="border-b border-bordure last:border-0">
                     <td className="py-3 font-semibold">{m.nom}{m.id === u.id && <span className="text-secondaire"> (vous)</span>}</td>
-                    <td className="py-3 font-mono text-[13px]">{m.email}</td>
+                    <td className="py-3 tabular-nums text-[13px]">{m.email}</td>
                     <td className="py-3">
                       <span className={`badge ${m.role === "gerant" ? "bg-emeraude-50 text-teinte-texte" : "bg-surface-2"}`}>{m.role === "gerant" ? "Gérant" : "Employé"}</span>
                     </td>

@@ -52,14 +52,14 @@ export default async function Administration() {
         {stats.map((s) => (
           <div key={s.nom} className="py-5 sm:px-6 sm:first:pl-0">
             <dt className="text-[13px] text-secondaire">{s.nom}</dt>
-            <dd className="mt-1 font-titre text-[30px] font-semibold">{s.val}</dd>
+            <dd className="mt-1 font-titre text-[28px] font-semibold">{s.val}</dd>
           </div>
         ))}
       </dl>
 
       <section>
         <div className="entete-section">
-          <h2>Catalogue <span className="font-mono text-[14px] font-normal text-secondaire">{catalogue.length}</span></h2>
+          <h2>Catalogue <span className="tabular-nums text-[14px] font-normal text-secondaire">{catalogue.length}</span></h2>
           <span className="text-[14px] text-secondaire">Formule minimale et prix à l&apos;unité ; une animation gratuite a un prix nul.</span>
         </div>
         <div className="overflow-x-auto">
@@ -76,18 +76,18 @@ export default async function Administration() {
                   <td className="py-2"><div className="boitier w-fit rounded-lg p-1"><CroixLed {...apercuLeger(a.trames, a.duree_image_ms)} taille={48} /></div></td>
                   <td className="py-2 font-semibold"><Link href={`/catalogue/${a.slug}`} className="hover:text-teinte-texte">{a.titre}</Link></td>
                   <td className="py-2">{CATEGORIES[a.categorie] ?? a.categorie}</td>
-                  <td className="py-2 font-mono">{a.trames.length} × {a.duree_image_ms} ms</td>
+                  <td className="py-2 tabular-nums">{a.trames.length} × {a.duree_image_ms} ms</td>
                   <td className="py-2">
                     <form action={majAnimationCatalogue} className="flex items-center gap-2">
                       <input type="hidden" name="id" value={a.id} />
                       <select name="formule" defaultValue={a.formule} className="champ h-10 w-36 py-0" aria-label={`Formule de ${a.titre}`}>
                         {(Object.keys(FORMULES) as Formule[]).map((f) => <option key={f} value={f}>{FORMULES[f].nom}</option>)}
                       </select>
-                      <input name="prix" type="number" min={0} step={100} defaultValue={a.prix} className="champ h-10 w-28 py-0 font-mono" aria-label={`Prix de ${a.titre}`} />
+                      <input name="prix" type="number" min={0} step={100} defaultValue={a.prix} className="champ h-10 w-28 py-0 tabular-nums" aria-label={`Prix de ${a.titre}`} />
                       <button className="btn-secondaire h-10 px-3 text-[13px]">OK</button>
                     </form>
                   </td>
-                  <td className="py-2 font-mono">{a.popularite}</td>
+                  <td className="py-2 tabular-nums">{a.popularite}</td>
                   <td className="py-2 text-right">
                     <div className="flex justify-end gap-1">
                       {a.trames.length <= MAX_STUDIO && (
@@ -126,9 +126,9 @@ export default async function Administration() {
                   <td className="py-3"><b>{p.nom}</b><span className="text-secondaire"> · {p.ville || "—"}</span></td>
                   <td className="py-3">{FORMULES[p.formule]?.nom}{p.abonnement_expire && <span className="text-secondaire"> (→ {new Date(p.abonnement_expire).toLocaleDateString("fr-FR")})</span>}</td>
                   <td className="py-3">{MONTAGES[estMontage(p.montage) ? p.montage : "un-compteur"].court}</td>
-                  <td className="py-3 font-mono">{p.membres}</td>
-                  <td className="py-3 font-mono">{p.generations}</td>
-                  <td className="py-3 font-mono">{p.creations}</td>
+                  <td className="py-3 tabular-nums">{p.membres}</td>
+                  <td className="py-3 tabular-nums">{p.generations}</td>
+                  <td className="py-3 tabular-nums">{p.creations}</td>
                 </tr>
               ))}
             </tbody>
@@ -144,10 +144,10 @@ export default async function Administration() {
           <ul className="divide-y divide-bordure text-[14px]">
             {paiements.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center gap-3 py-2">
-                <span className="font-mono text-[13px] text-secondaire">{new Date(p.cree_le + "Z").toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</span>
+                <span className="tabular-nums text-[13px] text-secondaire">{new Date(p.cree_le + "Z").toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</span>
                 <span className="font-semibold">{p.pharmacie}</span>
                 <span className="flex-1">{p.objet === "abonnement" ? `Formule ${FORMULES[p.formule as Formule]?.nom}` : p.titre}</span>
-                <span className="font-mono">{formaterPrix(p.montant)}</span>
+                <span className="tabular-nums">{formaterPrix(p.montant)}</span>
                 <span className={`badge ${p.statut === "confirme" ? "bg-emeraude-50 text-teinte-texte" : "bg-surface-2 text-secondaire"}`}>{p.statut === "confirme" ? "Confirmé" : p.statut === "annule" ? "Annulé" : "En attente"}</span>
               </li>
             ))}

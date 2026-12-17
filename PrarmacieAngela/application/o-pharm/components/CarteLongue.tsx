@@ -18,9 +18,9 @@ export function CarteLongue({ animation: a, droit, prix }: { animation: Animatio
       </div>
       <div>
         <p className="surtitre">Animation longue · {dureeTexte(a.trames.length, a.duree_image_ms)}</p>
-        <h3 className="mt-2 font-titre text-[clamp(24px,2.4vw,34px)] font-semibold leading-tight group-hover:text-teinte-texte">{a.titre}</h3>
+        <h3 className="mt-2 text-[24px] font-semibold leading-tight lg:text-[28px] group-hover:text-teinte-texte">{a.titre}</h3>
         <p className="mt-3 max-w-xl text-secondaire">{a.description}</p>
-        <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-2 font-mono text-[13px]">
+        <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-2 tabular-nums text-[13px]">
           <div><dt className="inline text-secondaire">images </dt><dd className="inline">{a.trames.length}</dd></div>
           <div><dt className="inline text-secondaire">cadence </dt><dd className="inline">{Math.round(1000 / a.duree_image_ms)} img/s</dd></div>
         </dl>

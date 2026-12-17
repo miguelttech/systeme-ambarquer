@@ -71,7 +71,7 @@ export default async function MaCroix() {
               {proteus.fichiers.map((f) => (
                 <div key={f.nom}>
                   <dt className="text-secondaire">{f.nom}</dt>
-                  <dd className="font-mono text-[13px]">{f.taille / 1024} Ko · {date(f.modifie)}</dd>
+                  <dd className="tabular-nums text-[13px]">{f.taille / 1024} Ko · {date(f.modifie)}</dd>
                 </div>
               ))}
             </dl>
@@ -108,7 +108,7 @@ export default async function MaCroix() {
                   <span className="block font-semibold">{MONTAGES[id].nom}</span>
                   <span className="text-[14px] text-secondaire">{MONTAGES[id].description}</span>
                 </span>
-                <span className="hidden font-mono text-[13px] text-secondaire sm:block">
+                <span className="hidden tabular-nums text-[13px] text-secondaire sm:block">
                   {MONTAGES[id].eprom} · {MONTAGES[id].tailleEprom / 1024} Ko
                 </span>
               </label>
@@ -121,12 +121,12 @@ export default async function MaCroix() {
           )}
         </form>
 
-        <h3 className="mb-3 mt-10 text-[17px] font-semibold">Fichiers et EPROM</h3>
-        <ul className="grid gap-x-8 gap-y-1 font-mono text-[13px] sm:grid-cols-2">
+        <h3 className="mb-3 mt-10 text-[16px] font-semibold">Fichiers et EPROM</h3>
+        <ul className="grid gap-x-8 gap-y-1 text-[14px] sm:grid-cols-2">
           {QUADRANTS.map((q) => (
             <li key={q.fichier} className="flex justify-between border-b border-bordure py-2">
               <span>{q.eprom} · matrice {q.quart}</span>
-              <span className="text-teinte-texte">{q.fichier}</span>
+              <span className="font-mono text-[13px] text-teinte-texte">{q.fichier}</span>
             </li>
           ))}
         </ul>
@@ -158,7 +158,7 @@ export default async function MaCroix() {
                     </td>
                     <td className="py-3">{MONTAGES[estMontage(g.montage) ? g.montage : "un-compteur"].court} · {g.nb_trames} images</td>
                     <td className="py-3">{g.par}</td>
-                    <td className="py-3 font-mono text-[13px]">{date(g.cree_le + "Z")}</td>
+                    <td className="py-3 tabular-nums text-[13px]">{date(g.cree_le + "Z")}</td>
                     <td className="py-3">
                       <span className={`badge ${g.statut === "chargee" ? "bg-emeraude-50 text-teinte-texte" : "bg-ambre/15 text-[#8a5a00] sombre:text-ambre"}`}>
                         {g.via === "proteus" ? "Publiée dans Proteus" : g.statut === "chargee" ? "Zip chargé" : "Zip téléchargé"}

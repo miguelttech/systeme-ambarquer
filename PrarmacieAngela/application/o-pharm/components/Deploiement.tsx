@@ -156,8 +156,8 @@ export function Deploiement({ slugs, controles, fichiers, eprom, tailleKo, prote
               <li>Décompressez le zip à côté du fichier .pdsprj.</li>
               <li>
                 Chaque EPROM {eprom} pointe vers son fichier (double-clic, « Image File ») :
-                <ul className="mt-1 font-mono text-[13px]">
-                  {fichiers.map((f) => <li key={f.fichier}>{f.eprom} · {f.quart} → {f.fichier}</li>)}
+                <ul className="mt-1 space-y-0.5">
+                  {fichiers.map((f) => <li key={f.fichier}>{f.eprom} · {f.quart} → <span className="font-mono text-[13px]">{f.fichier}</span></li>)}
                 </ul>
               </li>
               <li>Arrêtez puis relancez la simulation.</li>

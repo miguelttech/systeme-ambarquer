@@ -51,10 +51,10 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
         </form>
       </header>
 
-      <div className="inline-flex rounded-xl bg-surface-2 p-1" role="tablist" aria-label="Type d'animation">
+      <div className="inline-flex max-w-full overflow-x-auto rounded-xl bg-surface-2 p-1" role="tablist" aria-label="Type d'animation">
         {[["", "Tout"], ["courtes", "Motifs courts"], ["longues", "Animations longues"]].map(([id, nom]) => (
           <Link key={id} href={lien(categorie, id)} role="tab" aria-selected={type === id}
-            className={`rounded-lg px-4 py-2 text-[14px] font-semibold transition ${type === id ? "bg-surface text-teinte-texte shadow-[var(--ombre)]" : "text-secondaire hover:text-texte"}`}>
+            className={`whitespace-nowrap rounded-lg px-3 py-2 text-[14px] font-semibold transition sm:px-4 ${type === id ? "bg-surface text-teinte-texte shadow-[var(--ombre)]" : "text-secondaire hover:text-texte"}`}>
             {nom}
           </Link>
         ))}
@@ -84,7 +84,7 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
 
       {animations.length === 0 ? (
         <div className="py-16 text-center">
-          <p className="text-[17px] font-semibold">
+          <p className="text-[16px] font-semibold">
             {categorie === "favoris" ? "Aucun favori" : categorie === "creations" ? "Aucune création" : "Aucune animation trouvée"}
           </p>
           <p className="mt-1 text-secondaire">

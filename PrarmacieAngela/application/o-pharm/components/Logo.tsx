@@ -16,7 +16,7 @@ export function Logo({ taille = 32, texte = true, clair = false }: { taille?: nu
         ))}
       </svg>
       {texte && (
-        <span className={`font-titre text-[22px] font-bold tracking-tight ${clair ? "text-white" : "text-texte"}`}>
+        <span className={`font-titre text-[20px] font-semibold tracking-tight ${clair ? "text-white" : "text-texte"}`}>
           O-Pharm
         </span>
       )}

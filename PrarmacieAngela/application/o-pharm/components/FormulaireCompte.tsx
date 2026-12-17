@@ -30,7 +30,7 @@ export function FormulaireInscription() {
   return (
     <form action={action} className="space-y-4">
       <fieldset className="space-y-4">
-        <legend className="mb-1 font-titre text-[17px] font-semibold">1. Votre pharmacie</legend>
+        <legend className="mb-1 font-titre text-[16px] font-semibold">1. Votre pharmacie</legend>
         <div>
           <label className="etiquette" htmlFor="pharmacie">Nom de la pharmacie</label>
           <input className="champ" id="pharmacie" name="pharmacie" required />
@@ -41,14 +41,14 @@ export function FormulaireInscription() {
         </div>
       </fieldset>
       <fieldset className="space-y-4 pt-2">
-        <legend className="mb-1 font-titre text-[17px] font-semibold">2. Responsable</legend>
+        <legend className="mb-1 font-titre text-[16px] font-semibold">2. Responsable</legend>
         <div>
           <label className="etiquette" htmlFor="nom">Nom et prénom</label>
           <input className="champ" id="nom" name="nom" autoComplete="name" required />
         </div>
       </fieldset>
       <fieldset className="space-y-4 pt-2">
-        <legend className="mb-1 font-titre text-[17px] font-semibold">3. Connexion</legend>
+        <legend className="mb-1 font-titre text-[16px] font-semibold">3. Connexion</legend>
         <div>
           <label className="etiquette" htmlFor="email">E-mail</label>
           <input className="champ" id="email" name="email" type="email" autoComplete="email" required />

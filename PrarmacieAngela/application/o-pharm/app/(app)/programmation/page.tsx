@@ -104,16 +104,16 @@ export default async function Programmation() {
       <section>
         <div className="entete-section">
           <h2>La semaine</h2>
-          <span className="font-mono text-[13px] text-secondaire">{creneaux.length} créneau{creneaux.length > 1 ? "x" : ""}</span>
+          <span className="tabular-nums text-[13px] text-secondaire">{creneaux.length} créneau{creneaux.length > 1 ? "x" : ""}</span>
         </div>
         <div className="overflow-x-auto">
           <div className="min-w-[640px]">
-            <div className="ml-12 flex justify-between font-mono text-[11px] text-secondaire">
+            <div className="ml-12 flex justify-between tabular-nums text-[12px] text-secondaire">
               {[0, 3, 6, 9, 12, 15, 18, 21, 24].map((h) => <span key={h}>{String(h).padStart(2, "0")}h</span>)}
             </div>
             {JOURS.map((j, i) => (
               <div key={j} className="mt-1.5 flex items-center gap-2">
-                <span className={`w-10 text-[13px] ${i + 1 === jour ? "font-bold text-teinte-texte" : "text-secondaire"}`}>{j}</span>
+                <span className={`w-10 text-[13px] ${i + 1 === jour ? "font-semibold text-teinte-texte" : "text-secondaire"}`}>{j}</span>
                 <div className="relative h-8 flex-1 rounded-md bg-surface-2">
                   {creneaux
                     .filter((c) => c.jours.includes(String(i + 1)))
@@ -123,7 +123,7 @@ export default async function Programmation() {
                       if (f <= d) f = 1440;
                       return (
                         <span key={c.id} title={`${c.titre} ${c.debut}–${c.fin}`}
-                          className="absolute top-0 h-8 truncate rounded-md bg-emeraude-600 px-1.5 text-[11px] leading-8 text-white"
+                          className="absolute top-0 h-8 truncate rounded-md bg-emeraude-600 px-1.5 text-[12px] leading-8 text-white"
                           style={{ left: `${(d / 1440) * 100}%`, width: `${((f - d) / 1440) * 100}%` }}>
                           {c.titre}
                         </span>
@@ -138,14 +138,14 @@ export default async function Programmation() {
 
         <div className="mt-10 grid gap-10 lg:grid-cols-2">
           <div>
-            <h3 className="mb-3 text-[17px] font-semibold">Créneaux</h3>
+            <h3 className="mb-3 text-[16px] font-semibold">Créneaux</h3>
             {creneaux.length === 0 ? (
               <p className="text-secondaire">Aucun créneau. Le premier s&apos;ajoute avec le formulaire.</p>
             ) : (
               <ul className="divide-y divide-bordure border-y border-bordure">
                 {creneaux.map((c) => (
                   <li key={c.id} className="flex items-center gap-3 py-2.5">
-                    <span className="font-mono text-[14px]">{c.debut} – {c.fin}</span>
+                    <span className="tabular-nums text-[14px]">{c.debut} – {c.fin}</span>
                     <Link href={`/catalogue/${c.slug}`} className="flex-1 font-medium hover:text-teinte-texte">{c.titre}</Link>
                     <span className="text-[13px] text-secondaire">{c.jours.length === 7 ? "tous les jours" : c.jours.split("").map((d) => JOURS[Number(d) - 1]).join(", ")}</span>
                     <form action={supprimerCreneau}>
@@ -158,7 +158,7 @@ export default async function Programmation() {
             )}
           </div>
           <div>
-            <h3 className="mb-3 text-[17px] font-semibold">Ajouter un créneau</h3>
+            <h3 className="mb-3 text-[16px] font-semibold">Ajouter un créneau</h3>
             <FormulaireCreneau animations={options} />
           </div>
         </div>
@@ -167,7 +167,7 @@ export default async function Programmation() {
       <section>
         <div className="entete-section">
           <h2>Séquence</h2>
-          <span className="font-mono text-[13px] text-secondaire">{m.court}</span>
+          <span className="tabular-nums text-[13px] text-secondaire">{m.court}</span>
         </div>
         <p className="-mt-2 mb-6 max-w-2xl text-secondaire">
           Plusieurs animations à la suite dans un seul jeu de fichiers, dans la limite de la mémoire des EPROM

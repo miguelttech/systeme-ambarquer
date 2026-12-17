@@ -79,7 +79,7 @@ export default async function Accueil() {
             </div>
             <div className="py-4 pl-4">
               <dt className="text-[13px] text-secondaire">Formule</dt>
-              <dd className="mt-1 font-titre text-[22px] font-semibold leading-[42px]">
+              <dd className="mt-1 font-titre text-[20px] font-semibold leading-[42px]">
                 <Link href="/abonnement" className="hover:text-teinte-texte">{formule.nom}</Link>
               </dd>
             </div>
@@ -135,7 +135,7 @@ export default async function Accueil() {
                 <span className="text-[14px] text-secondaire">
                   {g.via === "proteus" ? "publiée dans Proteus" : g.statut === "chargee" ? "zip chargé" : "zip téléchargé"} par {g.par}
                 </span>
-                <span className="ml-auto font-mono text-[13px] text-secondaire">{date(g.cree_le + "Z")}</span>
+                <span className="ml-auto tabular-nums text-[13px] text-secondaire">{date(g.cree_le + "Z")}</span>
               </li>
             ))}
           </ul>

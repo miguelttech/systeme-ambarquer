@@ -55,8 +55,9 @@
   --color-erreur: #c93a3a;
 
   --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-titre: var(--font-space-grotesk), var(--font-inter), system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --font-titre: var(--font-sans);
+  /* chasse fixe : seulement pour les noms de fichiers et les chemins (U3_HG.BIN, proteus/...) */
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 
 body {
@@ -64,10 +65,28 @@ body {
   color: var(--texte);
 }
 
+/* Typographie : une famille (Inter), une échelle unique.
+   12 légende · 13 secondaire · 14 courant · 16 texte · 18 titre de bloc · 20 titre de section · 28+ titre de page */
+body {
+  font-size: 16px;
+  line-height: 1.5;
+  font-feature-settings: "cv11", "ss01"; /* formes d'Inter plus lisibles (1, a, l) */
+}
+
 h1,
 h2,
 h3 {
-  font-family: var(--font-titre);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+/* chiffres alignés partout : durées, prix, compteurs, dates */
+.tabular-nums,
+dd,
+td {
+  font-variant-numeric: tabular-nums;
 }
 
 /* focus clavier : anneau menthe de 3 px */
@@ -124,24 +143,21 @@ h3 {
   }
   /* plaque d'identification du boitier (references reelles : EPROM, cadence) */
   .plaque {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: rgb(255 255 255 / 0.55);
-  }
-  .surtitre {
-    font-family: var(--font-mono);
     font-size: 12px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: rgb(255 255 255 / 0.6);
+  }
+  /* au-dessus d'un titre : catégorie, contexte (même police que le reste, en couleur d'accent) */
+  .surtitre {
+    font-size: 13px;
+    font-weight: 600;
     color: var(--teinte-texte);
   }
   .titre-page {
-    font-family: var(--font-titre);
-    font-size: clamp(28px, 3.2vw, 40px);
+    font-size: clamp(28px, 2.6vw, 34px);
     font-weight: 600;
-    line-height: 1.05;
+    line-height: 1.15;
     letter-spacing: -0.02em;
   }
   /* titre de section : un filet sous le titre plutot qu'une carte autour du contenu */
