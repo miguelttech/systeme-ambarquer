@@ -11,8 +11,9 @@ import sys
 import moteur as m
 from scenes import CATALOGUE as _A
 from spectacle_garde import CATALOGUE as _B
+from scenes_3d import CATALOGUE as _C
 
-CATALOGUE = {**_A, **_B}
+CATALOGUE = {**_A, **_B, **_C}
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 PROTEUS = os.path.join(ICI, "..", "proteus")

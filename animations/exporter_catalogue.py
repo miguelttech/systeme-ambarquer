@@ -12,9 +12,10 @@ import json
 import os
 
 import scenes
+import scenes_3d
 import spectacle_garde
 
-TOUTES = {**scenes.CATALOGUE, **spectacle_garde.CATALOGUE}
+TOUTES = {**scenes.CATALOGUE, **spectacle_garde.CATALOGUE, **scenes_3d.CATALOGUE}
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 SEED = os.path.join(ICI, "..", "PrarmacieAngela", "application", "seed", "motifs.json")
@@ -27,7 +28,7 @@ FICHES = {
     "pharmacie-grandes-lettres": ("PHARMACIE en grandes lettres", "texte", "gratuite", 0),
     "angela-lettres-qui-tombent": ("ANGELA : les lettres tombent", "texte", "essentiel", 2500),
     "coupe-hygie-serpent": ("Coupe d'Hygie et serpent", "symboles", "premium", 5000),
-    "croix-3d-et-vagues": ("Croix 3D et vagues de lumière", "croix", "essentiel", 2500),
+    "croix-3d-et-vagues": ("Croix 3D et vagues de lumière", "3d", "essentiel", 2500),
     "bienvenue-drapeau": ("BIENVENUE en drapeau", "texte", "gratuite", 0),
     "ecg-et-coeur": ("Moniteur ECG et cœur battant", "sante", "essentiel", 3500),
     "feu-artifice-croix": ("Feu d'artifice en croix", "fetes", "premium", 5000),
@@ -38,11 +39,17 @@ FICHES = {
     "pluie-qui-construit-la-croix": ("Pluie qui construit la croix", "croix", "essentiel", 3000),
     "croix-explosion-aimant": ("Explosion et aimant", "effets", "premium", 4000),
     "gelule-qui-s-ouvre": ("Gélule qui s'ouvre", "sante", "essentiel", 3000),
-    "tunnel-hyperespace": ("Tunnel hyper-espace", "effets", "essentiel", 3000),
-    "cube-3d": ("Cube 3D", "effets", "gratuite", 0),
+    "tunnel-hyperespace": ("Tunnel hyper-espace", "3d", "essentiel", 3000),
+    "cube-3d": ("Cube 3D", "3d", "gratuite", 0),
     "jeu-de-la-vie": ("Jeu de la vie", "effets", "gratuite", 0),
     "ciel-de-nuit": ("Ciel de nuit et étoile filante", "garde", "gratuite", 0),
     "horloge-24h": ("Horloge 24H, 7/7", "garde", "essentiel", 2500),
+    # animations 3D (scenes_3d.py)
+    "croix-relief-3d": ("Croix en relief 3D", "3d", "essentiel", 3000),
+    "pyramide-3d": ("Pyramide 3D qui rebondit", "3d", "gratuite", 0),
+    "globe-3d": ("Globe 3D", "3d", "essentiel", 3000),
+    "vague-3d": ("Vague de lumière en relief", "3d", "premium", 4000),
+    "diamant-3d": ("Diamant 3D", "3d", "essentiel", 2500),
 }
 
 

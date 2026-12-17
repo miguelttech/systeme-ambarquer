@@ -31,7 +31,7 @@ export type InfosCoque = {
 };
 
 // une couleur de pastille par categorie (comme les libelles Gmail)
-const PASTILLES = ["#0B8A5F", "#F5A524", "#C93A3A", "#3B82F6", "#8B5CF6", "#14B8A6", "#E11D48"];
+const PASTILLES = ["#0B8A5F", "#F5A524", "#C93A3A", "#3B82F6", "#8B5CF6", "#14B8A6", "#E11D48", "#0B8A5F", "#0EA5E9"];
 
 function initiales(nom: string) {
   return nom.split(/\s+/).map((m) => m[0]).slice(0, 2).join("").toUpperCase();

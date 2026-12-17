@@ -438,3 +438,21 @@ Elle dure 65,536 s, exactement la mémoire des 27C512 : la boucle est parfaite. 
 - **Serveur resté en marche.** L'arrêt de la tâche n'avait pas arrêté le processus Node du serveur. Le second serveur refusait de démarrer, et le cache `.next` corrompu faisait répondre 404 à toutes les pages. Correctif : arrêt du processus, cache vidé, serveur relancé depuis `D:` en majuscule.
 - **Fond du Studio.** Il était transparent (`bg-fond` n'existe pas) : remplacé par `bg-ivoire`.
 - **Vérifications.** Toutes les pages répondent 200, captures relues, `tsc` sans erreur, données de test retirées. Les fichiers .BIN de `proteus/` sont inchangés : c'est toujours le spectacle Pharmacie Angela.
+
+## 10. Filtre « Animations 3D »
+
+- **Nouvelle catégorie** `3d` : elle s'appelle « Animations 3D » (`lib/catalogue.ts`). Elle apparaît dans les filtres du catalogue et dans le menu latéral, avec sa pastille de couleur.
+- **Nouveau fichier `animations/scenes_3d.py`** : il contient des outils communs pour la 3D, comme la rotation sur trois axes, la projection en perspective et le dessin en fil de fer. Il contient aussi cinq nouvelles animations, qui bouclent toutes :
+
+  | Animation | Durée | Description |
+  |---|---|---|
+  | Croix en relief 3D | 8 s | Prisme en forme de croix qui tourne sur lui-même |
+  | Pyramide 3D qui rebondit | 6 s | Pyramide qui tourne et fait trois rebonds |
+  | Globe 3D | 8 s | Méridiens et parallèles en points ; la face cachée s'éteint |
+  | Vague de lumière en relief | 7 s | Nappe de 9 × 9 points soulevée par une onde circulaire, vue de biais |
+  | Diamant 3D | 6 s | Octaèdre qui tourne sur deux axes en battant |
+
+- **Animations déplacées** dans la nouvelle catégorie : Cube 3D, Tunnel hyper-espace, Croix 3D et vagues de lumière. Le filtre compte donc 8 animations.
+- **Catégories déjà en base** : au démarrage, `lib/db.ts` recopie maintenant sur les motifs déjà en base les catégories du seed, pour les motifs qui viennent du catalogue.
+- **Aperçus** : dans `animations/apercus/` (un .gif et un .png par animation).
+- **Commandes** : `python generer.py globe-3d` écrit les .BIN dans Proteus (même chose pour les quatre autres) ; `python exporter_catalogue.py` met à jour le catalogue de l'application.

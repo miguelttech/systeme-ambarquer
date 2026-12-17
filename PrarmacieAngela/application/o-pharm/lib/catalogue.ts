@@ -14,6 +14,7 @@ export type Formule = keyof typeof FORMULES;
 export const CATEGORIES: Record<string, string> = {
   croix: "Croix",
   effets: "Effets lumineux",
+  "3d": "Animations 3D",
   sante: "Santé",
   symboles: "Symboles",
   texte: "Texte",
