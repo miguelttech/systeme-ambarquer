@@ -86,7 +86,7 @@ export default async function Abonnement({
             {animDroit?.ok ? (
               <p className="mt-2">
                 Cette animation est déjà accessible ({animDroit.raison}).{" "}
-                <Link className="font-semibold text-teinte-texte hover:underline" href={`/ma-croix/appliquer/${anim.slug}`}>Appliquer à ma croix</Link>
+                <Link className="font-semibold text-teinte-texte hover:underline" href={`/catalogue/${anim.slug}#proteus`}>Appliquer à ma croix</Link>
               </p>
             ) : (
               <>
@@ -100,7 +100,7 @@ export default async function Abonnement({
                       libelle={`Achat à l'unité : ${anim.titre}`}
                       montant={anim.prix}
                       champs={{ animation: anim.slug }}
-                      retour={`/ma-croix/appliquer/${anim.slug}`}
+                      retour={`/catalogue/${anim.slug}#proteus`}
                     />
                   </div>
                 )}

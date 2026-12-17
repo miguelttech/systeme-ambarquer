@@ -146,7 +146,7 @@ export function Deploiement({ slugs, controles, fichiers, eprom, tailleKo, prote
 
         {zip === "attente" || zip === "encours" ? (
           <button onClick={telecharger} disabled={zip === "encours"} className="btn-secondaire w-full">
-            {zip === "encours" ? <LoaderCircle size={18} className="animate-spin" /> : <Download size={18} />} Télécharger le zip
+            {zip === "encours" ? <LoaderCircle size={18} className="animate-spin" /> : <Download size={18} />} Télécharger les fichiers .BIN (zip)
           </button>
         ) : confirme ? (
           <p className="flex items-center gap-2 font-semibold text-teinte-texte"><Check size={18} /> Chargement confirmé.</p>

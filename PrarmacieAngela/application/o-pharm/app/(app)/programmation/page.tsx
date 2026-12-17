@@ -80,7 +80,7 @@ export default async function Programmation() {
             {pharma.garde ? "La garde passe avant le planning." : enCours ? "Selon le planning de la semaine." : "Ajoutez un créneau ci-dessous."}
           </p>
           {aAfficher && (
-            <Link href={`/ma-croix/appliquer/${aAfficher.slug}`} className="btn-principal mt-5">Mettre sur la croix</Link>
+            <Link href={`/catalogue/${aAfficher.slug}#proteus`} className="btn-principal mt-5">Mettre sur la croix</Link>
           )}
 
           <form action={reglerGarde} className="mt-8 flex flex-wrap items-end gap-3 border-t border-bordure pt-6">

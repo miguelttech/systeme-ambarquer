@@ -456,3 +456,28 @@ Elle dure 65,536 s, exactement la mémoire des 27C512 : la boucle est parfaite. 
 - **Catégories déjà en base** : au démarrage, `lib/db.ts` recopie maintenant sur les motifs déjà en base les catégories du seed, pour les motifs qui viennent du catalogue.
 - **Aperçus** : dans `animations/apercus/` (un .gif et un .png par animation).
 - **Commandes** : `python generer.py globe-3d` écrit les .BIN dans Proteus (même chose pour les quatre autres) ; `python exporter_catalogue.py` met à jour le catalogue de l'application.
+
+## 11. Envoi vers Proteus depuis la fiche de chaque animation, pour tous les comptes
+
+**Problème :** sur la fiche d'une animation, le compte administrateur ne voyait que « Modifier » et « Dupliquer », et rien du tout pour les spectacles, trop longs pour le Studio. La cause : l'administrateur n'a pas de pharmacie, donc la génération des .BIN lui était refusée. Pour les autres comptes, l'export existait mais restait caché sur une page à part (« Mettre sur ma croix »).
+
+**Correction :**
+- **Section « Mettre cette animation dans Proteus »** sur chaque fiche (`app/(app)/catalogue/[slug]/page.tsx`). Elle explique la démarche en 3 étapes :
+  1. générer les 4 fichiers .BIN, un par EPROM, soit un par quart de 8 × 8 LED ;
+  2. charger chaque fichier dans son EPROM (U3 à U6, champ « Image File ») ;
+  3. relancer la simulation.
+
+  À côté se trouvent les deux boutons : « Publier dans Proteus », qui fait tout automatiquement, et « Télécharger les fichiers .BIN (zip) », pour un chargement à la main. Le bouton principal de la fiche, « Mettre dans Proteus », descend vers cette section.
+- **Administrateur** : il génère avec le montage du projet Proteus fourni (2 compteurs, 27C512), sans vérification d'abonnement. Ses générations ne vont pas dans l'historique, qui est propre à chaque pharmacie (`montageDe` dans `lib/preparation.ts`).
+- **Ancienne page** `/ma-croix/appliquer/<slug>` : elle redirige vers la fiche ; les liens des pages Abonnement et Programmation y mènent directement.
+
+**Vérifications** (fiches Globe 3D, Spectacle Pharmacie Angela et Nuit de garde) :
+
+| Compte | Fiche et section Proteus | Zip | Publication dans Proteus |
+|---|---|---|---|
+| gérant Angela | oui | oui | oui |
+| employé Angela | oui | oui | oui |
+| admin | oui | oui (200, 263 Ko) | oui : simulation relancée, .BIN identiques |
+| gérant Gare (formule gratuite) | « Débloquer » pour les animations payantes | 403 | — |
+
+Pour la Gare, « Cube 3D » est gratuit mais incompatible avec son montage : la fiche le dit et propose « Changer de montage » (422).

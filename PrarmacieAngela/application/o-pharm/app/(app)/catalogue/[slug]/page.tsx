@@ -4,8 +4,11 @@ import { ArrowLeft, Check, CircleAlert, Copy, Heart, Lock, PencilLine, Send } fr
 import { exigerUtilisateur } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { aLeDroit, CATEGORIES, favorisDe, FORMULES, formaterPrix, trouverAnimation } from "@/lib/catalogue";
-import { dureeTexte, estMontage, MAX_STUDIO, MONTAGES, validerAnimation } from "@/lib/croix";
+import { dureeTexte, MAX_STUDIO, maxImages, MONTAGES, QUADRANTS, validerAnimation } from "@/lib/croix";
+import { montageDe } from "@/lib/preparation";
+import { infosProteus } from "@/lib/proteus";
 import { ApercuAnimation } from "@/components/ApercuAnimation";
+import { Deploiement } from "@/components/Deploiement";
 import { basculerFavori } from "@/app/actions/compte";
 
 export default async function Fiche({ params }: { params: Promise<{ slug: string }> }) {
@@ -16,8 +19,10 @@ export default async function Fiche({ params }: { params: Promise<{ slug: string
 
   const admin = u.role === "admin";
   const droit = aLeDroit(u, a);
-  const montage = estMontage(u.montage) ? u.montage : "un-compteur";
-  const erreurs = admin ? [] : validerAnimation(a.trames, montage, a.duree_image_ms);
+  const montage = montageDe(u);
+  const m = MONTAGES[montage];
+  const erreurs = validerAnimation(a.trames, montage, a.duree_image_ms);
+  const exportable = (admin || droit.ok) && erreurs.length === 0;
   const favori = favorisDe(u.id).has(a.id);
   const derniere = db
     .prepare(
@@ -81,44 +86,104 @@ export default async function Fiche({ params }: { params: Promise<{ slug: string
             </div>
           </dl>
 
-          {!admin && (
-            <ul className="mt-5 space-y-2 text-[14px]">
+          <ul className="mt-5 space-y-2 text-[14px]">
+            {!admin && (
               <li className="flex gap-2">
                 {droit.ok ? <Check size={18} className="shrink-0 text-emeraude-600" /> : <Lock size={18} className="shrink-0 text-secondaire" />}
                 {droit.raison}
               </li>
+            )}
               <li className={`flex gap-2 ${erreurs.length ? "text-erreur" : ""}`}>
                 {erreurs.length ? <CircleAlert size={18} className="shrink-0" /> : <Check size={18} className="shrink-0 text-emeraude-600" />}
-                {erreurs.length ? erreurs[0] : `Compatible avec votre montage : ${MONTAGES[montage].nom}`}
+                {erreurs.length
+                  ? erreurs[0]
+                  : admin
+                    ? `Compatible avec le projet Proteus : ${m.nom}`
+                    : `Compatible avec votre montage : ${m.nom}`}
               </li>
             </ul>
-          )}
 
           <div className="mt-8 space-y-3">
-            {admin ? (
-              editable && (
-                <Link href={`/studio?creation=${a.slug}`} className="btn-principal w-full"><PencilLine size={18} /> Modifier dans le Studio</Link>
-              )
-            ) : droit.ok ? (
-              erreurs.length ? (
-                <Link href="/ma-croix" className="btn-principal w-full">Changer de montage</Link>
+            {exportable ? (
+              <a href="#proteus" className="btn-principal w-full"><Send size={18} /> Mettre dans Proteus</a>
+            ) : !admin && !droit.ok ? (
+              u.role === "gerant" ? (
+                <Link href={`/abonnement?animation=${a.slug}`} className="btn-principal w-full"><Lock size={18} /> Débloquer · {formaterPrix(a.prix)}</Link>
               ) : (
-                <Link href={`/ma-croix/appliquer/${a.slug}`} className="btn-principal w-full"><Send size={18} /> Mettre sur ma croix</Link>
+                <p className="text-[14px] text-secondaire">Demandez au gérant de débloquer cette animation.</p>
               )
-            ) : u.role === "gerant" ? (
-              <Link href={`/abonnement?animation=${a.slug}`} className="btn-principal w-full"><Lock size={18} /> Débloquer · {formaterPrix(a.prix)}</Link>
             ) : (
-              <p className="text-[14px] text-secondaire">Demandez au gérant de débloquer cette animation.</p>
+              !admin && <Link href="/ma-croix" className="btn-principal w-full">Changer de montage</Link>
             )}
-            {!admin && a.origine === "creation" && (
-              <Link href={`/studio?creation=${a.slug}`} className="btn-secondaire w-full"><PencilLine size={18} /> Modifier</Link>
+            {editable && (admin || a.origine === "creation") && (
+              <Link href={`/studio?creation=${a.slug}`} className="btn-secondaire w-full"><PencilLine size={18} /> Modifier dans le Studio</Link>
             )}
-            {editable && droit.ok && (
+            {editable && (admin || droit.ok) && (
               <Link href={`/studio?depuis=${a.slug}`} className="btn-secondaire w-full"><Copy size={18} /> {admin ? "Dupliquer" : "Créer une variante"}</Link>
             )}
           </div>
         </aside>
       </div>
+
+      {exportable && (
+        <section id="proteus" className="scroll-mt-24 border-t border-bordure pt-10">
+          <p className="surtitre">Fichiers binaires · {m.court}</p>
+          <h2 className="titre-page mt-2">Mettre cette animation dans Proteus</h2>
+          <div className="mt-8 grid gap-12 lg:grid-cols-[minmax(0,1fr)_420px]">
+            <div className="max-w-[640px] space-y-6 text-[15px] leading-relaxed">
+              <p className="text-secondaire">
+                Proteus ne lit pas l&apos;animation directement : il lit le contenu de 4 mémoires EPROM {m.eprom}. L&apos;application
+                transforme donc l&apos;animation en 4 fichiers binaires (.BIN), un par EPROM, c&apos;est-à-dire un par quart de l&apos;écran.
+              </p>
+              <ol className="space-y-5">
+                <li className="grid grid-cols-[2rem_1fr] gap-2">
+                  <span className="font-mono font-semibold text-emeraude-600">1</span>
+                  <div>
+                    <p className="font-semibold">Générer les fichiers .BIN</p>
+                    <p className="text-secondaire">
+                      Chaque image est découpée en 4 quarts de 8 × 8 LED, et chaque quart est écrit octet par octet dans le fichier
+                      de son EPROM ({maxImages(montage, a.duree_image_ms)} images au plus pour ce montage).
+                    </p>
+                  </div>
+                </li>
+                <li className="grid grid-cols-[2rem_1fr] gap-2">
+                  <span className="font-mono font-semibold text-emeraude-600">2</span>
+                  <div>
+                    <p className="font-semibold">Charger chaque fichier dans son EPROM</p>
+                    <p className="text-secondaire">Dans Proteus, double-clic sur l&apos;EPROM, champ « Image File » :</p>
+                    <ul className="mt-2 font-mono text-[13px]">
+                      {QUADRANTS.map((q) => <li key={q.fichier}>{q.eprom} · {q.quart} → {q.fichier}</li>)}
+                    </ul>
+                  </div>
+                </li>
+                <li className="grid grid-cols-[2rem_1fr] gap-2">
+                  <span className="font-mono font-semibold text-emeraude-600">3</span>
+                  <div>
+                    <p className="font-semibold">Relancer la simulation</p>
+                    <p className="text-secondaire">Proteus ne relit les EPROM qu&apos;au démarrage : arrêtez puis relancez la simulation.</p>
+                  </div>
+                </li>
+              </ol>
+              <p className="text-secondaire">
+                Le projet <span className="font-mono text-[13px]">proteus/feu_pharmacie.pdsprj</span>{" "}pointe déjà vers ces 4 fichiers :
+                « Publier dans Proteus » fait les étapes 1 à 3 automatiquement. « Télécharger les fichiers .BIN » donne les fichiers pour les
+                charger à la main (autre ordinateur, autre projet, rendu à l&apos;enseignant).
+              </p>
+            </div>
+            <Deploiement
+              slugs={[a.slug]}
+              controles={[
+                ...(admin ? [] : [{ titre: "Droits d'utilisation", detail: droit.raison }]),
+                { titre: "Compatibilité", detail: `${m.nom} · ${a.trames.length} images sur ${maxImages(montage, a.duree_image_ms)} possibles` },
+              ]}
+              fichiers={QUADRANTS.map((q) => ({ eprom: q.eprom, quart: q.quart, fichier: q.fichier }))}
+              eprom={m.eprom}
+              tailleKo={m.tailleEprom / 1024}
+              proteus={infosProteus(m.tailleEprom)}
+            />
+          </div>
+        </section>
+      )}
     </div>
   );
 }
