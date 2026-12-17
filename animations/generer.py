@@ -9,7 +9,10 @@ import os
 import sys
 
 import moteur as m
-from scenes import CATALOGUE
+from scenes import CATALOGUE as _A
+from spectacle_garde import CATALOGUE as _B
+
+CATALOGUE = {**_A, **_B}
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 PROTEUS = os.path.join(ICI, "..", "proteus")

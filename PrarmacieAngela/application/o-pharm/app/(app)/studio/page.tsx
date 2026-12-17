@@ -59,6 +59,7 @@ export default async function PageStudio({ searchParams }: { searchParams: Promi
       formules={Object.entries(FORMULES).map(([id, f]) => ({ id, nom: f.nom }))}
       initial={initial}
       supprimable={supprimable}
+      retour={source ? `/catalogue/${source}` : admin ? "/admin" : "/catalogue"}
     />
   );
 }

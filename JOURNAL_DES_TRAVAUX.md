@@ -378,3 +378,63 @@ npm run verifier:27c512      # contrôle : .BIN de l'application = .BIN validés
 - **Contrôles.** Pages vérifiées par captures (bureau 1 440 px, mobile 390 px, thème clair et sombre). `tsc` ne signale aucune erreur, et `npm run verifier:27c512` donne 4 fichiers identiques.
 
 Le script `npm run verifier` (ancien) dépend du dossier `Motifs/` de l'ami, qui n'est pas dans le dépôt : il ne peut pas tourner tel quel.
+
+## 9. Studio façon Figma, animations longues et « Nuit de garde »
+
+### Studio plein écran (`components/Studio.tsx`, outils dans `lib/studio.ts`)
+
+**Disposition, comme dans un logiciel de design**
+- **En haut**, une barre sombre : retour à O-Pharm, outils, annuler / rétablir, titre modifiable sur place, état « modifié / enregistré », bouton Enregistrer.
+- **À gauche**, la liste des images. On peut en ajouter, les dupliquer, les retirer et changer leur ordre.
+- **Au centre**, un grand plan de travail 16 × 16. Il occupe toute la hauteur disponible et montre la séparation des 4 matrices, ainsi que la LED visée.
+- **À droite**, un panneau à onglets : Dessin, Effets, Animation.
+- **En bas**, une ligne de temps : lecture, curseur pour passer d'une image à l'autre, coordonnées, durée.
+
+**Outils**
+- Crayon, gomme, ligne, rectangle et ellipse (contour ou plein), pot de peinture, texte 5 × 7.
+- Tampons : croix, grande croix, cœur, étoile, gélule, lune, flèche.
+- Réglages : épaisseur de 1 à 3 LED, symétrie (miroir ↔, miroir ↕, quatre quarts), pelure d'oignon qui montre l'image d'avant en vert et celle d'après en bleu.
+- Transformations : décaler, miroirs, rotation à 90°, négatif, effacer.
+
+**Effets** : ils génèrent des images après l'image courante, en nombre réglable.
+- apparition, dissolution, balayage ;
+- zoom avant, rotation 360°, pulsation ;
+- clignotement, défilement, reflet ;
+- transition vers l'image suivante ;
+- message défilant.
+
+**Confort**
+- Annuler / rétablir sur 100 étapes.
+- Raccourcis clavier : B, E, L, R, O, G, T et S pour les outils ; ← et → pour changer d'image ; Espace pour la lecture ; N pour une nouvelle image ; Ctrl+D pour dupliquer ; Ctrl+Z et Ctrl+Y pour annuler et rétablir ; Ctrl+S pour enregistrer.
+- Avertissement si l'on quitte sans enregistrer.
+
+### Animations longues dans le catalogue
+- Une animation est « longue » si elle dure au moins 20 s (`SEUIL_LONGUE_MS` dans `lib/catalogue.ts`).
+- **Catalogue** : sélecteur « Tout / Motifs courts / Animations longues » (paramètre `type`). Dans la vue « Animations longues », chaque spectacle s'affiche en grand, avec sa fiche à côté.
+- **Menu latéral** : entrée « Animations longues », avec son compteur.
+- **Accueil** : section « Animations longues ». Les vignettes du catalogue portent un badge « Longue ».
+
+### Nouvelle animation longue : « Nuit de garde » (`animations/spectacle_garde.py`)
+Elle dure 65,536 s, exactement la mémoire des 27C512 : la boucle est parfaite. Elle compte 2 048 images à 31 images/s et mise sur des interactions physiques.
+
+| Scène | Durée | Ce qui se passe |
+|---|---|---|
+| Pluie | 7 s | Chaque goutte tombe en accélérant et se pose : la croix s'empile de bas en haut, puis reflet et clignotement |
+| Ciel de nuit | 6 s | Les étoiles scintillent, la lune se lève en arc, une étoile filante passe |
+| DE GARDE | 6 s | Lettres de 14 LED |
+| Horloge | 7 s | Les aiguilles s'emballent puis ralentissent ; « 24H » tombe et « 7/7 » monte (petite police 3 × 5) |
+| Tunnel | 7 s | Hyper-espace qui accélère ; une petite croix tourne au centre, puis grandit et se pose |
+| Gélule | 7 s | Gélule bicolore qui rebondit et tourne, se stabilise, s'ouvre ; les grains tombent et rebondissent |
+| Jeu de la vie | 6 s | La croix se dissout en cellules, qui suivent l'automate de Conway (graine choisie pour rester active) |
+| Explosion et aimant | 6,2 s | Physique simulée (gravité, rebonds au sol et sur les murs), puis retour élastique en croix et reflet |
+| Cube 3D | 7,3 s | Cube en fil de fer, rotation sur deux axes, perspective |
+| Final | 6 s | « OUVERT 24H/24 », puis la croix apparaît et s'efface |
+
+- **Commandes :** `python generer.py nuit-de-garde` écrit les .BIN dans Proteus ; `python exporter_catalogue.py` met à jour le catalogue de l'application.
+- **Catalogue :** il compte maintenant 46 animations. Ce sont « Nuit de garde » (Premium) et 8 de ses scènes en animations courtes (pluie, explosion et aimant, gélule, tunnel, cube 3D, jeu de la vie, ciel de nuit, horloge 24H), plus le spectacle d'origine, ses scènes et les 26 motifs du départ.
+- **Aperçus :** `animations/apercus/nuit-de-garde.gif` et `nuit-de-garde.png`.
+
+### Incidents corrigés pendant ce travail
+- **Serveur resté en marche.** L'arrêt de la tâche n'avait pas arrêté le processus Node du serveur. Le second serveur refusait de démarrer, et le cache `.next` corrompu faisait répondre 404 à toutes les pages. Correctif : arrêt du processus, cache vidé, serveur relancé depuis `D:` en majuscule.
+- **Fond du Studio.** Il était transparent (`bg-fond` n'existe pas) : remplacé par `bg-ivoire`.
+- **Vérifications.** Toutes les pages répondent 200, captures relues, `tsc` sans erreur, données de test retirées. Les fichiers .BIN de `proteus/` sont inchangés : c'est toujours le spectacle Pharmacie Angela.

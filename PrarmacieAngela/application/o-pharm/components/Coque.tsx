@@ -12,7 +12,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-  CalendarDays, Cpu, Heart, House, LayoutGrid, LogOut, Menu, PencilLine, Search, Settings2, ShieldCheck,
+  CalendarDays, Clapperboard, Cpu, Heart, House, LayoutGrid, LogOut, Menu, PencilLine, Search, Settings2, ShieldCheck,
   ShoppingBag, Sparkles, UserRound,
 } from "lucide-react";
 import { Logo } from "./Logo";
@@ -26,7 +26,7 @@ export type InfosCoque = {
   pharmacie: string | null;
   role: string;
   montage: string | null;
-  compteurs: { catalogue: number; favoris: number; creations: number; aCharger: number };
+  compteurs: { catalogue: number; longues: number; favoris: number; creations: number; aCharger: number };
   categories: { id: string; nom: string; nombre: number }[];
 };
 
@@ -59,9 +59,11 @@ export function Coque({ infos, children }: { infos: InfosCoque; children: React.
   };
 
   const categorieActive = chemin === "/catalogue" ? params.get("categorie") ?? "" : null;
+  const typeLongues = chemin === "/catalogue" && params.get("type") === "longues";
   const actif = (href: string, categorie?: string) => {
-    if (categorie !== undefined) return categorieActive === categorie;
-    if (href === "/catalogue") return chemin.startsWith("/catalogue") && (categorieActive === "" || categorieActive === null);
+    if (href.includes("type=longues")) return typeLongues;
+    if (categorie !== undefined) return categorieActive === categorie && !typeLongues;
+    if (href === "/catalogue") return chemin.startsWith("/catalogue") && (categorieActive === "" || categorieActive === null) && !typeLongues;
     return chemin === href || chemin.startsWith(href + "/");
   };
 
@@ -74,12 +76,14 @@ export function Coque({ infos, children }: { infos: InfosCoque; children: React.
     ? [
         { href: "/admin", label: "Administration", icone: ShieldCheck },
         { href: "/catalogue", label: "Catalogue", icone: LayoutGrid, compte: c.catalogue },
+        { href: "/catalogue?type=longues", label: "Animations longues", icone: Clapperboard, compte: c.longues },
         { href: "/catalogue?categorie=favoris", categorie: "favoris", label: "Favoris", icone: Heart, compte: c.favoris },
         { href: "/parametres", label: "Paramètres", icone: Settings2 },
       ]
     : [
         { href: "/accueil", label: "Accueil", icone: House },
         { href: "/catalogue", label: "Catalogue", icone: LayoutGrid, compte: c.catalogue },
+        { href: "/catalogue?type=longues", label: "Animations longues", icone: Clapperboard, compte: c.longues },
         { href: "/catalogue?categorie=favoris", categorie: "favoris", label: "Favoris", icone: Heart, compte: c.favoris },
         { href: "/catalogue?categorie=creations", categorie: "creations", label: "Mes créations", icone: Sparkles, compte: c.creations },
         { href: "/ma-croix", label: "Ma croix", icone: Cpu, compte: c.aCharger, alerte: c.aCharger > 0 },

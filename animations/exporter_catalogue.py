@@ -12,6 +12,9 @@ import json
 import os
 
 import scenes
+import spectacle_garde
+
+TOUTES = {**scenes.CATALOGUE, **spectacle_garde.CATALOGUE}
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 SEED = os.path.join(ICI, "..", "PrarmacieAngela", "application", "seed", "motifs.json")
@@ -30,6 +33,16 @@ FICHES = {
     "feu-artifice-croix": ("Feu d'artifice en croix", "fetes", "premium", 5000),
     "a-votre-service": ("À VOTRE SERVICE", "texte", "gratuite", 0),
     "logo-final": ("Croix et satellites", "croix", "essentiel", 2500),
+    # deuxième animation longue et ses meilleures scènes
+    "nuit-de-garde": ("Nuit de garde (65 s)", "spectacles", "premium", 15000),
+    "pluie-qui-construit-la-croix": ("Pluie qui construit la croix", "croix", "essentiel", 3000),
+    "croix-explosion-aimant": ("Explosion et aimant", "effets", "premium", 4000),
+    "gelule-qui-s-ouvre": ("Gélule qui s'ouvre", "sante", "essentiel", 3000),
+    "tunnel-hyperespace": ("Tunnel hyper-espace", "effets", "essentiel", 3000),
+    "cube-3d": ("Cube 3D", "effets", "gratuite", 0),
+    "jeu-de-la-vie": ("Jeu de la vie", "effets", "gratuite", 0),
+    "ciel-de-nuit": ("Ciel de nuit et étoile filante", "garde", "gratuite", 0),
+    "horloge-24h": ("Horloge 24H, 7/7", "garde", "essentiel", 2500),
 }
 
 
@@ -47,7 +60,7 @@ def main() -> None:
         seed = [m for m in json.load(f) if not m["slug"].startswith("angela-")]
     numero = max(m["numero"] for m in seed)
     for nom, (titre, categorie, formule, prix) in FICHES.items():
-        anim = scenes.CATALOGUE[nom]
+        anim = TOUTES[nom]
         numero += 1
         slug = nom if nom.startswith("angela-") else f"angela-{nom}"
         seed.append({"slug": slug, "numero": numero, "titre": titre, "description": anim.description,

@@ -22,6 +22,10 @@ export const CATEGORIES: Record<string, string> = {
   spectacles: "Spectacles",
 };
 
+/** Une animation « longue » (spectacle) dure au moins 20 s ; en dessous c'est un motif court. */
+export const SEUIL_LONGUE_MS = 20000;
+export const estLongue = (a: { trames: unknown[]; duree_image_ms: number }) => a.trames.length * a.duree_image_ms >= SEUIL_LONGUE_MS;
+
 export type Animation = {
   id: number;
   slug: string;
@@ -46,6 +50,7 @@ export function listerAnimations(opts: {
   q?: string;
   categorie?: string;
   tri?: string;
+  type?: string; // "longues" | "courtes"
 }): Animation[] {
   const conditions: string[] = ["(a.origine = 'catalogue' OR a.pharmacie_id = ?)"];
   const params: (string | number | null)[] = [opts.pharmacieId ?? -1];
@@ -62,6 +67,8 @@ export function listerAnimations(opts: {
     conditions.push("a.categorie = ?");
     params.push(opts.categorie);
   }
+  if (opts.type === "longues" || opts.type === "courtes")
+    conditions.push(`json_array_length(a.trames) * a.duree_image_ms ${opts.type === "longues" ? ">=" : "<"} ${SEUIL_LONGUE_MS}`);
   const ordre =
     opts.tri === "nouveaute" ? "a.cree_le DESC" : opts.tri === "prix" ? "a.prix ASC, a.titre" : "a.popularite DESC";
   const lignes = db

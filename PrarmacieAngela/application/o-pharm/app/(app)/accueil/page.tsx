@@ -6,6 +6,7 @@ import { aLeDroit, FORMULES, formaterPrix, listerAnimations, trouverAnimation, t
 import { dureeTexte, estMontage, MONTAGES } from "@/lib/croix";
 import { CroixLed } from "@/components/CroixLed";
 import { CarteAnimation } from "@/components/CarteAnimation";
+import { CarteLongue } from "@/components/CarteLongue";
 
 const date = (iso: string) => new Date(iso).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
 
@@ -24,9 +25,10 @@ export default async function Accueil() {
   const toutes = listerAnimations({ pharmacieId: u.pharmacie_id });
   const accessibles = toutes.filter((a) => aLeDroit(u, a).ok).length;
   const creations = toutes.filter((a) => a.origine === "creation").length;
-  const nouveautes = listerAnimations({ pharmacieId: u.pharmacie_id, tri: "nouveaute" })
+  const nouveautes = listerAnimations({ pharmacieId: u.pharmacie_id, tri: "nouveaute", type: "courtes" })
     .filter((a) => a.origine === "catalogue")
     .slice(0, 4);
+  const spectacles = listerAnimations({ pharmacieId: u.pharmacie_id, type: "longues", tri: "nouveaute" }).filter((a) => a.origine === "catalogue").slice(0, 2);
   const formule = FORMULES[(u.formule ?? "gratuite") as Formule];
   const montage = MONTAGES[estMontage(u.montage) ? u.montage : "un-compteur"];
   const maintenant = new Date();
@@ -87,6 +89,20 @@ export default async function Accueil() {
           </p>
         </div>
       </section>
+
+      {spectacles.length > 0 && (
+        <section>
+          <div className="entete-section">
+            <h2>Animations longues</h2>
+            <Link href="/catalogue?type=longues" className="lien text-[14px]">Toutes les animations longues</Link>
+          </div>
+          <div className="space-y-12">
+            {spectacles.map((a) => (
+              <CarteLongue key={a.id} animation={a} droit={aLeDroit(u, a).ok} prix={formaterPrix(a.prix)} />
+            ))}
+          </div>
+        </section>
+      )}
 
       <section>
         <div className="entete-section">

@@ -1,6 +1,6 @@
 import { exigerUtilisateur } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { CATEGORIES } from "@/lib/catalogue";
+import { CATEGORIES, SEUIL_LONGUE_MS } from "@/lib/catalogue";
 import { Coque } from "@/components/Coque";
 
 export default async function LayoutApp({ children }: { children: React.ReactNode }) {
@@ -10,6 +10,7 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
 
   const compteurs = {
     catalogue: nombre("SELECT COUNT(*) AS n FROM animations WHERE origine = 'catalogue'"),
+    longues: nombre(`SELECT COUNT(*) AS n FROM animations WHERE origine = 'catalogue' AND json_array_length(trames) * duree_image_ms >= ${SEUIL_LONGUE_MS}`),
     favoris: nombre("SELECT COUNT(*) AS n FROM favoris WHERE utilisateur_id = ?", u.id),
     creations: nombre("SELECT COUNT(*) AS n FROM animations WHERE origine = 'creation' AND pharmacie_id = ?", p),
     aCharger: nombre("SELECT COUNT(*) AS n FROM generations WHERE pharmacie_id = ? AND statut = 'telechargee'", p),
