@@ -1,0 +1,41 @@
+%
+% file: sigles.tex
+% Une ligne par sigle, par ordre alphabetique.
+%
+
+\chapter*{Sigles et Abr\'eviations}
+\addcontentsline{toc}{chapter}{Sigles et Abr\'eviations}
+\markboth{Sigles et Abr\'eviations}{Sigles et Abr\'eviations}
+
+\newcommand{\sigle}[2]{\textbf{\textcolor{principal}{#1}} & #2 \\[1.2mm]}
+
+\begin{SingleSpace}\small
+\begin{longtable}{@{}p{3.2cm}p{\dimexpr\linewidth-3.8cm\relax}@{}}
+\sigle{API}{Interface de programmation (\textit{Application Programming Interface})}
+\sigle{BIN}{Fichier binaire brut~: image octet par octet du contenu d'une EPROM}
+\sigle{CLK}{Horloge (\textit{clock}), entrée de comptage du 74HC4040}
+\sigle{CRC}{Contrôle de redondance cyclique, somme de contrôle des fichiers d'une archive zip}
+\sigle{CSS}{Feuilles de style en cascade (\textit{Cascading Style Sheets})}
+\sigle{DCLOCK}{Générateur d'horloge numérique de Proteus}
+\sigle{DIL}{Boîtier à deux rangées de broches (\textit{Dual In-Line})}
+\sigle{ENSPY}{\monecole{}}
+\sigle{EPROM}{Mémoire morte programmable et effaçable (\textit{Erasable Programmable Read-Only Memory})}
+\sigle{FCFA}{Franc de la Coopération Financière en Afrique centrale}
+\sigle{GI}{Génie Informatique}
+\sigle{HD, HG, BD, BG}{Haut-droite, haut-gauche, bas-droite, bas-gauche~: les quatre quarts de l'écran}
+\sigle{HTML}{Langage de balisage hypertexte}
+\sigle{HTTP}{Protocole de transfert hypertexte}
+\sigle{LED}{Diode électroluminescente (\textit{Light-Emitting Diode})}
+\sigle{MoMo}{\textit{Mobile Money} (MTN Mobile Money)}
+\sigle{MR}{Remise à zéro du compteur (\textit{Master Reset})}
+\sigle{OM}{Orange Money}
+\sigle{RG}{Règle de gestion}
+\sigle{SGBD}{Système de Gestion de Base de Données}
+\sigle{SQL}{Langage de requête structuré}
+\sigle{UC}{Cas d'utilisation (\textit{Use Case})}
+\sigle{UML}{Langage de modélisation unifié (\textit{Unified Modeling Language})}
+\sigle{UX/UI}{Expérience utilisateur / interface utilisateur}
+\end{longtable}
+\end{SingleSpace}
+
+\clearpage

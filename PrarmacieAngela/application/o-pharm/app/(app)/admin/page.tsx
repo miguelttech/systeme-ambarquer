@@ -1,0 +1,135 @@
+import Link from "next/link";
+import { estMontage, MONTAGES } from "@/lib/croix";
+import { apercuLeger } from "@/lib/apercu";
+import { exigerUtilisateur } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { CATEGORIES, FORMULES, formaterPrix, listerAnimations, type Formule } from "@/lib/catalogue";
+import { majAnimationCatalogue } from "@/app/actions/gestion";
+import { CroixLed } from "@/components/CroixLed";
+
+export default async function Administration() {
+  await exigerUtilisateur(["admin"]);
+  const n = (sql: string) => (db.prepare(sql).get() as { n: number }).n;
+  const stats = [
+    { nom: "Pharmacies", val: n("SELECT COUNT(*) AS n FROM pharmacies") },
+    { nom: "Utilisateurs", val: n("SELECT COUNT(*) AS n FROM utilisateurs") },
+    { nom: "Fichiers générés", val: n("SELECT COUNT(*) AS n FROM generations") },
+    { nom: "Revenus simulés", val: formaterPrix(n("SELECT COALESCE(SUM(montant),0) AS n FROM paiements WHERE statut = 'confirme'")) },
+  ];
+  const catalogue = listerAnimations({}).filter((a) => a.origine === "catalogue");
+  const pharmacies = db
+    .prepare(
+      `SELECT p.id, p.nom, p.ville, p.formule, p.montage, p.abonnement_expire,
+              (SELECT COUNT(*) FROM utilisateurs u WHERE u.pharmacie_id = p.id) AS membres,
+              (SELECT COUNT(*) FROM generations g WHERE g.pharmacie_id = p.id) AS generations,
+              (SELECT COUNT(*) FROM animations a WHERE a.pharmacie_id = p.id) AS creations
+       FROM pharmacies p ORDER BY p.nom`,
+    )
+    .all() as { id: number; nom: string; ville: string; formule: Formule; montage: string; abonnement_expire: string | null; membres: number; generations: number; creations: number }[];
+  const paiements = db
+    .prepare(
+      `SELECT p.id, p.objet, p.formule, p.montant, p.moyen, p.statut, p.cree_le, ph.nom AS pharmacie, a.titre
+       FROM paiements p JOIN pharmacies ph ON ph.id = p.pharmacie_id LEFT JOIN animations a ON a.id = p.animation_id
+       ORDER BY p.id DESC LIMIT 15`,
+    )
+    .all() as { id: number; objet: string; formule: string | null; montant: number; moyen: string; statut: string; cree_le: string; pharmacie: string; titre: string | null }[];
+
+  return (
+    <div className="space-y-8">
+      <header>
+        <h1 className="text-[26px] font-semibold lg:text-[32px]">Administration</h1>
+        <p className="text-secondaire">Catalogue, prix et suivi des pharmacies.</p>
+      </header>
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {stats.map((s) => (
+          <div key={s.nom} className="carte p-5">
+            <p className="text-[14px] text-secondaire">{s.nom}</p>
+            <p className="mt-1 font-titre text-[28px] font-semibold">{s.val}</p>
+          </div>
+        ))}
+      </div>
+
+      <section className="carte p-6">
+        <h2 className="text-[22px] font-semibold">Catalogue ({catalogue.length} animations)</h2>
+        <p className="mt-1 text-[14px] text-secondaire">Formule minimale (RG1) et prix à l&apos;unité. Une animation gratuite a un prix nul.</p>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full min-w-[760px] text-left text-[14px]">
+            <thead className="text-secondaire">
+              <tr className="border-b border-bordure">
+                <th className="py-2 font-medium">Aperçu</th><th className="py-2 font-medium">Animation</th><th className="py-2 font-medium">Catégorie</th>
+                <th className="py-2 font-medium">Images</th><th className="py-2 font-medium">Formule et prix</th><th className="py-2 font-medium">Popularité</th>
+              </tr>
+            </thead>
+            <tbody>
+              {catalogue.map((a) => (
+                <tr key={a.id} className="border-b border-bordure last:border-0">
+                  <td className="py-2"><div className="w-fit rounded-lg bg-nuit-900 p-1"><CroixLed {...apercuLeger(a.trames, a.duree_image_ms)} taille={44} /></div></td>
+                  <td className="py-2 font-semibold"><Link href={`/catalogue/${a.slug}`} className="hover:text-teinte-texte">{a.titre}</Link></td>
+                  <td className="py-2">{CATEGORIES[a.categorie] ?? a.categorie}</td>
+                  <td className="py-2 font-mono">{a.trames.length} × {a.duree_image_ms} ms</td>
+                  <td className="py-2">
+                    <form action={majAnimationCatalogue} className="flex items-center gap-2">
+                      <input type="hidden" name="id" value={a.id} />
+                      <select name="formule" defaultValue={a.formule} className="champ h-10 w-36 py-0" aria-label={`Formule de ${a.titre}`}>
+                        {(Object.keys(FORMULES) as Formule[]).map((f) => <option key={f} value={f}>{FORMULES[f].nom}</option>)}
+                      </select>
+                      <input name="prix" type="number" min={0} step={100} defaultValue={a.prix} className="champ h-10 w-28 py-0 font-mono" aria-label={`Prix de ${a.titre}`} />
+                      <button className="btn-secondaire h-10 px-3 text-[13px]">OK</button>
+                    </form>
+                  </td>
+                  <td className="py-2 font-mono">{a.popularite}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="carte p-6">
+        <h2 className="text-[22px] font-semibold">Pharmacies</h2>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full min-w-[700px] text-left text-[14px]">
+            <thead className="text-secondaire">
+              <tr className="border-b border-bordure">
+                <th className="py-2 font-medium">Pharmacie</th><th className="py-2 font-medium">Formule</th><th className="py-2 font-medium">Montage</th>
+                <th className="py-2 font-medium">Membres</th><th className="py-2 font-medium">Fichiers</th><th className="py-2 font-medium">Créations</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pharmacies.map((p) => (
+                <tr key={p.id} className="border-b border-bordure last:border-0">
+                  <td className="py-3"><b>{p.nom}</b><span className="text-secondaire"> · {p.ville || "—"}</span></td>
+                  <td className="py-3">{FORMULES[p.formule]?.nom}{p.abonnement_expire && <span className="text-secondaire"> (→ {new Date(p.abonnement_expire).toLocaleDateString("fr-FR")})</span>}</td>
+                  <td className="py-3">{MONTAGES[estMontage(p.montage) ? p.montage : "un-compteur"].court}</td>
+                  <td className="py-3 font-mono">{p.membres}</td>
+                  <td className="py-3 font-mono">{p.generations}</td>
+                  <td className="py-3 font-mono">{p.creations}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="carte p-6">
+        <h2 className="text-[22px] font-semibold">Derniers paiements (simulés)</h2>
+        {paiements.length === 0 ? (
+          <p className="mt-2 text-secondaire">Aucun paiement.</p>
+        ) : (
+          <ul className="mt-3 divide-y divide-bordure text-[14px]">
+            {paiements.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center gap-3 py-2">
+                <span className="font-mono text-[13px] text-secondaire">{new Date(p.cree_le + "Z").toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</span>
+                <span className="font-semibold">{p.pharmacie}</span>
+                <span className="flex-1">{p.objet === "abonnement" ? `Formule ${FORMULES[p.formule as Formule]?.nom}` : p.titre}</span>
+                <span className="font-mono">{formaterPrix(p.montant)}</span>
+                <span className={`badge ${p.statut === "confirme" ? "bg-emeraude-50 text-teinte-texte" : "bg-surface-2 text-secondaire"}`}>{p.statut === "confirme" ? "Confirmé" : p.statut === "annule" ? "Annulé" : "En attente"}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

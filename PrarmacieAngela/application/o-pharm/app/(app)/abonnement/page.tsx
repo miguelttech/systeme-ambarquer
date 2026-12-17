@@ -1,0 +1,201 @@
+import Link from "next/link";
+import { Check } from "lucide-react";
+import { exigerUtilisateur } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { aLeDroit, FORMULES, formaterPrix, listerAnimations, trouverAnimation, type Formule } from "@/lib/catalogue";
+import { prixFormule, annulerPaiement, revenirGratuite } from "@/app/actions/gestion";
+import { Paiement } from "@/components/Paiement";
+import { CroixLed } from "@/components/CroixLed";
+
+const AVANTAGES: Record<Formule, string[]> = {
+  gratuite: ["Motifs gratuits du catalogue", "Studio et créations illimitées", "Montage 1 ou 2 compteurs"],
+  essentiel: ["Tout Gratuite", "Motifs de niveau Essentiel", "Programmation horaire"],
+  premium: ["Tout Essentiel", "Tous les motifs Premium", "Séquences 2 compteurs"],
+  professionnel: ["Tout le catalogue", "Plusieurs croix", "Accompagnement prioritaire"],
+};
+
+const fcfa = (n: number) => `${n.toLocaleString("fr-FR").replace(/\u202f| /g, " ")} FCFA`;
+
+export default async function Abonnement({
+  searchParams,
+}: {
+  searchParams: Promise<{ animation?: string; periode?: string; formule?: string }>;
+}) {
+  const u = await exigerUtilisateur();
+  const sp = await searchParams;
+  const periode = sp.periode === "annuel" ? "annuel" : "mensuel";
+  const actuelle = (u.formule ?? "gratuite") as Formule;
+  const gerant = u.role === "gerant";
+  const anim = sp.animation ? trouverAnimation(sp.animation, u.pharmacie_id) : null;
+  const animDroit = anim ? aLeDroit(u, anim) : null;
+  const choisie = sp.formule && sp.formule in FORMULES && sp.formule !== "gratuite" ? (sp.formule as Formule) : null;
+  const prix = Object.fromEntries(
+    await Promise.all((Object.keys(FORMULES) as Formule[]).map(async (f) => [f, await prixFormule(f, periode)] as const)),
+  ) as Record<Formule, number>;
+
+  const historique = db
+    .prepare(
+      `SELECT p.id, p.objet, p.formule, p.periode, p.montant, p.moyen, p.statut, p.cree_le, a.titre
+       FROM paiements p LEFT JOIN animations a ON a.id = p.animation_id
+       WHERE p.pharmacie_id = ? ORDER BY p.id DESC LIMIT 20`,
+    )
+    .all(u.pharmacie_id ?? -1) as {
+    id: number; objet: string; formule: string | null; periode: string | null; montant: number; moyen: string; statut: string; cree_le: string; titre: string | null;
+  }[];
+  const verrouillees = listerAnimations({ pharmacieId: u.pharmacie_id }).filter((a) => !aLeDroit(u, a).ok).length;
+  const lien = (p: Record<string, string | undefined>) =>
+    "/abonnement?" + new URLSearchParams(Object.entries({ animation: sp.animation, periode, ...p }).filter(([, v]) => v) as [string, string][]).toString();
+
+  if (u.role === "admin")
+    return (
+      <div className="carte max-w-xl p-6">
+        <h1 className="text-[26px] font-semibold">Abonnement</h1>
+        <p className="mt-2 text-secondaire">Les administrateurs n&apos;ont pas d&apos;abonnement. Les prix se règlent dans l&apos;administration.</p>
+        <Link href="/admin" className="btn-secondaire mt-4">Administration</Link>
+      </div>
+    );
+
+  return (
+    <div className="space-y-8">
+      <header>
+        <h1 className="text-[26px] font-semibold lg:text-[32px]">Abonnement</h1>
+        <p className="text-secondaire">
+          Formule actuelle : <b className="text-texte">{FORMULES[actuelle].nom}</b>
+          {u.abonnement_expire && <> · jusqu&apos;au {new Date(u.abonnement_expire).toLocaleDateString("fr-FR")}</>}
+          {verrouillees > 0 && <> · {verrouillees} animation{verrouillees > 1 ? "s" : ""} encore verrouillée{verrouillees > 1 ? "s" : ""}</>}
+        </p>
+        {!gerant && (
+          <p className="mt-3 rounded-xl bg-surface-2 p-3 text-[14px]">
+            Vous êtes employé : seul le gérant de la pharmacie peut acheter. Demandez-lui de débloquer l&apos;animation voulue.
+          </p>
+        )}
+      </header>
+
+      {anim && (
+        <section className="carte grid gap-6 p-6 md:grid-cols-[auto_1fr]">
+          <div className="h-fit self-start rounded-3xl bg-nuit-900 p-4">
+            <CroixLed trames={anim.trames} dureeMs={anim.duree_image_ms} taille={170} />
+          </div>
+          <div>
+            <h2 className="text-[22px] font-semibold">Débloquer « {anim.titre} »</h2>
+            {animDroit?.ok ? (
+              <p className="mt-2">
+                Cette animation est déjà accessible ({animDroit.raison}).{" "}
+                <Link className="font-semibold text-teinte-texte hover:underline" href={`/ma-croix/appliquer/${anim.slug}`}>Appliquer à ma croix</Link>
+              </p>
+            ) : (
+              <>
+                <p className="mt-1 text-secondaire">
+                  Réservée à la formule {FORMULES[anim.formule].nom}. Deux possibilités : l&apos;acheter seule, ou changer de formule ci-dessous.
+                </p>
+                {gerant && (
+                  <div className="mt-4 max-w-lg">
+                    <Paiement
+                      objet="animation"
+                      libelle={`Achat à l'unité : ${anim.titre}`}
+                      montant={anim.prix}
+                      champs={{ animation: anim.slug }}
+                      retour={`/ma-croix/appliquer/${anim.slug}`}
+                    />
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </section>
+      )}
+
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-[22px] font-semibold">Les formules</h2>
+          <div className="inline-flex rounded-xl border border-bordure p-1">
+            <Link href={lien({ periode: "mensuel", formule: choisie ?? undefined })} className={`rounded-lg px-4 py-2 text-[14px] ${periode === "mensuel" ? "bg-emeraude-600 text-white" : ""}`}>Mensuel</Link>
+            <Link href={lien({ periode: "annuel", formule: choisie ?? undefined })} className={`rounded-lg px-4 py-2 text-[14px] ${periode === "annuel" ? "bg-emeraude-600 text-white" : ""}`}>Annuel −15 %</Link>
+          </div>
+        </div>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          {(Object.keys(FORMULES) as Formule[]).map((f) => {
+            const estActuelle = f === actuelle;
+            return (
+              <div key={f} className={`carte flex flex-col p-5 ${estActuelle ? "border-2 border-emeraude-600" : ""} ${choisie === f ? "ring-2 ring-led" : ""}`}>
+                <div className="flex items-center justify-between">
+                  <h3 className="text-[19px] font-semibold">{FORMULES[f].nom}</h3>
+                  {estActuelle && <span className="badge bg-emeraude-50 text-teinte-texte">Actuelle</span>}
+                </div>
+                <p className="mt-2 font-titre text-[26px] font-semibold">
+                  {prix[f] === 0 ? "0 FCFA" : fcfa(prix[f])}
+                  <span className="text-[14px] font-normal text-secondaire"> / {periode === "annuel" ? "an" : "mois"}</span>
+                </p>
+                <ul className="mt-3 flex-1 space-y-1.5 text-[14px]">
+                  {AVANTAGES[f].map((x) => (
+                    <li key={x} className="flex gap-2"><Check size={16} className="mt-0.5 shrink-0 text-emeraude-600" />{x}</li>
+                  ))}
+                </ul>
+                {gerant && !estActuelle && f !== "gratuite" && (
+                  <Link href={lien({ formule: f }) + "#payer"} className="btn-principal mt-4">Choisir</Link>
+                )}
+                {gerant && !estActuelle && f === "gratuite" && (
+                  <form action={revenirGratuite} className="mt-4"><button className="btn-secondaire w-full">Revenir à Gratuite</button></form>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        {gerant && choisie && choisie !== actuelle && (
+          <div id="payer" className="max-w-lg">
+            <Paiement
+              key={`${choisie}-${periode}`}
+              objet="abonnement"
+              libelle={`Formule ${FORMULES[choisie].nom} (${periode})`}
+              montant={prix[choisie]}
+              champs={{ formule: choisie, periode }}
+              retour={anim ? `/catalogue/${anim.slug}` : "/catalogue"}
+            />
+          </div>
+        )}
+      </section>
+
+      <section className="carte p-6">
+        <h2 className="text-[22px] font-semibold">Historique des paiements</h2>
+        {historique.length === 0 ? (
+          <p className="mt-2 text-secondaire">Aucun paiement pour l&apos;instant.</p>
+        ) : (
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[620px] text-left text-[14px]">
+              <thead className="text-secondaire">
+                <tr className="border-b border-bordure">
+                  <th className="py-2 font-medium">Objet</th><th className="py-2 font-medium">Montant</th>
+                  <th className="py-2 font-medium">Moyen</th><th className="py-2 font-medium">Date</th><th className="py-2 font-medium">Statut</th>
+                </tr>
+              </thead>
+              <tbody>
+                {historique.map((p) => (
+                  <tr key={p.id} className="border-b border-bordure last:border-0">
+                    <td className="py-3">{p.objet === "abonnement" ? `Formule ${FORMULES[p.formule as Formule]?.nom} (${p.periode})` : `Animation : ${p.titre}`}</td>
+                    <td className="py-3 font-mono">{formaterPrix(p.montant)}</td>
+                    <td className="py-3">{p.moyen === "momo" ? "MTN MoMo" : p.moyen === "orange" ? "Orange Money" : "Carte"}</td>
+                    <td className="py-3 font-mono text-[13px]">{new Date(p.cree_le + "Z").toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</td>
+                    <td className="py-3">
+                      {p.statut === "en_attente" && gerant ? (
+                        <form action={annulerPaiement} className="flex items-center gap-2">
+                          <input type="hidden" name="paiement" value={p.id} />
+                          <span className="badge bg-ambre/15 text-[#8a5a00] sombre:text-ambre">En attente</span>
+                          <button className="text-[13px] text-erreur hover:underline">Annuler</button>
+                        </form>
+                      ) : (
+                        <span className={`badge ${p.statut === "confirme" ? "bg-emeraude-50 text-teinte-texte" : "bg-surface-2 text-secondaire"}`}>
+                          {p.statut === "confirme" ? "Confirmé" : p.statut === "annule" ? "Annulé" : "En attente"}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="mt-4 text-[13px] text-secondaire">Paiements simulés (MTN MoMo, Orange Money, carte) : aucune donnée bancaire n&apos;est collectée.</p>
+      </section>
+    </div>
+  );
+}

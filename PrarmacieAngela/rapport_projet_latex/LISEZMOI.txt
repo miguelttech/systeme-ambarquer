@@ -1,0 +1,21 @@
+Rapport du projet "feu de pharmacie" + application O-Pharm (Groupe 2, GI, ENSPY)
+================================================================================
+
+COMPILER SUR OVERLEAF
+  1. Overleaf > New Project > Upload Project > choisir rapport_feu_pharmacie_O-Pharm_overleaf.zip
+  2. Menu (en haut a gauche) > Settings : Compiler = pdfLaTeX, Main document = main.tex
+  3. Recompile (deux fois pour la table des matieres et les numeros de figures).
+
+STRUCTURE
+  main.tex                 preambule (couleurs vertes, styles), identite du rapport, ordre des chapitres
+  frontmatter/             page de garde (11 membres), resume, abstract, sigles
+  chapters/                introduction, chap1 a chap4, conclusion, references, annexes
+  figures/captures/        captures de l'application O-Pharm
+  figures/proteus/         schemas Proteus (1 et 2 compteurs), dialogue EPROM, simulations
+  figures/conception/      diagrammes draw.io exportes en PDF (architecture, workflow, chaine .BIN)
+  diagrammes/              source draw.io (architecture_o_pharm.drawio, 3 pages) + generateur Python
+  logos/                   logo ENSPY, logos des technologies
+
+MODIFIER UN DIAGRAMME
+  Ouvrir diagrammes/architecture_o_pharm.drawio dans draw.io, modifier, puis
+  Fichier > Exporter en PDF (page voulue, "rogner") et remplacer le PDF dans figures/conception/.

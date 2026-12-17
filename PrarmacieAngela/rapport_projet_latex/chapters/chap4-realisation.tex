@@ -1,0 +1,409 @@
+% !TEX root = ../main.tex
+%
+% file: chap4-realisation.tex
+% Chapitre 4 : realisation, captures, chargement dans Proteus, resultats et evaluation.
+%
+
+\chapter{R\'ealisation et r\'esultats}
+\label{chap:realisation}
+
+\initial{C}e chapitre présente la réalisation du projet et les résultats obtenus.
+Nous commençons par l'environnement technique et le lancement de l'application. Nous
+parcourons ensuite l'application dans l'ordre où un utilisateur la découvre, captures
+à l'appui. Nous détaillons alors le chargement des fichiers dans le montage Proteus et
+les résultats de simulation, puis les vérifications effectuées. Nous terminons par
+l'évaluation au regard des critères du chapitre~\ref{chap:analyse} et par l'état
+d'avancement.
+
+% ======================================================================
+\section{Environnement technique}
+% ======================================================================
+
+\newcommand{\logotech}[1]{\raisebox{-0.42\height}{\includegraphics[height=7mm]{logos/tech/#1}}}
+\newcommand{\logotechlarge}[1]{\raisebox{-0.42\height}{\includegraphics[width=16mm]{logos/tech/#1}}}
+
+Le tableau~\ref{tab:outils} présente les technologies et les outils employés.
+
+\begin{table}[H]
+\centering
+\caption{Technologies et outils utilisés}
+\label{tab:outils}
+\begin{SingleSpace}\small
+\renewcommand{\arraystretch}{1.8}
+\renewcommand{\tabularxcolumn}[1]{m{#1}}
+\begin{tabularx}{\linewidth}{|>{\centering\arraybackslash}m{1.9cm}|>{\bfseries}m{2.7cm}|>{\centering\arraybackslash}m{1.3cm}|X|}
+\hline
+\entete \tete{Logo} & \tete{Technologie} & \tete{Version} & \tete{Usage} \\ \hline
+\logotechlarge{nextjs} & Next.js et React & 16.2 / 19.2 & Cadriciel web~: pages, actions serveur, routes de téléchargement \\ \hline
+\logotech{nodejs} & Node.js et TypeScript & 25 / 5.9 & Exécution du serveur~; langage typé de toute l'application \\ \hline
+\logotechlarge{sqlite} & SQLite & 3 & Base de données dans un fichier, via le module intégré à Node.js \\ \hline
+\logotech{tailwind} & Tailwind CSS & 4.3 & Mise en forme, thème clair et sombre \\ \hline
+\logotech{proteus} & Proteus & 8.4 & Saisie du schéma et simulation du feu \\ \hline
+\logotech{python} & Python & 3 & Générateurs de référence des fichiers \texttt{.BIN} et des motifs \\ \hline
+\logotech{drawio} & draw.io & -- & Diagrammes d'architecture, de workflow, de cas d'utilisation et de classes \\ \hline
+\end{tabularx}
+\end{SingleSpace}
+\end{table}
+
+L'application compte environ \textbf{3\,700~lignes} de TypeScript réparties en
+44~fichiers et 13~pages. Elle ne dépend d'aucun service Internet~: polices, icônes et
+base de données sont servies localement.
+
+\paragraph{Lancement.} Depuis le dossier \fichier{application/o-pharm}~:
+\begin{center}
+\texttt{npm install} \quad puis \quad \texttt{npm run dev} \quad $\rightarrow$ \quad \texttt{http://localhost:3000}
+\end{center}
+La base est créée et remplie au premier démarrage, avec quatre comptes de test (un
+gérant, un employé, une deuxième pharmacie en formule Gratuite et un administrateur).
+Leurs identifiants ne figurent pas sur les formulaires~: ils sont rangés dans le
+fichier \fichier{COMPTES\_TEST.md} du dossier de l'application.
+
+% ======================================================================
+\section{Visite de l'application}
+% ======================================================================
+
+\subsection{Page d'accueil publique et connexion}
+
+La page publique présente le service en quatre étapes (choisir, voir, télécharger,
+charger) autour d'une croix animée. La connexion se fait par e-mail et mot de passe
+(figure~\ref{fig:connexion})~; l'inscription crée à la fois la pharmacie et le compte
+de son gérant.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.49\linewidth}\centering\ecran[\linewidth]{01_page_publique.png}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\centering\ecran[\linewidth]{02_connexion.png}\end{minipage}
+\caption{Page publique avec la croix animée (à gauche) et écran de connexion (à droite)}
+\label{fig:connexion}
+\end{figure}
+
+\subsection{Tableau de bord et navigation}
+
+Une fois connecté, l'utilisateur arrive sur son tableau de bord
+(figure~\ref{fig:accueil})~: la dernière animation préparée pour sa croix,
+son abonnement, les nouveautés et l'activité récente. La navigation reprend le modèle
+d'une messagerie familière~: une barre supérieure avec une grande zone de recherche,
+et un \textbf{menu latéral} avec un bouton principal \og Créer une animation \fg{},
+des compteurs (animations, favoris, créations, fichiers à charger) et la liste des
+catégories avec leur pastille de couleur. Ce menu se replie en une colonne d'icônes
+(figure~\ref{fig:sombre}).
+
+\begin{figure}[H]
+\centering
+\ecran[0.85\linewidth]{03_accueil.png}
+\caption{Tableau de bord de la pharmacie, avec le menu latéral}
+\label{fig:accueil}
+\end{figure}
+
+\subsection{Catalogue et aperçu}
+
+Le catalogue (figure~\ref{fig:catalogue}) se parcourt par catégorie, par recherche et
+par tri (popularité, nouveauté, prix). Chaque carte \textbf{joue l'animation}, rendue
+par le même moteur que les fichiers \texttt{.BIN}. La catégorie \emph{Fêtes}
+regroupe les trois motifs de Noël (figure~\ref{fig:catalogue}, à droite).
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.49\linewidth}\centering\ecran[\linewidth]{04_catalogue.png}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\centering\ecran[\linewidth]{18_catalogue_fetes.png}\end{minipage}
+\caption{Catalogue~: chaque carte affiche l'animation en mouvement (à gauche)~; catégorie Fêtes et ses trois motifs de Noël (à droite)}
+\label{fig:catalogue}
+\end{figure}
+
+La fiche d'une animation
+(figure~\ref{fig:fiche}) offre un aperçu en grand, en mode nuit, plein jour ou avant
+et après, ainsi que la durée, la formule requise, le prix à l'unité et deux
+vérifications~: droits et compatibilité avec le montage de la pharmacie.
+
+Lorsque l'animation n'est pas incluse dans la formule de la pharmacie (RG1), le bouton
+devient \og Débloquer \fg{} (figure~\ref{fig:fiche}, à droite)~: le serveur refuse de générer
+les fichiers tant que le droit n'est pas acquis.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.49\linewidth}\centering\ecran[\linewidth]{05_fiche.png}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\centering\ecran[\linewidth]{10_verrou_gare.png}\end{minipage}
+\caption{Fiche d'une animation incluse dans la formule (à gauche)~; motif Premium vu par une pharmacie en formule Gratuite, verrouillé (à droite)}
+\label{fig:fiche}
+\end{figure}
+
+\subsection{Le Studio}
+
+Le Studio (figure~\ref{fig:studio-message}) répond aux critères A1 et A2~: dessin LED par LED
+sur la grille 16$\times$16, outils de transformation, calque de l'image précédente,
+liste des images et aperçu en lecture. La figure montre aussi la
+génération d'un message défilant~: le texte \og GARDE \fg{} produit automatiquement
+16~images. Pour tenir dans le montage à un compteur, le Studio fait avancer le texte
+de trois colonnes par image.
+
+\begin{figure}[H]
+\centering
+\ecran[0.82\linewidth]{13_studio_message.png}
+\caption{Studio~: message défilant \og GARDE \fg{} généré en 16 images, calque de l'image précédente visible}
+\label{fig:studio-message}
+\end{figure}
+
+\subsection{Appliquer à ma croix}
+
+Le parcours \og Appliquer à ma croix \fg{} (figure~\ref{fig:appliquer}) suit cinq
+étapes~: droits, compatibilité, génération des fichiers, téléchargement et chargement
+dans Proteus. Les quatre premières sont réalisées par l'application~; la dernière est
+cochée par l'utilisateur une fois les fichiers chargés. Une notice rappelle quel
+fichier placer dans quelle EPROM.
+
+\subsection{Ma croix}
+
+La page \og Ma croix \fg{} (figure~\ref{fig:appliquer}, à droite) permet de choisir le montage
+simulé, à un ou deux compteurs, rappelle la correspondance entre fichiers et EPROM et
+conserve l'historique des fichiers générés, avec leur état~: téléchargé ou chargé.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.49\linewidth}\centering\ecran[\linewidth]{08_appliquer.png}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\centering\ecran[\linewidth]{07_ma_croix.png}\end{minipage}
+\caption{Appliquer à ma croix, quatre étapes franchies et notice affichée (à gauche)~; Ma croix, choix du montage et historique (à droite)}
+\label{fig:appliquer}
+\end{figure}
+
+\subsection{Abonnement et paiement simulé}
+
+La page \og Abonnement \fg{} (figure~\ref{fig:gestion}, en haut à gauche) présente les
+quatre formules, en mensuel ou en annuel avec $-15\,\%$, et l'achat d'une animation à
+l'unité, vers laquelle mène le bouton \og Débloquer \fg{}. Le paiement est
+\textbf{simulé} en deux temps~: le gérant choisit MTN Mobile Money, Orange Money ou la
+carte et saisit son numéro~; l'application affiche alors un code de confirmation à
+recopier. La formule n'est activée qu'après cette confirmation (règle RG8), et
+l'historique des paiements est conservé. Un employé consulte cette page sans pouvoir
+acheter.
+
+\subsection{Programmation et séquences}
+
+La page \og Programmation \fg{} (figure~\ref{fig:gestion}, en haut à droite) montre ce
+qui doit être affiché \og en ce moment \fg{}, un planning de la semaine sur 24~heures
+et le formulaire d'ajout d'un créneau (animation, heures, jours). Le \textbf{mode
+garde}, prioritaire sur le planning, s'active d'un clic. Avec le montage à deux
+compteurs, la même page permet d'\textbf{assembler plusieurs animations en une
+séquence} (jusqu'à 512~images) et d'en télécharger les quatre fichiers \texttt{.BIN}.
+
+\subsection{Paramètres et administration}
+
+Les paramètres (figure~\ref{fig:gestion}, en bas à gauche) regroupent le profil, le
+changement de mot de passe, les informations de la pharmacie et l'équipe~: le gérant y
+ajoute ou retire des employés. L'administrateur dispose d'une page à part
+(figure~\ref{fig:gestion}, en bas à droite)~: statistiques, catalogue avec la formule
+minimale et le prix de chaque animation, liste des pharmacies et derniers paiements.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.49\linewidth}\centering\ecran[\linewidth]{14_abonnement.png}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\centering\ecran[\linewidth]{15_programmation.png}\end{minipage}\\[2mm]
+\begin{minipage}[t]{0.49\linewidth}\centering\ecran[\linewidth]{16_parametres.png}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\centering\ecran[\linewidth]{17_administration.png}\end{minipage}
+\caption{Abonnement après un achat simulé, programmation, paramètres et administration}
+\label{fig:gestion}
+\end{figure}
+
+\subsection{Thème sombre et affichage mobile}
+
+L'interface propose un thème clair, un thème sombre et un réglage qui suit le
+système~; le choix est mémorisé. Les écrans LED gardent toujours leur fond nuit,
+conformément à la charte. Sur téléphone, le menu latéral devient un tiroir et des
+onglets apparaissent en bas de l'écran.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[c]{0.70\linewidth}\centering
+\ecran[\linewidth]{12_menu_replie_sombre.png}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.24\linewidth}\centering
+\ecran[\linewidth]{11_mobile.png}
+\end{minipage}
+\caption{Thème sombre avec le menu replié (à gauche) et catalogue sur téléphone (à droite)}
+\label{fig:sombre}
+\end{figure}
+
+% ======================================================================
+\section{Charger les binaires dans le montage Proteus}
+\label{sec:chargement}
+% ======================================================================
+
+L'application ne modifie jamais le projet Proteus~: c'est l'utilisateur qui charge
+les fichiers dans les mémoires. Le montage qui reçoit les binaires est celui du
+chapitre~\ref{chap:materiel}~: projet à un compteur (figure~\ref{fig:schema1}) pour
+une animation de 16~images au plus, projet à deux compteurs
+(figure~\ref{fig:schema2}) pour une séquence plus longue.
+
+\begin{enumerate}
+  \item Décompresser l'archive téléchargée et copier les quatre fichiers
+  \fichier{U3\_HG.BIN}, \fichier{U4\_HD.BIN}, \fichier{U5\_BG.BIN} et
+  \fichier{U6\_BD.BIN} dans le dossier du projet Proteus.
+  \item Ouvrir le projet correspondant au montage choisi dans \og Ma croix \fg{}.
+  \item Double-cliquer sur chaque EPROM 27C64 et saisir le nom du fichier dans le
+  champ \emph{Image File} (figure~\ref{fig:dialogue})~: U3~$\rightarrow$~HG,
+  U4~$\rightarrow$~HD, U5~$\rightarrow$~BG, U6~$\rightarrow$~BD.
+  \item Dans \emph{System $\rightarrow$ Set Animation Options}, décocher \emph{Show
+  Logic State of Pins}, faute de quoi de petits carrés de couleur masquent l'écran.
+  \item Lancer la simulation.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[c]{0.52\linewidth}\centering
+\ecran[\linewidth]{dialogue_eprom.png}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.44\linewidth}\centering
+\ecran[\linewidth]{zoom_eprom_matrice.png}
+\end{minipage}
+\caption{Chargement d'un fichier~: propriétés de l'EPROM U3, champ \emph{Image File} (à gauche)~; l'EPROM et sa matrice dans le schéma (à droite)}
+\label{fig:dialogue}
+\end{figure}
+
+Chaque fichier correspond à un quart précis de l'écran~: une inversion entre deux
+EPROM déplace ou retourne une partie de l'image. De même, les fichiers générés pour
+le montage à deux compteurs ne fonctionnent qu'avec ce montage, et réciproquement~;
+la notice jointe à l'archive le rappelle.
+
+% ======================================================================
+\section{Résultats de simulation}
+% ======================================================================
+
+\subsection{Montage à un compteur}
+
+La figure~\ref{fig:sim1} montre l'écran à plusieurs instants de l'animation
+d'origine, chargée dans le projet à un compteur. Les quatre matrices forment une
+image unique, sans séparation, et l'animation se répète toutes les 4,1~s.
+
+\newcommand{\capsim}[2]{\begin{minipage}{0.185\linewidth}\centering\includegraphics[width=\linewidth]{#1}\\[1mm]{\scriptsize #2}\end{minipage}}
+\begin{figure}[H]
+\centering
+\capsim{sim_eteint.png}{écran éteint}\hfill
+\capsim{sim_petite_croix.png}{petite croix}\hfill
+\capsim{sim_grande_croix.png}{grande croix}\hfill
+\capsim{sim_contour.png}{contour}\hfill
+\capsim{sim_cadre.png}{cadre et croix}
+\caption{Simulation sous Proteus du montage à un compteur, à cinq instants}
+\label{fig:sim1}
+\end{figure}
+
+\subsection{Montage à deux compteurs~: les 23 motifs}
+
+Avec le montage à deux compteurs et les fichiers de la séquence complète, les
+23~motifs s'enchaînent en 2~min~11~s (figure~\ref{fig:sim2}). Le compteur affiché par
+Proteus permet de vérifier que chaque motif apparaît à l'instant prévu.
+
+\begin{figure}[H]
+\centering
+\ecran[\linewidth]{captures_simulation.png}
+\caption{Simulation du montage à deux compteurs~: 18 instants de la séquence des 23 motifs (temps de simulation sous chaque vue)}
+\label{fig:sim2}
+\end{figure}
+
+% ======================================================================
+\section{Vérifications}
+% ======================================================================
+
+\begin{itemize}
+  \item \textbf{Exactitude des fichiers}~: le générateur de l'application a été
+  comparé octet par octet au générateur Python de référence, lui-même validé en
+  simulation. Les 26~motifs en montage à un compteur et la séquence complète en
+  montage à deux compteurs donnent \textbf{108~fichiers identiques, aucun écart}.
+  Une séquence assemblée dans la page Programmation (Père Noël, chapeau, c\oe ur
+  battant~: 48~images) a aussi été comparée à la référence~: aucun écart.
+  Une création du Studio (le message \og GARDE \fg{}) a également été téléchargée
+  depuis l'application et comparée~: ses quatre fichiers sont identiques à ceux de la
+  référence.
+  \item \textbf{Archive}~: l'archive téléchargée est valide (contrôle CRC) et
+  contient quatre fichiers de 8\,192~octets et la notice.
+  \item \textbf{Droits}~: une pharmacie en formule Gratuite qui demande les fichiers
+  d'un motif Premium reçoit un refus (code HTTP~403)~; après un achat simulé
+  confirmé par code, le même motif devient accessible.
+  \item \textbf{Rôles}~: les pages réservées (administration pour l'administrateur,
+  achat pour le gérant) redirigent les autres rôles.
+  \item \textbf{Code}~: le compilateur TypeScript ne signale aucune erreur sur
+  l'ensemble du projet~; toutes les pages répondent, dans les deux thèmes.
+\end{itemize}
+
+% ======================================================================
+\section{Évaluation au regard des critères}
+% ======================================================================
+
+Le tableau~\ref{tab:criteres} reprend chacun des critères fixés au
+chapitre~\ref{chap:analyse} et indique la preuve correspondante. La couleur de la
+case \og Réponse \fg{} suit la légende du tableau~\ref{tab:legende}.
+
+\begin{table}[H]
+\centering
+\caption{Légende des réponses}
+\label{tab:legende}
+\begin{SingleSpace}\small
+\begin{tabular}{|c|l|}
+\hline
+\entete \tete{Couleur} & \tete{Signification} \\ \hline
+\pastille{okvert} & Oui~: le critère est satisfait \\ \hline
+\pastille{kofrouge} & Non~: le critère n'est pas satisfait \\ \hline
+\end{tabular}
+\end{SingleSpace}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Réponses aux critères d'évaluation}
+\label{tab:criteres}
+\begin{SingleSpace}\small
+\begin{tabularx}{\linewidth}{|>{\bfseries}p{0.8cm}|X|>{\centering\arraybackslash}p{1.1cm}|>{\raggedright\arraybackslash}p{4.1cm}|}
+\hline
+\entete \tete{N\textsuperscript{o}} & \tete{Critère} & \tete{Réponse} & \tete{Preuve} \\ \hline
+E1 & Le système affiche-t-il correctement une image sur la matrice 16$\times$16~? & \oui & Fig.~\ref{fig:ecran}, \ref{fig:sim1} \\ \hline
+E2 & Les données en mémoire sont-elles correctement interprétées~? & \oui & Octets vérifiés, fig.~\ref{fig:sim2} \\ \hline
+E3 & L'animation est-elle dynamique~? & \oui & 16 puis 512 trames \\ \hline
+E4 & Le système fonctionne-t-il avec une seule horloge~? & \oui & DCLOCK unique, U7 cadencé par U1 \\ \hline
+E5 & Le montage est-il fonctionnel et simulé sous Proteus~? & \oui & Fig.~\ref{fig:sim1}, \ref{fig:sim2} \\ \hline
+A1 & L'application permet-elle de dessiner une image 16$\times$16~? & \oui & Studio, fig.~\ref{fig:studio-message} \\ \hline
+A2 & L'utilisateur peut-il définir une animation~? & \oui & Images, message défilant, fig.~\ref{fig:studio-message} \\ \hline
+A3 & Les fichiers produits sont-ils exploitables par le système~? & \oui & 108~fichiers identiques, simulation \\ \hline
+A4 & L'application est-elle simple à installer et à utiliser~? & \oui & Deux commandes~; parcours en trois gestes \\ \hline
+\end{tabularx}
+\end{SingleSpace}
+\end{table}
+
+% ======================================================================
+\section{État d'avancement et limites}
+% ======================================================================
+
+Tous les critères sont satisfaits et toutes les fonctions prévues de l'application
+sont réalisées~; le tableau~\ref{tab:avancement} fait le point.
+
+\begin{table}[H]
+\centering
+\caption{État d'avancement des fonctions de l'application}
+\label{tab:avancement}
+\begin{SingleSpace}\small
+\begin{tabularx}{\linewidth}{|>{\bfseries}p{4.2cm}|>{\centering\arraybackslash}p{2cm}|X|}
+\hline
+\entete \tete{Fonction} & \tete{État} & \tete{Commentaire} \\ \hline
+Comptes, rôles, sessions & Réalisé & Connexion, inscription, déconnexion \\ \hline
+Catalogue, recherche, favoris & Réalisé & 26~motifs dont 3 de Noël, catégories, tri \\ \hline
+Aperçu fidèle & Réalisé & Nuit, plein jour, avant et après \\ \hline
+Studio & Réalisé & Dessin, images, message défilant, créations \\ \hline
+Appliquer à ma croix & Réalisé & Droits, compatibilité, \texttt{.BIN}, notice, suivi \\ \hline
+Ma croix & Réalisé & Montage 1 ou 2 compteurs, historique \\ \hline
+Thème clair / sombre, mobile & Réalisé & Choix mémorisé \\ \hline
+Abonnements et paiement simulé & Réalisé & 4 formules, achat à l'unité, MoMo, Orange Money, carte \\ \hline
+Programmation, séquences & Réalisé & Planning 24~h, mode garde, séquences 2~compteurs \\ \hline
+Paramètres, équipe, administration & Réalisé & Profil, mot de passe, employés, prix du catalogue \\ \hline
+\end{tabularx}
+\end{SingleSpace}
+\end{table}
+
+Les principales limites sont les suivantes~:
+\begin{itemize}
+  \item le feu n'a été validé qu'en \textbf{simulation}~; un montage réel
+  demanderait de programmer physiquement les EPROM et d'ajouter des résistances de
+  limitation de courant sur les colonnes~;
+  \item l'écran est \textbf{monochrome} et la durée d'une image est fixée par
+  l'horloge (256~ms)~: les animations ne peuvent pas avoir des vitesses différentes
+  sans modifier le matériel~;
+  \item le chargement des fichiers reste \textbf{manuel}, conformément à la consigne~;
+  \item le montage à un compteur limite chaque animation à 16~images~; au-delà, le
+  passage au montage à deux compteurs est nécessaire.
+\end{itemize}

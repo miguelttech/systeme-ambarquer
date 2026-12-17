@@ -1,0 +1,53 @@
+%
+% file: conclusion.tex
+% Conclusion generale et perspectives. Chapitre non numerote.
+%
+
+\chapter*{Conclusion G\'en\'erale et Perspectives}
+\addcontentsline{toc}{chapter}{Conclusion G\'en\'erale et Perspectives}
+\markboth{Conclusion G\'en\'erale}{Conclusion G\'en\'erale}
+
+\initial{C}e projet avait pour but de réaliser un feu de pharmacie animé en logique
+câblée, piloté par une seule horloge, et un outil logiciel capable de produire sans
+erreur le contenu de ses mémoires. Les deux volets sont atteints.
+
+Côté matériel, le montage simulé sous Proteus associe une horloge de 1~kHz, un
+compteur 74HC4040, un décodeur 74HC138, quatre EPROM 27C64 et quatre matrices
+8$\times$8 réunies en un écran unique de 16$\times$16. Le découpage de l'adresse du
+compteur, avec des bits rapides pour balayer les lignes et des bits lents pour changer
+d'image, suffit à produire une animation stable de 16~images. L'ajout d'un second
+compteur, cadencé par le premier, porte cette capacité à 512~images sans changer
+d'horloge~: les 23~motifs conçus par le groupe s'y enchaînent en un peu plus de deux
+minutes.
+
+Côté logiciel, l'application \appli{} transforme l'outil de dessin initial en une
+plateforme complète pour une pharmacie~: comptes et rôles, catalogue animé de
+26~motifs (dont trois de Noël), aperçu fidèle, Studio de création avec message
+défilant, abonnements au paiement simulé, programmation horaire et séquences,
+gestion de l'équipe et administration du catalogue, contrôle des droits et de la
+compatibilité, puis génération des quatre fichiers \texttt{.BIN} accompagnés d'une
+notice. Les fichiers produits sont identiques, octet par octet, à ceux du générateur
+de référence, et la simulation affiche les motifs attendus. Tous les critères
+d'évaluation fixés au départ reçoivent une réponse positive.
+
+Ce travail nous a permis de relier concrètement des notions souvent vues
+séparément~: comptage binaire, décodage, adressage mémoire, multiplexage et
+persistance rétinienne d'un côté~; analyse des besoins, architecture logicielle,
+sécurité et ergonomie de l'autre. Il montre surtout qu'un format de données précis,
+partagé par le matériel et le logiciel, est la clé de leur cohérence.
+
+\section*{Perspectives}
+\addcontentsline{toc}{section}{Perspectives}
+
+\begin{itemize}
+  \item \textbf{Enrichir le catalogue}~: d'autres motifs saisonniers, sur le modèle
+  des trois motifs de Noël, et un import d'images dans le Studio.
+  \item \textbf{Réaliser le montage physique}~: programmer de vraies EPROM, ajouter
+  les résistances de limitation et les étages de puissance nécessaires à une croix de
+  vitrine.
+  \item \textbf{Varier la vitesse}~: un diviseur d'horloge sélectionnable permettrait
+  des animations plus lentes ou plus rapides, que l'application prendrait en compte.
+  \item \textbf{Déployer l'application} sur un serveur accessible aux pharmacies, avec
+  un véritable prestataire de paiement mobile, en conservant le chargement manuel des
+  fichiers exigé par la consigne.
+\end{itemize}

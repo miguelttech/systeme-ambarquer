@@ -1,0 +1,331 @@
+# Feu de pharmacie « Pharmacie Angela » : journal des travaux
+
+> Dernière mise à jour : 17 décembre 2026
+> Ce document résume tout ce qui a été fait sur le projet, pourquoi, et comment le refaire.
+
+---
+
+## Sommaire
+
+1. [Point de départ](#1-point-de-départ)
+2. [Comment fonctionne le circuit](#2-comment-fonctionne-le-circuit)
+3. [Étape 1 : piloter Proteus depuis le terminal](#3-étape-1--piloter-proteus-depuis-le-terminal)
+4. [Étape 2 : animation fluide sans toucher au circuit](#4-étape-2--animation-fluide-sans-toucher-au-circuit)
+5. [Étape 3 : passage aux 27C512 et second compteur](#5-étape-3--passage-aux-27c512-et-second-compteur)
+6. [Étape 4 : le spectacle complet de 65 s](#6-étape-4--le-spectacle-complet-de-65-s)
+7. [Organisation des fichiers](#7-organisation-des-fichiers)
+7 bis. [Étape 5 : application web O-Pharm](#7-bis-étape-5--application-web-o-pharm)
+8. [Mode d'emploi](#8-mode-demploi)
+9. [Points ouverts et suite](#9-points-ouverts-et-suite)
+
+---
+
+## 1. Point de départ
+
+Le dossier du projet contenait trois choses :
+
+| Dossier | Contenu | Rôle |
+|---|---|---|
+| `proteus/` | Le schéma Proteus du camarade (`feu_pharmacie.pdsprj`), 4 fichiers `.BIN`, les scripts `generer_bins.py` et `cabler.py` | Le **matériel** simulé |
+| `PrarmacieAngela/` | L'application web **O-Pharm** (Next.js) et le rapport LaTeX | Le **logiciel** : choisir ou dessiner une animation, puis télécharger les `.BIN` |
+| `Labcenter Electronics/` | **Proteus 8 Professional** complet (version 8.4) | Le logiciel de simulation, qu'on utilise sans le modifier |
+
+**Ce qui existait au départ :**
+
+- un écran de 16×16 LED fait de 4 matrices 8×8 ;
+- 16 images au maximum, chacune affichée 256 ms : **4 images par seconde**, pour une animation de 4,1 s en boucle ;
+- des animations simples : une croix qui grandit, clignote, puis s'entoure d'un cadre.
+
+**Fichiers manquants** (jamais reçus du camarade) :
+
+- `seed/motifs.json` : l'application plante au démarrage sans lui ([lib/db.ts:125](PrarmacieAngela/application/o-pharm/lib/db.ts#L125)) ;
+- le dossier `Motifs/` (scripts Python des motifs) ;
+- `outils/proteus-mcp` (l'outil d'édition des schémas utilisé par `cabler.py`).
+
+---
+
+## 2. Comment fonctionne le circuit
+
+Le circuit est en **logique câblée** : il n'y a **ni microcontrôleur ni programme**. Toute l'animation est rangée dans des mémoires EPROM, que le circuit lit en boucle.
+
+```
+ Horloge 1 kHz ──► Compteur(s) 74HC4040 ──┬─► Décodeur 74HC138 ──► choisit la LIGNE allumée (L0..L7)
+                                          │
+                                          └─► 4 EPROM ──► donnent les COLONNES allumées (D0..D7)
+                                                               │
+                                                               ▼
+                                              4 matrices 8×8 = écran 16×16
+```
+
+| Composant | Rôle |
+|---|---|
+| **DCLOCK** (1 000 Hz) | Le battement de cœur : chaque impulsion fait avancer le système d'un pas |
+| **74HC4040** (compteur 12 bits) | Compte les impulsions. Sa valeur sert d'**adresse** pour lire les mémoires |
+| **74HC138** (décodeur 3 vers 8) | Lit les 3 premiers bits de l'adresse et allume **une seule ligne sur 8** |
+| **EPROM ×4** | Chacune pilote un quart de l'écran. À chaque adresse, elle renvoie 1 octet : les 8 LED de la ligne active |
+| **LOGICSTATE ×2** | Interrupteurs : la remise à zéro des compteurs, et l'activation du décodeur |
+
+**Le principe du balayage (multiplexage).** On n'allume jamais tout l'écran en même temps. On allume la ligne 0, puis la ligne 1, et ainsi de suite jusqu'à la ligne 7, puis on recommence. Un balayage complet des 8 lignes dure 8 ms (125 fois par seconde), donc l'œil voit une image fixe : c'est la **persistance rétinienne**.
+
+**L'astuce de l'adresse.** Les bits 0 à 2 du compteur vont **à la fois** au décodeur et aux mémoires. La ligne allumée et l'octet lu sont donc toujours synchronisés.
+
+**Deux corrections de câblage**, que les fichiers `.BIN` doivent compenser :
+
+- les 2 matrices du haut sont **retournées verticalement**, pour que l'écran forme un seul bloc ;
+- les EPROM U3 et U6 sont câblées « en équerre » : leurs colonnes sont dans l'ordre inverse.
+
+---
+
+## 3. Étape 1 : piloter Proteus depuis le terminal
+
+**Objectif :** modifier le schéma et lancer la simulation depuis le terminal, sans clics à la main.
+
+1. **Sauvegarde** du projet d'origine dans `sauvegardes/proteus_original_2026-12-17/`.
+2. **Outil retrouvé.** `cabler.py` appelle une bibliothèque `proteus_mcp.schematic`. Ses fonctions correspondent exactement au projet public **`zagorneanuadrian/proteus-mcp`** (licence MIT), qui a été cloné dans `outils/pm_zagorneanuadrian/` (commit `a179d3f`).
+   - Le code a été relu avant toute exécution : aucun accès réseau ; il lit et écrit seulement les fichiers Proteus et pilote la fenêtre.
+   - Il est installé dans un environnement Python isolé (`.venv`), avec pillow, pyautogui, pygetwindow, pyperclip, pywin32, mss et numpy.
+   - On l'utilise comme une simple bibliothèque Python : aucune configuration MCP n'est nécessaire.
+3. **Deux corrections pour Proteus 8.4.** L'outil a été écrit pour la version 8.6.
+   - `proteus_lib/dsn.py` : dans un fichier 8.4, l'en-tête des broches d'un composant fait **5 octets au lieu de 9**. Le lecteur essaie maintenant les deux formats.
+     - Vérification : le schéma du camarade est relu puis réécrit **à l'identique, octet pour octet**.
+   - `builder.py` : un composant ajouté reçoit un en-tête de la bonne longueur.
+4. **Script de pilotage [outils/proteus.py](outils/proteus.py).** Il ouvre le projet, lance, arrête ou relance la simulation et capture l'écran.
+   - Il envoie à Proteus les commandes de son menu Debug (Run = 560, Pause = 565, Stop = 566). Elles fonctionnent même si Proteus n'est pas au premier plan, et **aucune touche n'est tapée sur le clavier**.
+
+---
+
+## 4. Étape 2 : animation fluide sans toucher au circuit
+
+**Ce qui a été remarqué.** Le compteur envoie son adresse **directement** aux mémoires. Le circuit ne sait pas ce qu'est une « image » : c'est le **contenu des mémoires** qui décide combien de temps chaque image reste affichée.
+
+| | Ancien générateur | Nouveau moteur |
+|---|---|---|
+| Durée d'une image | 32 balayages = 256 ms | 4 balayages = 32 ms |
+| Fluidité | 4 images/s | **31 images/s** |
+| Images dans 4,1 s | 16 | 128 |
+
+**Le moteur d'animation [animations/moteur.py](animations/moteur.py).** Une animation y est une fonction « temps → image 16×16 ». Le moteur contient :
+
+- des formes (croix lissée avec zoom et rotation, anneaux, disques, cœur, reflet diagonal) ;
+- des courbes de mouvement (rebond, élastique, dépassement, accélération) ;
+- des effets (dissolution, apparition, particules) ;
+- 3 polices : 5×7, étroite 4×7, et grande 10×14 ;
+- l'encodage vers les 4 fichiers `.BIN`, avec les deux corrections de câblage ;
+- des aperçus (GIF animé et planche d'images) pour vérifier une animation sans Proteus.
+
+**Vérification.** Sur l'animation d'origine du camarade, le nouvel encodeur produit **exactement les mêmes 4 fichiers** que son `generer_bins.py`, octet pour octet.
+
+**Résultat.** La première animation, « Éveil de la croix », a été vue fonctionner dans Proteus.
+
+---
+
+## 5. Étape 3 : passage aux 27C512 et second compteur
+
+**Problème.** Avec un seul compteur et des 27C64, l'animation est limitée à **4,1 s**, ce qui est trop court pour un vrai spectacle.
+
+**Modification du schéma**, faite par le script [proteus/passer_27c512.py](proteus/passer_27c512.py) :
+
+| Avant | Après |
+|---|---|
+| 4 × 27C64 (8 Ko) | 4 × **27C512** (64 Ko), à la même place, même orientation, mêmes fils vers les matrices |
+| Un compteur U1 ; A12 relié à la masse | **U7**, un second 74HC4040, cadencé par Q11 de U1 ; ses sorties Q0 à Q3 donnent les adresses ADR12 à ADR15 |
+| Reset de U1 seulement | Reset commun à U1 et U7 (fil nommé `RST`) |
+| 4 096 adresses → **4,1 s** | 65 536 adresses → **65,5 s à 31 images/s** (2 048 images) |
+
+**Pourquoi ça marche.** U7 avance au moment où Q11 de U1 retombe, c'est-à-dire exactement quand U1 repasse de 4 095 à 0. Les deux compteurs forment donc un seul compteur continu de 16 bits. Il n'y a toujours qu'**une seule horloge**.
+
+**L'écran ne change pas** : toujours 4 matrices, soit 16×16 LED.
+
+**Vérifications :**
+
+1. Le script a d'abord été testé sur une copie du projet.
+2. Un aperçu du schéma a été généré sans passer par Proteus.
+3. Contrôle intégré : les seules broches libres sont Q4 à Q11 de U7, ce qui est normal.
+4. Proteus charge le nouveau schéma sans erreur.
+5. À 31 secondes de simulation, l'animation continue au lieu de recommencer à zéro : la preuve que U7 pilote bien les adresses hautes.
+
+---
+
+## 6. Étape 4 : le spectacle complet de 65 s
+
+Les scènes sont écrites dans [animations/scenes.py](animations/scenes.py). Le spectacle dure **exactement** la taille de la mémoire (65,536 s), donc la boucle ne présente aucun saut.
+
+| Début | Scène | Contenu |
+|---|---|---|
+| 0:00 | Éveil de la croix | Étincelle, onde de choc, croix élastique, reflet, deux battements, dissolution |
+| 0:04 | PHARMACIE | Grandes lettres de 14 LED de haut qui défilent |
+| 0:11 | ANGELA | Les lettres tombent une à une et rebondissent (ANG / ELA), sautent ensemble, clignotent, puis tombent |
+| 0:17 | Coupe d'Hygie | La coupe se construit, le serpent s'enroule autour du pied et sort la langue, l'emblème s'évapore |
+| 0:25 | Croix 3D | Deux tours sur elle-même, remplissage depuis le centre, vagues de lumière, contour qui clignote |
+| 0:32 | BIENVENUE | Le texte ondule comme un drapeau |
+| 0:36 | Cardio | Moniteur ECG avec curseur de balayage, puis un cœur qui bat avec une onde à chaque battement |
+| 0:44 | Feu d'artifice | 3 fusées avec gravité et scintillement, puis les étincelles se rassemblent en croix |
+| 0:53 | À VOTRE SERVICE | Message qui défile |
+| 0:59 | Final | La croix respire, deux satellites tournent autour, fondu au noir |
+
+**Règles de lisibilité appliquées** (l'écran 16×16 est petit) :
+
+- traits d'au moins 2 LED pour les formes principales ;
+- une LED de marge autour de la croix ;
+- grande police pour les mots-clés, police 5×7 au centre pour les phrases, police étroite pour faire tenir 3 lettres par ligne ;
+- des pauses pour laisser le temps de lire ;
+- aucun flash plein écran, car il rend tout illisible.
+
+**Vérification dans Proteus.** Un cycle complet a été capturé toutes les 1,5 s : toutes les scènes s'affichent, en temps réel, avec 2 à 5 % de charge processeur.
+
+---
+
+## 7. Organisation des fichiers
+
+```
+projet proteus/
+├── JOURNAL_DES_TRAVAUX.md        ← ce document
+├── animations/                   ← NOUVEAU : moteur et scènes
+│   ├── moteur.py                 formes, polices, mouvements, encodage .BIN, aperçus
+│   ├── scenes.py                 les 10 scènes et le spectacle complet
+│   ├── generer.py                écrit les 4 .BIN dans proteus/ et les aperçus
+│   └── apercus/                  GIF et planches d'images de chaque scène
+├── outils/                       ← NOUVEAU
+│   ├── proteus.py                pilotage de Proteus (ouvrir / play / stop / relancer / capture)
+│   ├── pm_zagorneanuadrian/      outil d'édition des schémas (+ 2 corrections pour Proteus 8.4)
+│   └── tmp/                      captures de vérification
+├── proteus/
+│   ├── feu_pharmacie.pdsprj      MODIFIÉ : 4 × 27C512 + U7
+│   ├── U3_HG.BIN … U6_BD.BIN     MODIFIÉS : le spectacle (64 Ko chacun)
+│   ├── passer_27c512.py          NOUVEAU : la modification du schéma, rejouable
+│   └── generer_bins.py, cabler.py, CABLAGE.md, apercu_trames.txt
+│                                 fichiers du camarade, décrivent l'ANCIEN montage (27C64)
+├── sauvegardes/
+│   └── proteus_original_2026-12-17/   le projet du camarade, intact
+├── PrarmacieAngela/              application web + rapport (pas encore modifiés)
+└── Labcenter Electronics/        Proteus 8.4 (non modifié)
+```
+
+---
+
+## 7 bis. Étape 5 : application web O-Pharm
+
+**Remise en route**
+
+- `seed/motifs.json` (absent) a été **recréé** à partir de la base : 26 motifs d'origine.
+- `npm install` a été lancé avec le cache npm et les fichiers temporaires sur D:, car C: est plein.
+
+**Le générateur [lib/croix.ts](PrarmacieAngela/application/o-pharm/lib/croix.ts)**
+
+- **Nouveau montage** « 2 compteurs, 27C512 (Pharmacie Angela) » : 4 × 64 Ko, 65,5 s.
+- **Chaque animation a sa propre durée d'image** : 256 ms pour les motifs d'origine, 32 ms (31 images/s) pour les nouvelles.
+- L'adressage par balayage du moteur Python est repris tel quel.
+- Les **séquences** acceptent maintenant des animations de durées différentes, dans la limite de la mémoire du montage.
+- **Anciens montages inchangés.** Test de non-régression sur les 26 motifs d'origine : 212 fichiers comparés aux formules d'origine, **0 écart**.
+
+**Le catalogue**
+
+- `animations/exporter_catalogue.py` ajoute **11 animations** au seed, avec le préfixe `angela-` : le spectacle de 65 s (2 048 images) et les 10 scènes. Il y a maintenant 37 motifs.
+- Une nouvelle catégorie « Spectacles » a été créée.
+- La pharmacie de démonstration (compte `gerant@o-pharm.cm`) s'appelle maintenant **Pharmacie Angela** et utilise le montage 27C512.
+- Sauvegarde de la base avant modification : `sauvegardes/o-pharm.db.avant-angela`.
+
+**Les aperçus**
+
+- `CroixLed` dessine à la vitesse de chaque animation. Il calcule l'image à afficher d'après l'heure (requestAnimationFrame), ce qui garde la bonne vitesse à 31 images/s.
+- Les vignettes du catalogue et de l'administration reçoivent un **aperçu allégé** (`lib/apercu.ts`, 160 images au plus), pour ne pas envoyer les 2 048 images du spectacle sur chaque carte.
+- La vitrine de la page publique montre désormais les animations « Angela ».
+
+**Vérifications**
+
+| Test | Résultat |
+|---|---|
+| `tsc --noEmit` (typage de toute l'application) | aucune erreur |
+| `npm run verifier:27c512` | les 4 `.BIN` de l'application sont **identiques octet pour octet** à ceux validés dans Proteus |
+| Toutes les pages, connecté en gérant | réponse 200 (la page admin redirige, ce qui est normal pour un gérant) |
+| Téléchargement du zip du spectacle | 4 × 64 Ko, identiques aux `.BIN` de Proteus, avec une notice adaptée |
+| Séquence mixte (animation à 32 ms + motif d'origine à 256 ms) | zip généré |
+| Animation fluide sur un montage 27C64 (compte « Gare ») | refus clair (422) qui invite à choisir le montage 27C512 |
+
+Les sessions et l'historique créés par ces tests ont été effacés de la base.
+
+**Correctif : la page tremblait et clignotait**
+
+- **Cause :** Turbopack plantait en boucle avec « Next.js package not found » quand le serveur était lancé depuis un chemin `d:\...` (lettre de lecteur en minuscule, comme dans les terminaux VS Code). À chaque plantage, le navigateur rechargeait la page.
+- **Correctif :** `next.config.ts` fixe `turbopack.root` avec la lettre de lecteur en majuscule, et le cache `.next` a été vidé. Après correctif : 0 plantage, toutes les pages se compilent.
+- **Fluidité :** `CroixLed` dessine maintenant les LED à partir d'images préparées une seule fois (halo compris) au lieu de recalculer le halo à chaque image. Les écrans LED hors de la fenêtre sont mis en pause.
+- **Avertissement d'hydratation dans la console :** il vient d'une extension du navigateur, qui ajoute `bis_skin_checked` à la page. Il ne vient pas de l'application.
+
+---
+
+## 8. Mode d'emploi
+
+Toutes les commandes se lancent depuis le dossier `projet proteus/`.
+
+**Générer une animation** (écrit les 4 `.BIN` dans `proteus/` et un aperçu dans `animations/apercus/`) :
+
+```bash
+cd animations
+python generer.py spectacle-pharmacie-angela     # le spectacle complet
+python generer.py croix-3d-et-vagues             # ou une scène seule, qui tourne en boucle
+```
+
+Noms disponibles :
+
+- `eveil-de-la-croix`
+- `pharmacie-grandes-lettres`
+- `angela-lettres-qui-tombent`
+- `coupe-hygie-serpent`
+- `croix-3d-et-vagues`
+- `bienvenue-drapeau`
+- `ecg-et-coeur`
+- `feu-artifice-croix`
+- `a-votre-service`
+- `logo-final`
+- `spectacle-pharmacie-angela`
+
+**Piloter Proteus :**
+
+```bash
+outils/pm_zagorneanuadrian/.venv/Scripts/python.exe outils/proteus.py ouvrir
+outils/pm_zagorneanuadrian/.venv/Scripts/python.exe outils/proteus.py play
+outils/pm_zagorneanuadrian/.venv/Scripts/python.exe outils/proteus.py relancer   # après une nouvelle génération
+outils/pm_zagorneanuadrian/.venv/Scripts/python.exe outils/proteus.py stop
+outils/pm_zagorneanuadrian/.venv/Scripts/python.exe outils/proteus.py capture fichier.png
+```
+
+Les EPROM relisent leurs fichiers à chaque démarrage de la simulation. Après une génération, **Stop puis Play** suffit : il n'est pas nécessaire de rouvrir le projet.
+
+**Refaire la modification du circuit** à partir du projet d'origine :
+
+```bash
+cp sauvegardes/proteus_original_2026-12-17/feu_pharmacie.pdsprj proteus/
+outils/pm_zagorneanuadrian/.venv/Scripts/python.exe proteus/passer_27c512.py proteus/feu_pharmacie.pdsprj
+```
+
+Fermez Proteus avant de modifier le schéma, puis rouvrez-le.
+
+**Lancer l'application web** (http://localhost:3000, comptes de test dans `COMPTES_TEST.md`) :
+
+```bash
+cd PrarmacieAngela/application/o-pharm
+npm run dev
+npm run verifier:27c512      # contrôle : .BIN de l'application = .BIN validés dans Proteus
+```
+
+**Publier une nouvelle animation dans l'application.** Ajoutez-la à `FICHES` dans `animations/exporter_catalogue.py`, lancez `python exporter_catalogue.py`, puis relancez l'application.
+
+**Créer une nouvelle scène.** Écrivez une fonction `t → image` dans `scenes.py`, puis ajoutez-la à `_SCENES` ou à `CATALOGUE`. Une image est un tableau numpy 16×16 de booléens : `[ligne, colonne]`, et la ligne 0 est en haut.
+
+---
+
+## 9. Points ouverts et suite
+
+**À surveiller :**
+
+- **Disque C: plein.** Il restait moins de 10 Mo. Proteus et Windows y écrivent leurs fichiers temporaires : libérez de la place pour éviter des plantages.
+- **Ligne rouge au milieu de l'écran.** Ce sont les broches de la jonction entre les matrices du haut et du bas. On pourrait revoir la disposition si elle gêne.
+- **Serpent d'Hygie.** C'est la scène la moins nette sur 16×16 ; elle est à valider à l'œil.
+- **Anciens fichiers du camarade.** `generer_bins.py`, `cabler.py` et `CABLAGE.md` décrivent l'ancien montage. Ne pas les utiliser avec le nouveau schéma.
+
+**Étapes suivantes :**
+
+1. Valider le spectacle à l'œil et corriger les scènes.
+2. ~~Mettre à jour l'application web~~ : fait (étape 5). Il reste à vérifier l'interface à l'œil dans le navigateur.
+3. Compléter le catalogue jusqu'à 15 à 20 animations (mode de garde, fêtes, horloge…).
+4. Mettre à jour le rapport LaTeX : nouveau montage, moteur d'animation, captures.

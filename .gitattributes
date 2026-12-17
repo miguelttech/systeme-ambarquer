@@ -1,0 +1,8 @@
+* text=auto
+*.BIN binary
+*.bin binary
+*.pdsprj binary
+*.png binary
+*.gif binary
+*.jpg binary
+*.pdf binary

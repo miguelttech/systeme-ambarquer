@@ -1,0 +1,302 @@
+% !TEX root = ../main.tex
+%
+% file: chap2-materiel.tex
+% Chapitre 2 : conception du feu de pharmacie (architecture, memoires, schemas Proteus).
+%
+
+\chapter{Conception du feu de pharmacie}
+\label{chap:materiel}
+
+\initial{L}e feu de pharmacie est entièrement réalisé en \textbf{logique câblée}~:
+aucun programme ne s'exécute dans le montage. Toute l'intelligence tient dans la
+façon dont le compteur est relié au décodeur et aux mémoires, et dans le contenu de
+ces mémoires. Ce chapitre présente la conception de ce montage. Nous commençons
+par son architecture globale et son fonctionnement pas à pas. Nous expliquons ensuite
+comment l'adresse et les temps sont organisés, puis comment les images sont rangées
+dans les quatre mémoires, exemple d'octet à l'appui. Nous présentons enfin les
+schémas réalisés sous Proteus, puis la variante à deux compteurs qui permet
+d'enchaîner les 23~motifs.
+
+% ======================================================================
+\section{Architecture globale du circuit}
+% ======================================================================
+
+Le schéma s'organise autour d'un compteur central qui pilote simultanément le
+balayage des lignes (par le décodeur) et le changement d'image (par les mémoires),
+comme le montre la figure~\ref{fig:archi-materiel}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+   bloc/.style={draw=darkgray,fill=fondtab,thick,rounded corners=3pt,minimum height=1.15cm,minimum width=2.5cm,align=center,font=\small},
+   ecr/.style={draw=led,fill=nuit,text=led,thick,rounded corners=3pt,minimum height=1.15cm,minimum width=2.6cm,align=center,font=\small},
+   fl/.style={-{Stealth[length=2.5mm]},thick,darkgray},
+   lab/.style={font=\scriptsize,fill=white,inner sep=1.5pt}]
+  \node[bloc] (h) at (0,0) {Horloge\\1~kHz};
+  \node[bloc] (c) at (3.4,0) {Compteur\\74HC4040};
+  \node[bloc] (d) at (7.2,1.5) {Décodeur\\74HC138};
+  \node[bloc] (m) at (7.2,-1.5) {4 EPROM\\27C64};
+  \node[ecr] (e) at (11.2,0) {Écran LED\\16$\times$16};
+  \draw[fl] (h) -- node[lab,above]{CLK} (c);
+  \draw[fl] (c.east) -- ++(0.6,0) |- node[lab,pos=0.75,above]{Q0--Q2} (d.west);
+  \draw[fl] (c.east) -- ++(0.6,0) |- node[lab,pos=0.75,below]{Q0--Q11} (m.west);
+  \draw[fl] (d.east) -- ++(0.7,0) |- node[lab,pos=0.25,right]{lignes L0--L7 (à 0)} ([yshift=3mm]e.west);
+  \draw[fl] (m.east) -- ++(0.7,0) |- node[lab,pos=0.25,right]{colonnes D0--D7 (à 1)} ([yshift=-3mm]e.west);
+\end{tikzpicture}
+\caption{Architecture du feu de pharmacie~: une horloge, un compteur, un décodeur, quatre mémoires et l'écran}
+\label{fig:archi-materiel}
+\end{figure}
+
+Le fonctionnement se décrit en cinq temps~:
+\begin{enumerate}
+  \item \textbf{Horloge}~: à chaque front montant, le compteur U1 s'incrémente.
+  \item \textbf{Distribution}~: la valeur du compteur part en parallèle vers le
+  décodeur (bits Q0 à Q2) et vers les adresses des quatre EPROM (bits Q0 à Q11).
+  \item \textbf{Sélection de la ligne}~: le décodeur U2 met à~0 la seule sortie Y$_\ell$
+  qui correspond à la ligne $\ell$ codée par Q0--Q2.
+  \item \textbf{Lecture des colonnes}~: au même instant, chaque EPROM présente sur
+  D0--D7 l'octet rangé à l'adresse reçue~: les bits à~1 désignent les colonnes à
+  allumer pour cette ligne.
+  \item \textbf{Affichage}~: les LED situées à l'intersection de la ligne active et
+  des colonnes à~1 s'allument. Au top suivant, on passe à la ligne suivante.
+\end{enumerate}
+Les bits Q0--Q2 alimentent \emph{à la fois} le décodeur et les adresses~: la ligne
+allumée et l'octet lu sont donc toujours synchronisés, sans aucun réglage.
+
+% ======================================================================
+\section{Organisation de l'adresse et des temps}
+% ======================================================================
+
+\subsection{Découpage de l'adresse}
+
+L'adresse envoyée aux EPROM vient directement du compteur. Chaque groupe de bits a un
+rôle précis (figure~\ref{fig:adresse}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[case/.style={draw=darkgray,minimum width=0.95cm,minimum height=0.8cm,font=\footnotesize\ttfamily}]
+  \foreach \i/\n in {0/Q11,1/Q10,2/Q9,3/Q8,4/Q7,5/Q6,6/Q5,7/Q4,8/Q3,9/Q2,10/Q1,11/Q0}{
+     \node[case] (b\i) at (\i*0.95,0) {\n};}
+  \foreach \i in {0,...,3}{\fill[bordeauxfonce,opacity=0.30] (b\i.south west) rectangle (b\i.north east);}
+  \foreach \i in {4,...,8}{\fill[gray,opacity=0.15] (b\i.south west) rectangle (b\i.north east);}
+  \foreach \i in {9,...,11}{\fill[led,opacity=0.45] (b\i.south west) rectangle (b\i.north east);}
+  \draw[thick] ($(b0.south west)+(0,-0.15)$) -- ($(b3.south east)+(0,-0.15)$) node[midway,below=2pt,font=\small,align=center]{\textbf{numéro de trame}\\0 à 15};
+  \draw ($(b4.south west)+(0,-0.15)$) -- ($(b8.south east)+(0,-0.15)$) node[midway,below=2pt,font=\small,align=center]{non utilisés\\(répétitions)};
+  \draw ($(b9.south west)+(0,-0.15)$) -- ($(b11.south east)+(0,-0.15)$) node[midway,below=2pt,font=\small,align=center]{\textbf{ligne}\\0 à 7};
+\end{tikzpicture}
+\caption{Rôle des bits du compteur dans l'adresse des EPROM (montage à un compteur)}
+\label{fig:adresse}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Q0--Q2}~: numéro de la ligne affichée (0 à 7).
+  \item \textbf{Q3--Q7}~: ne changent pas l'image~; pendant qu'ils comptent, la même
+  image est balayée $2^5 = 32$~fois. Ils fixent la \textbf{durée d'une image}.
+  \item \textbf{Q8--Q11}~: numéro de la \textbf{trame} (l'image de l'animation), de 0 à 15.
+  \item \textbf{A12} est relié à la masse~: seule la première moitié de chaque EPROM
+  (4\,096~octets) est lue.
+\end{itemize}
+
+\begin{synthese}[Formule d'adresse, montage à un compteur]
+\[ \text{adresse} = 256 \times \text{trame} + \text{ligne} \qquad (0 \le \text{trame} \le 15,\ 0 \le \text{ligne} \le 7) \]
+Les huit octets d'une trame sont recopiés 32~fois, aux adresses $256\,t + 8k + \ell$.
+\end{synthese}
+
+\subsection{Les temps du système}
+
+Avec une horloge de 1~kHz, ce découpage fixe tous les temps du système, calculés au
+tableau~\ref{tab:temps}. Le balayage complet d'une image prend 8~ms, soit
+125~balayages par seconde~: c'est assez rapide pour que l'œil voie une image stable.
+
+\begin{table}[H]
+\centering
+\caption{Les temps du système avec une horloge de 1~kHz}
+\label{tab:temps}
+\begin{SingleSpace}\small
+\begin{tabular}{|l|l|l|}
+\hline
+\entete \tete{Grandeur} & \tete{Calcul} & \tete{Résultat} \\ \hline
+Durée d'une ligne & 1 top d'horloge à 1~kHz & 1~ms \\ \hline
+Balayage d'une image (8 lignes) & $8 \times 1$~ms & 8~ms, soit 125~Hz \\ \hline
+Durée d'une trame & $2^8 = 256$ tops & 256~ms \\ \hline
+Nombre de trames & $2^4$ (Q8--Q11) & 16 \\ \hline
+Animation complète & $16 \times 256$~ms $= 2^{12}$ tops & 4,1~s, puis elle recommence \\ \hline
+\end{tabular}
+\end{SingleSpace}
+\end{table}
+
+
+% ======================================================================
+\section{Organisation des images en mémoire}
+% ======================================================================
+
+\subsection{Quatre quarts, quatre mémoires}
+
+L'écran fait 16$\times$16~LED, mais une EPROM ne sort que 8~bits à la fois. L'écran
+est donc découpé en \textbf{quatre quarts} de 8$\times$8, chacun piloté par sa
+propre mémoire et décrit par son propre fichier (tableau~\ref{tab:quarts}). Les
+quatre EPROM reçoivent \textbf{la même adresse} au même moment~: elles diffusent
+toujours la même trame et la même ligne.
+
+\begin{table}[H]
+\centering
+\caption{Correspondance entre quarts de l'écran, EPROM et fichiers}
+\label{tab:quarts}
+\begin{SingleSpace}\small
+\begin{tabular}{|l|l|l|l|}
+\hline
+\entete \tete{Quart de l'écran} & \tete{EPROM} & \tete{Fichier} & \tete{Lignes / colonnes de l'image} \\ \hline
+Haut-gauche & U3 & \fichier{U3\_HG.BIN} & lignes 0--7, colonnes 0--7 \\ \hline
+Haut-droite & U4 & \fichier{U4\_HD.BIN} & lignes 0--7, colonnes 8--15 \\ \hline
+Bas-gauche & U5 & \fichier{U5\_BG.BIN} & lignes 8--15, colonnes 0--7 \\ \hline
+Bas-droite & U6 & \fichier{U6\_BD.BIN} & lignes 8--15, colonnes 8--15 \\ \hline
+\end{tabular}
+\end{SingleSpace}
+\end{table}
+
+\subsection{Le câblage du groupe et ses deux corrections}
+
+Deux particularités du schéma doivent être compensées par le contenu des fichiers~:
+\begin{itemize}
+  \item \textbf{les matrices du haut sont retournées} (miroir vertical) pour que les
+  quatre matrices se touchent et forment un seul écran~; leurs lignes sont donc
+  rangées dans l'ordre inverse~;
+  \item \textbf{U3 et U6 sont câblées en équerre}~: D0 va à la colonne~8 de la matrice
+  au lieu de la colonne~1~; l'ordre des bits est donc inversé pour ces deux fichiers.
+\end{itemize}
+
+\subsection{Calcul d'un octet~: exemple complet}
+
+Prenons la trame~4 de l'animation d'origine, la croix pleine, dont les lignes 5 à 10
+sont entièrement allumées et les autres ne le sont qu'entre les colonnes 5 et 10.
+
+\begin{itemize}
+  \item \textbf{U5 (bas-gauche, câblage direct)}~: la ligne~0 de U5 est la ligne~8 de
+  l'image, entièrement allumée~: l'octet vaut \texttt{1111\,1111} = \texttt{0xFF}. La
+  ligne~3 de U5 est la ligne~11~: seules les colonnes 5, 6, 7 sont allumées, donc les
+  bits 5, 6, 7~: \texttt{1110\,0000} = \texttt{0xE0}.
+  \item \textbf{U3 (haut-gauche, retourné et inversé)}~: la ligne~0 de U3 correspond à
+  la ligne~7 de l'image (retournement), entièrement allumée~: \texttt{0xFF}. La ligne~3
+  correspond à la ligne~4~: colonnes 5, 6, 7 allumées, mais l'ordre des bits est
+  inversé~: \texttt{0000\,0111} = \texttt{0x07}.
+\end{itemize}
+
+Les octets réellement lus dans les fichiers aux adresses \texttt{0x400} à
+\texttt{0x407} ($256 \times 4$) le confirment~:
+
+\begin{center}
+\begin{tabular}{|l|l|}
+\hline
+\fichier{U5\_BG.BIN} & \texttt{FF FF FF E0 E0 E0 E0 E0} \\ \hline
+\fichier{U3\_HG.BIN} & \texttt{FF FF FF 07 07 07 07 07} \\ \hline
+\end{tabular}
+\end{center}
+
+\begin{synthese}[Règle de calcul d'un octet]
+Bit $j$ de l'octet = colonne $j$ du quart (colonne $7-j$ pour U3 et U6)~; pour les
+quarts du haut, la ligne $\ell$ de la mémoire affiche la ligne $7-\ell$ du quart.
+Une LED allumée correspond à un bit à~1.
+\end{synthese}
+
+La figure~\ref{fig:chaine} résume toute la chaîne, de la trame dessinée à l'écran.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{chaine_binaires.pdf}
+\caption{De l'animation aux quatre fichiers \texttt{.BIN}, puis à l'écran (diagramme draw.io)}
+\label{fig:chaine}
+\end{figure}
+
+% ======================================================================
+\section{Le schéma sous Proteus}
+% ======================================================================
+
+\subsection{Vue d'ensemble}
+
+La figure~\ref{fig:schema1} présente le schéma complet du montage à un compteur.
+Il a été câblé et vérifié sous Proteus~8.4~; les fils sont regroupés par étiquettes
+(\emph{net labels})~: ADR0 à ADR11 pour les adresses, L0 à L7 pour les lignes.
+
+\begin{figure}[H]
+\centering
+\ecran[0.95\linewidth]{schema_complet.png}
+\caption{Schéma Proteus du feu de pharmacie, montage à un compteur}
+\label{fig:schema1}
+\end{figure}
+
+\subsection{Compteur, décodeur et mémoires}
+
+La figure~\ref{fig:zooms} agrandit les deux parties essentielles du schéma~: la
+chaîne horloge, compteur, décodeur, et une EPROM reliée à sa matrice.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[b]{0.36\linewidth}\centering
+\ecran[\linewidth]{zoom_decodeur_compteur.png}
+\end{minipage}\hfill
+\begin{minipage}[b]{0.6\linewidth}\centering
+\ecran[\linewidth]{zoom_eprom_matrice.png}
+\end{minipage}
+\caption{À gauche, l'horloge, le compteur U1, le décodeur U2 et les deux LOGICSTATE~; à droite, une EPROM et sa matrice}
+\label{fig:zooms}
+\end{figure}
+
+Le compteur U1 reçoit l'horloge sur CLK et sa remise à zéro MR est tenue à~0 par un
+LOGICSTATE. Ses sorties Q0--Q2 attaquent les entrées A, B, C du décodeur, dont
+l'entrée E1 est tenue à~1 par le second LOGICSTATE et E2, E3 reliées à la masse. Les
+sorties Y0--Y7 du décodeur forment les lignes L0--L7, communes aux quatre matrices.
+Chaque EPROM reçoit ADR0--ADR11 sur A0--A11, a ses broches A12, CE, OE à la masse et
+PGM, VPP à VCC~; ses sorties D0--D7 vont aux colonnes 1--8 de sa matrice.
+
+\subsection{L'écran unique}
+
+Chaque matrice a des broches en haut \emph{et} en bas. Les deux matrices du haut sont
+retournées~: leurs broches de lignes se retrouvent en face de celles des matrices du
+bas, et les reliaisons L0--L7 sont cachées sous les boîtiers. Les quatre matrices
+sont jointives et forment un seul écran (figure~\ref{fig:ecran}).
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.3\linewidth}\centering
+\ecran[\linewidth]{ecran_repos.png}
+\end{minipage}\hspace{1cm}
+\begin{minipage}{0.3\linewidth}\centering
+\ecran[\linewidth]{sim_grande_croix.png}
+\end{minipage}
+\caption{Les quatre matrices jointives, au repos (à gauche) et en simulation (à droite)}
+\label{fig:ecran}
+\end{figure}
+
+% ======================================================================
+\section{Variante à deux compteurs~: jusqu'à 512 images}
+\label{sec:deux-compteurs}
+% ======================================================================
+
+Avec un seul compteur, l'animation est limitée à 16~trames (4,1~s), car seuls les
+bits Q8--Q11 désignent la trame. Pour faire défiler nos 23~motifs à la suite (environ deux minutes), nous
+avons ajouté un \textbf{second compteur 74HC4040, U7}, sans changer d'horloge ni de
+mémoires~:
+\begin{itemize}
+  \item l'entrée CLK de U7 est reliée à \textbf{Q11 de U1}~: U7 avance d'un pas
+  chaque fois que U1 termine un cycle de 4\,096~tops~;
+  \item sa remise à zéro MR est reliée au même LOGICSTATE que celle de U1~;
+  \item les adresses sont redistribuées~: A0--A2 restent sur Q0--Q2 de U1 (la ligne),
+  A3--A6 reçoivent Q8--Q11 de U1 et A7--A11 reçoivent Q0--Q4 de U7.
+\end{itemize}
+La figure~\ref{fig:schema2} présente le schéma obtenu.
+
+\begin{figure}[H]
+\centering
+\ecran[0.95\linewidth]{schema_deux_compteurs.png}
+\caption{Schéma Proteus du montage à deux compteurs (U7 en bas à gauche)}
+\label{fig:schema2}
+\end{figure}
+
+\begin{synthese}[Formule d'adresse, montage à deux compteurs]
+\[ \text{adresse} = 8 \times \text{trame} + \text{ligne} \qquad (0 \le \text{trame} \le 511) \]
+Une trame dure toujours 256~ms~; 512~trames durent 2~min~11~s. Les 23~motifs, de
+12 à 57~trames chacun, remplissent exactement ces 512~trames, puis la séquence recommence.
+\end{synthese}
+
+Une seule horloge cadence toujours l'ensemble~: U7 n'est qu'un prolongement de U1.
+La contrainte de l'horloge unique est donc respectée.

@@ -1,0 +1,36 @@
+%
+% file: resume.tex
+%
+
+\chapter*{R\'esum\'e}
+\addcontentsline{toc}{chapter}{R\'esum\'e}
+\markboth{R\'esum\'e}{R\'esum\'e}
+
+\initial{L}a croix lumineuse est le signe distinctif des officines. Dans le cadre du
+cours de \emph{Systèmes temps réel et embarqués}, nous avons conçu un \textbf{feu de
+pharmacie dynamique} en \textbf{logique câblée}, sans microcontrôleur, puis une
+application web, \textbf{\appli}, qui permet de choisir, de dessiner et de préparer
+les animations affichées par ce feu. Le montage, simulé sous Proteus~8.4, repose sur
+une horloge unique de 1~kHz, un compteur binaire 74HC4040, un décodeur 74HC138, quatre
+mémoires EPROM 27C64 et quatre matrices de 8$\times$8~LED assemblées en un écran
+unique de 16$\times$16. Le compteur balaie les lignes de l'écran et, dans le même
+temps, parcourt les images rangées en mémoire~: le montage d'origine affiche
+16~images de 256~ms en boucle, une variante à deux compteurs en enchaîne jusqu'à 512,
+ce qui nous a permis de faire défiler les 23~motifs d'origine~; trois motifs de
+Noël complètent ensuite le catalogue. L'application
+\appli{} est un monolithe Next.js adossé à une base SQLite. Elle offre un catalogue
+d'animations prévisualisées sur une croix virtuelle, un Studio de dessin LED par LED
+avec message défilant, des formules d'abonnement au paiement simulé, une
+programmation horaire avec mode garde et assemblage de séquences, et un parcours
+\og Appliquer à ma croix \fg{} en cinq étapes. À la fin de ce parcours, l'application
+contrôle les droits et la compatibilité matérielle, génère les quatre fichiers
+\texttt{.BIN} et les fait télécharger avec une notice. L'utilisateur les charge
+lui-même dans les EPROM de son projet Proteus. Les fichiers produits par
+l'application sont identiques, octet par octet, à ceux de notre générateur de
+référence (108~fichiers comparés), et la simulation affiche les motifs attendus.
+
+\vspace{6mm}
+\noindent\textbf{Mots-clés~: feu de pharmacie, logique câblée, matrice LED,
+multiplexage, EPROM 27C64, 74HC4040, Proteus, Next.js, SQLite}
+
+\clearpage

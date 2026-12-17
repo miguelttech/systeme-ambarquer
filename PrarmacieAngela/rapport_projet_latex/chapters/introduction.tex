@@ -1,0 +1,101 @@
+%
+% file: introduction.tex
+% Introduction generale. Chapitre non numerote.
+%
+
+\chapter*{Introduction G\'en\'erale}
+\addcontentsline{toc}{chapter}{Introduction G\'en\'erale}
+\markboth{Introduction G\'en\'erale}{Introduction G\'en\'erale}
+
+\section*{Contexte}
+\addcontentsline{toc}{section}{Contexte}
+
+\initial{L}es systèmes d'affichage lumineux occupent une place importante dans la
+signalisation visuelle. Ils doivent transmettre une information simple et immédiate,
+fonctionner sans interruption et rester lisibles de jour comme de nuit. La croix verte
+des pharmacies en est un exemple familier~: allumée, elle signale une officine
+ouverte ou de garde~; animée, elle attire le regard depuis la rue.
+
+Dans un contexte pédagogique, un tel dispositif est un excellent support pour mettre
+en pratique les notions fondamentales de l'électronique numérique et des systèmes
+embarqués~: horloge, comptage, décodage, mémoire et multiplexage. C'est l'objet du
+projet confié à notre groupe dans le cadre du cours de \emph{Systèmes temps réel et
+embarqués} du Département de \mondepartement{} de l'\monecole{}, sous la supervision
+du \monencadrant{}~: réaliser un \textbf{feu de pharmacie dynamique} à partir de
+matrices à LED, de mémoires et de compteurs, et l'accompagner d'un outil logiciel
+capable de produire les données à afficher.
+
+Un premier groupe avait posé les bases de ce projet~: choix des composants,
+architecture d'un écran 16$\times$16 piloté par quatre EPROM et une application web
+simple de dessin. Notre travail reprend cette architecture, la valide en simulation
+complète et la prolonge dans deux directions~: la richesse des animations (26~motifs dont
+trois de Noël, jusqu'à 512~images grâce à un second compteur) et la qualité de l'outil logiciel,
+devenu une véritable plateforme, \appli, conçue à partir d'une analyse des besoins
+et d'un dossier de conception UX/UI.
+
+\section*{Probl\'ematique}
+\addcontentsline{toc}{section}{Probl\'ematique}
+
+Afficher une animation sur 256~LED sans microcontrôleur pose deux difficultés.
+La première est \textbf{matérielle}~: avec une seule horloge et des circuits
+logiques standards, il faut à la fois balayer rapidement les lignes de l'écran,
+pour que l'œil perçoive une image stable, et changer lentement d'image, pour que
+l'animation soit visible. La seconde est \textbf{logicielle}~: le contenu des
+mémoires est une suite de 8\,192~octets par EPROM, illisible pour un humain. Il faut
+donc un outil qui transforme un dessin en fichiers binaires exacts, adaptés au
+câblage réel, et qui reste simple pour un utilisateur non spécialiste.
+
+\begin{encadre}[Question principale]
+Comment concevoir un feu de pharmacie animé en logique câblée, piloté par une seule
+horloge, et un outil logiciel qui permette à une pharmacie de choisir ou de créer une
+animation puis d'obtenir, sans erreur, les fichiers à charger dans ses mémoires~?
+\end{encadre}
+
+\section*{Objectifs}
+\addcontentsline{toc}{section}{Objectifs}
+
+\begin{enumerate}
+  \item Concevoir et simuler sous Proteus un écran LED 16$\times$16 animé, construit
+  avec quatre matrices 8$\times$8, quatre EPROM 27C64, un compteur 74HC4040 et un
+  décodeur 74HC138, cadencé par une horloge unique.
+  \item Définir précisément l'organisation des données en mémoire (adresse, octet,
+  câblage) et en tirer un générateur de fichiers \texttt{.BIN} vérifiable.
+  \item Étendre la capacité d'animation par un second compteur, sans changer
+  d'horloge ni de mémoires.
+  \item Réaliser l'application \appli{}~: catalogue, aperçu fidèle, Studio de
+  dessin, gestion des droits et parcours \og Appliquer à ma croix \fg{} produisant les
+  quatre fichiers \texttt{.BIN} et leur notice de chargement.
+\end{enumerate}
+
+\section*{Contraintes}
+\addcontentsline{toc}{section}{Contraintes}
+
+Les contraintes suivantes, fixées par l'enseignant, ont guidé toute la conception~:
+\begin{itemize}
+  \item une \textbf{seule horloge} pour tout le système~;
+  \item \textbf{exactement quatre matrices 8$\times$8} formant une matrice globale
+  16$\times$16~;
+  \item une animation \textbf{dynamique}, faite de plusieurs trames successives~;
+  \item un montage entièrement \textbf{simulable sous Proteus}, avec les composants
+  étudiés en cours~;
+  \item un outil logiciel \textbf{simple à installer et à utiliser}~;
+  \item \textbf{pas d'envoi automatique} des fichiers vers la croix~: le chargement
+  dans les mémoires reste une opération manuelle.
+\end{itemize}
+Le groupe a ajouté une décision structurante~: \textbf{aucun microcontrôleur}
+(pas d'Arduino). Le feu reste en logique câblée et l'application produit
+directement le contenu des EPROM.
+
+\section*{Organisation du rapport}
+\addcontentsline{toc}{section}{Organisation du rapport}
+
+Le chapitre~\ref{chap:analyse} analyse les besoins et rappelle les notions
+d'électronique numérique utilisées. Le chapitre~\ref{chap:materiel} décrit la
+conception du feu de pharmacie~: architecture, organisation des mémoires et schémas
+Proteus, y compris le montage à deux compteurs. Le chapitre~\ref{chap:application}
+présente la conception de l'application \appli{}~: acteurs, règles de gestion,
+architecture du système et workflow d'obtention d'un motif. Le
+chapitre~\ref{chap:realisation} expose la réalisation, les captures de
+l'application, le chargement des fichiers dans Proteus et les résultats obtenus,
+évalués au regard des critères fixés. Une conclusion dresse le bilan et les
+perspectives.

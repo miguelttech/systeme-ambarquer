@@ -1,0 +1,9 @@
+# Génération des animations (animations/)
+numpy>=1.26
+pillow>=10.0
+# Pilotage de Proteus depuis un script (outils/, Windows uniquement)
+pywin32>=306; sys_platform == "win32"
+pyautogui>=0.9.54
+pygetwindow>=0.0.9
+pyperclip>=1.8.2
+mss>=9.0.1

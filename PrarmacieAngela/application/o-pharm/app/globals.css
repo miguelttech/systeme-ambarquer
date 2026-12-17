@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+/* variante sombre: utilisable dans les classes (ex. sombre:text-ambre) */
+@custom-variant sombre (&:where(.sombre, .sombre *));
+
+/*
+ * Charte « Lumiere d'officine » (dossier de conception UX/UI), en theme clair et sombre.
+ * Les couleurs de structure (fond, surface, bordure, textes) sont des variables qui changent
+ * selon le theme ; l'emeraude (actions) et le menthe (LED) restent identiques.
+ * Surfaces pleines : pas d'effet verre / flou d'arriere-plan.
+ */
+
+:root {
+  --fond: #f7f8f5;
+  --surface: #ffffff;
+  --surface-2: #f7f8f5;
+  --bordure: #e3e7e2;
+  --texte: #0b1b2b;
+  --texte-2: #4a5a6a;
+  --teinte: #e8f6ef; /* emeraude 50 : fond des elements actifs */
+  --teinte-texte: #087049;
+  --ombre: 0 8px 24px rgba(11, 27, 43, 0.08);
+  color-scheme: light;
+}
+
+/* theme sombre : choisi explicitement, ou celui du systeme si aucun choix */
+:root.sombre {
+  --fond: #07121d;
+  --surface: #0f2132;
+  --surface-2: #12263a;
+  --bordure: #1f3549;
+  --texte: #e9f0f4;
+  --texte-2: #9fb0bd;
+  --teinte: #10362b;
+  --teinte-texte: #5ee6a8;
+  --ombre: 0 8px 24px rgba(0, 0, 0, 0.35);
+  color-scheme: dark;
+}
+
+@theme {
+  --color-emeraude-600: #0b8a5f;
+  --color-emeraude-700: #087049;
+  --color-emeraude-50: var(--teinte);
+  --color-teinte-texte: var(--teinte-texte);
+  --color-nuit-900: #0b1b2b;
+  --color-nuit-800: #12263a;
+  --color-led: #3df59a;
+  --color-ivoire: var(--fond);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-bordure: var(--bordure);
+  --color-texte: var(--texte);
+  --color-secondaire: var(--texte-2);
+  --color-ambre: #f5a524;
+  --color-erreur: #c93a3a;
+
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-titre: var(--font-space-grotesk), var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+}
+
+body {
+  background: var(--fond);
+  color: var(--texte);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-titre);
+}
+
+/* focus clavier : anneau menthe de 3 px */
+:focus-visible {
+  outline: 3px solid var(--color-led);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .btn-principal,
+  .btn-led,
+  .btn-secondaire,
+  .btn-sombre {
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl px-5 text-[16px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-principal {
+    @apply bg-emeraude-600 text-white hover:bg-emeraude-700;
+  }
+  .btn-led {
+    @apply bg-led text-nuit-900 hover:brightness-95;
+  }
+  .btn-secondaire {
+    @apply border border-bordure bg-surface text-texte hover:bg-surface-2;
+  }
+  .btn-sombre {
+    @apply border border-white/20 bg-transparent text-white hover:bg-white/10;
+  }
+  .carte {
+    @apply rounded-2xl border border-bordure bg-surface;
+  }
+  .champ {
+    @apply h-12 w-full rounded-lg border border-bordure bg-surface px-4 text-[16px] text-texte outline-none focus:border-2 focus:border-emeraude-600;
+  }
+  .etiquette {
+    @apply mb-1.5 block text-[13px] font-medium text-secondaire;
+  }
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[13px] font-medium;
+  }
+  .ombre-survol {
+    box-shadow: var(--ombre);
+  }
+}

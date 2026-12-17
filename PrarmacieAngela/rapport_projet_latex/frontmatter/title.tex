@@ -1,0 +1,102 @@
+%
+% File: title.tex
+% Page de garde (couverture ornementee).
+% Tout le texte variable vient du bloc "IDENTITE DU RAPPORT" de main.tex.
+% ATTENTION : tout doit tenir sur UNE page.
+%
+
+\begin{titlingpage}
+\begin{SingleSpace}
+
+\begin{adjustwidth*}{\unitlength}{-\unitlength}
+\begin{minipage}[t][\dimexpr\textheight-4\baselineskip\relax][t]{\linewidth}
+% ------------------------------------------------- bordure ornementale
+{\shorthandoff{;:!?}%
+\begin{tikzpicture}[remember picture, overlay, color=darkgray, every node/.style={inner sep=0pt}]
+\draw[line width=1pt] ([xshift=12mm,yshift=-12mm]current page.north west) rectangle ([xshift=-12mm,yshift=12mm]current page.south east);
+\draw[accent, line width=0.4pt] ([xshift=14.5mm,yshift=-14.5mm]current page.north west) rectangle ([xshift=-14.5mm,yshift=14.5mm]current page.south east);
+\node[anchor=north west] at ([xshift=6mm,yshift=-6mm]current page.north west) {\pgfornament[width=3cm]{63}};
+\node[anchor=north east] at ([xshift=-6mm,yshift=-6mm]current page.north east) {\pgfornament[width=3cm,symmetry=v]{63}};
+\node[anchor=south west] at ([xshift=6mm,yshift=6mm]current page.south west) {\pgfornament[width=3cm,symmetry=h]{63}};
+\node[anchor=south east] at ([xshift=-6mm,yshift=6mm]current page.south east) {\pgfornament[width=3cm,symmetry=c]{63}};
+\node[fill=white, inner xsep=2mm] at ([yshift=-12mm]current page.north) {\pgfornament[width=7cm]{71}};
+\node[fill=white, inner xsep=2mm] at ([yshift=12mm]current page.south) {\pgfornament[width=7cm,symmetry=h]{71}};
+\node[fill=white, inner ysep=2mm, rotate=90] at ([xshift=12mm]current page.west) {\pgfornament[width=7cm]{46}};
+\node[fill=white, inner ysep=2mm, rotate=-90] at ([xshift=-12mm]current page.east) {\pgfornament[width=7cm]{46}};
+\end{tikzpicture}}%
+\vspace*{-16mm}
+
+% ------------------------------------------------- en-tete bilingue + logo ENSPY
+\noindent
+\begin{minipage}[c]{0.385\linewidth}
+  \centering\small
+  {\normalsize UNIVERSIT\'E DE YAOUND\'E I}\\[0.8mm]
+  \textbf{*******}\\[0.8mm]
+  \textcolor{darkgray}{\'ECOLE NATIONALE SUP\'ERIEURE}\\
+  \textcolor{darkgray}{POLYTECHNIQUE DE YAOUND\'E}\\[0.8mm]
+  \textbf{*******}\\[0.8mm]
+  D\'EPARTEMENT DE G\'ENIE INFORMATIQUE
+\end{minipage}\hfill
+\begin{minipage}[c]{0.19\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{logos/po.png}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.385\linewidth}
+  \centering\small
+  {\normalsize UNIVERSITY OF YAOUNDE I}\\[0.8mm]
+  \textbf{*******}\\[0.8mm]
+  \textcolor{darkgray}{NATIONAL ADVANCED SCHOOL}\\
+  \textcolor{darkgray}{OF ENGINEERING OF YAOUNDE}\\[0.8mm]
+  \textbf{*******}\\[0.8mm]
+  DEPARTMENT OF COMPUTER ENGINEERING
+\end{minipage}
+
+\vspace{4mm}
+\begin{center}
+{\Large Cours~: \textbf{\textcolor{darkgray}{\moncours}}}
+
+\vfill
+\cadretheme{{\LARGE\linespread{1.2}\selectfont \textcolor{darkgray}{\textsc{\montitre}}}}
+
+\vspace{3mm}
+\begin{minipage}{0.92\linewidth}
+\centering\large\linespread{1.1}\selectfont
+\textit{\monsoustitre}
+\end{minipage}
+
+\vfill
+{\huge \montypedoc{} --- \textbf{\textcolor{darkgray}{\mongroupe}}}
+
+\vfill
+{\Large R\'edig\'e par~:}\\[2mm]
+{\normalsize
+\renewcommand{\arraystretch}{1.22}
+\arrayrulecolor{black}
+\begin{tabular}{|c|l|c|}
+\hline
+\rowcolor{darkgray}\textcolor{white}{\bfseries N\textsuperscript{o}} & \textcolor{white}{\bfseries Noms et pr\'enoms} & \textcolor{white}{\bfseries Matricule} \\ \hline
+1 & \textsc{Fofack Alemdjou} Henri Jo\"el & 22P231 \\ \hline
+2 & \textsc{Zuchuon Kougang} Nathana\"el & 22P218 \\ \hline
+3 & \textsc{Waton Jeuta} Ivana & 24P763 \\ \hline
+4 & \textsc{Ayissi Ngono} Odile Marie Ange & 24P764 \\ \hline
+5 & \textsc{Eloundou Ngouma} Thomas Christian & 22P294 \\ \hline
+6 & \textsc{Wokmeni} Ra\"issa & 22P246 \\ \hline
+7 & \textsc{Tomo Mbianda} Angela Katia & 22P563 \\ \hline
+8 & \textsc{Nzieleu Ngnoulaye} Magdiel Nathan & 22P587 \\ \hline
+9 & \textsc{Bisseck Chalvi} Nathana\"el & 22P600 \\ \hline
+10 & \textsc{Njiki Tchoubia} Miguel Alan & 22P533 \\ \hline
+11 & \textsc{Njampa Nuitcha} Anicet & 22P232 \\ \hline
+\end{tabular}}
+
+\vfill
+{\Large Sous la supervision de~:}\\[2mm]
+{\LARGE \textsc{\textbf{\textcolor{darkgray}{\monencadrant}}}}
+
+\vfill
+{\Large \textbf{\textcolor{darkgray}{Ann\'ee acad\'emique \monannee}}}
+\end{center}
+\vspace*{2mm}
+\end{minipage}
+\end{adjustwidth*}
+\end{SingleSpace}
+\end{titlingpage}

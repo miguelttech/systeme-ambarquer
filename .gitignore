@@ -1,0 +1,35 @@
+# Logiciel Proteus : propriétaire et sous licence, chacun installe le sien
+/Labcenter Electronics/
+
+# Fichiers locaux de cette machine
+/.github/
+/.cache/
+/sauvegardes/
+/outils/tmp/
+*.workspace
+*.workspace.layout
+*.pdsbak
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Application web
+node_modules/
+.next/
+PrarmacieAngela/application/o-pharm/data/
+*.db
+.env*
+*.tsbuildinfo
+
+# LaTeX (fichiers de compilation)
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
