@@ -2,50 +2,55 @@
 import { useState } from "react";
 import { CroixLed } from "./CroixLed";
 
-/** Apercu grand format : nuit, plein jour, ou avant/apres (animation actuelle a gauche). */
-export function ApercuAnimation({ trames, dureeMs = 256, avant, avantDureeMs = 256 }: {
+/** Aperçu grand format : nuit, plein jour, ou avant/après (animation actuellement sur la croix à gauche). */
+export function ApercuAnimation({ trames, dureeMs = 256, avant, avantDureeMs = 256, plaque }: {
   trames: string[][];
   dureeMs?: number;
   avant?: string[][] | null;
   avantDureeMs?: number;
+  plaque?: string;
 }) {
   const [mode, setMode] = useState<"nuit" | "jour" | "avant-apres">("nuit");
   return (
-    <div className="flex flex-col items-center gap-5 rounded-3xl bg-nuit-900 p-6 sm:p-8">
+    <div className={`boitier flex flex-col items-center gap-6 p-5 sm:p-8 ${mode === "jour" ? "bg-[#27343c]" : ""}`}>
       {mode === "avant-apres" && avant ? (
-        <div className="flex flex-wrap items-center justify-center gap-6">
-          <figure className="text-center">
-            <CroixLed trames={avant} dureeMs={avantDureeMs} taille={200} />
-            <figcaption className="mt-2 text-[13px] text-white/60">Avant</figcaption>
+        <div className="grid w-full max-w-[640px] grid-cols-2 gap-6">
+          <figure>
+            <CroixLed trames={avant} dureeMs={avantDureeMs} taille="auto" />
+            <figcaption className="plaque mt-3 text-center">Actuellement</figcaption>
           </figure>
-          <span className="text-2xl text-white/40">→</span>
-          <figure className="text-center">
-            <CroixLed trames={trames} dureeMs={dureeMs} taille={200} />
-            <figcaption className="mt-2 text-[13px] text-white/60">Après</figcaption>
+          <figure>
+            <CroixLed trames={trames} dureeMs={dureeMs} taille="auto" />
+            <figcaption className="plaque mt-3 text-center">Après</figcaption>
           </figure>
         </div>
       ) : (
-        <CroixLed trames={trames} dureeMs={dureeMs} taille={360} mode={mode === "jour" ? "jour" : "nuit"} className="max-w-full" />
+        <div className="w-full max-w-[560px]">
+          <CroixLed trames={trames} dureeMs={dureeMs} taille="auto" mode={mode === "jour" ? "jour" : "nuit"} />
+        </div>
       )}
-      <div className="flex rounded-xl bg-white/10 p-1" role="tablist">
-        {([
-          ["nuit", "Nuit"],
-          ["jour", "Plein jour"],
-          ["avant-apres", "Avant / après"],
-        ] as const).map(([id, label]) => (
-          <button
-            key={id}
-            role="tab"
-            aria-selected={mode === id}
-            onClick={() => setMode(id)}
-            disabled={id === "avant-apres" && !avant}
-            className={`h-10 rounded-lg px-4 text-[14px] font-medium transition disabled:opacity-40 ${
-              mode === id ? "bg-white text-nuit-900" : "text-white hover:bg-white/10"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="flex w-full flex-wrap items-center justify-between gap-3">
+        <span className="plaque">{plaque}</span>
+        <div className="flex rounded-xl bg-white/10 p-1" role="tablist" aria-label="Mode d'aperçu">
+          {([
+            ["nuit", "Nuit"],
+            ["jour", "Plein jour"],
+            ["avant-apres", "Avant / après"],
+          ] as const).map(([id, label]) => (
+            <button
+              key={id}
+              role="tab"
+              aria-selected={mode === id}
+              onClick={() => setMode(id)}
+              disabled={id === "avant-apres" && !avant}
+              className={`h-9 rounded-lg px-3.5 text-[13px] font-medium transition disabled:opacity-35 ${
+                mode === id ? "bg-white text-nuit-900" : "text-white hover:bg-white/10"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );

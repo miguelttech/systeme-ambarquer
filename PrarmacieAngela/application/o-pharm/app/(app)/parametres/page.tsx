@@ -8,6 +8,7 @@ import { ajouterEmploye, changerMotDePasse, majPharmacie, majProfil, retirerEmpl
 import { deconnexion } from "@/app/actions/compte";
 import { FormulaireEtat } from "@/components/FormulaireEtat";
 import { ChoixTheme } from "@/components/ChoixTheme";
+import { BoutonConfirmer } from "@/components/BoutonConfirmer";
 
 export default async function Parametres() {
   const u = await exigerUtilisateur();
@@ -22,15 +23,15 @@ export default async function Parametres() {
     : [];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-14">
       <header>
-        <h1 className="text-[26px] font-semibold lg:text-[32px]">Paramètres</h1>
+        <h1 className="titre-page">Paramètres</h1>
         <p className="text-secondaire">Profil, pharmacie, équipe et affichage.</p>
       </header>
 
-      <div className="grid gap-6 xl:grid-cols-2">
-        <section className="carte p-6">
-          <h2 className="text-[22px] font-semibold">Mon profil</h2>
+      <div className="grid gap-14 xl:grid-cols-2">
+        <section>
+          <div className="entete-section"><h2>Mon profil</h2></div>
           <p className="mt-1 text-[14px] text-secondaire">
             {u.email} · {gerant ? "gérant" : u.role === "employe" ? "employé" : "administrateur"}
           </p>
@@ -54,8 +55,8 @@ export default async function Parametres() {
         </section>
 
         {pharma && (
-          <section className="carte p-6">
-            <h2 className="text-[22px] font-semibold">Ma pharmacie</h2>
+          <section>
+          <div className="entete-section"><h2>Ma pharmacie</h2></div>
             <p className="mt-1 text-[14px] text-secondaire">
               Formule {FORMULES[(u.formule ?? "gratuite") as Formule].nom} ·{" "}
               {MONTAGES[(u.montage ?? "un-compteur") as Montage].nom} ·{" "}
@@ -90,8 +91,8 @@ export default async function Parametres() {
       </div>
 
       {pharma && (
-        <section className="carte p-6">
-          <h2 className="text-[22px] font-semibold">Équipe</h2>
+        <section>
+          <div className="entete-section"><h2>Équipe</h2></div>
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[520px] text-left text-[14px]">
               <thead className="text-secondaire">
@@ -111,7 +112,7 @@ export default async function Parametres() {
                       {gerant && m.role === "employe" && (
                         <form action={retirerEmploye}>
                           <input type="hidden" name="id" value={m.id} />
-                          <button className="inline-flex items-center gap-1 text-[13px] text-erreur hover:underline"><UserMinus size={15} /> Retirer</button>
+                          <BoutonConfirmer message={`Retirer ${m.nom} de l'équipe ? Son accès sera supprimé.`} className="inline-flex items-center gap-1 text-[13px] text-erreur hover:underline"><UserMinus size={15} /> Retirer</BoutonConfirmer>
                         </form>
                       )}
                     </td>
@@ -143,9 +144,9 @@ export default async function Parametres() {
         </section>
       )}
 
-      <section className="carte flex flex-wrap items-center justify-between gap-4 p-6">
+      <section className="flex flex-wrap items-center justify-between gap-4 border-t border-bordure pt-6">
         <div>
-          <h2 className="text-[22px] font-semibold">Affichage</h2>
+          <h2 className="text-[20px] font-semibold">Affichage</h2>
           <p className="text-[14px] text-secondaire">Thème clair, sombre ou celui du système (mémorisé sur cet appareil).</p>
         </div>
         <div className="flex items-center gap-3">

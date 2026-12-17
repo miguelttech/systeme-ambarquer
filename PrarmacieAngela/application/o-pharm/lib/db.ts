@@ -110,6 +110,9 @@ function migrer(db: DatabaseSync) {
   const colsA = (db.prepare("PRAGMA table_info(animations)").all() as { name: string }[]).map((c) => c.name);
   if (!colsA.includes("duree_image_ms"))
     db.exec("ALTER TABLE animations ADD COLUMN duree_image_ms INTEGER NOT NULL DEFAULT 256");
+  // generations : fichiers telecharges en zip, ou publies directement dans le projet Proteus
+  const colsG = (db.prepare("PRAGMA table_info(generations)").all() as { name: string }[]).map((c) => c.name);
+  if (!colsG.includes("via")) db.exec("ALTER TABLE generations ADD COLUMN via TEXT NOT NULL DEFAULT 'zip'");
 }
 
 type Graine = {

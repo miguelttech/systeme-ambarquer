@@ -1,11 +1,15 @@
 import Link from "next/link";
-import { estMontage, MONTAGES } from "@/lib/croix";
+import { estMontage, MAX_STUDIO, MONTAGES } from "@/lib/croix";
 import { apercuLeger } from "@/lib/apercu";
 import { exigerUtilisateur } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { CATEGORIES, FORMULES, formaterPrix, listerAnimations, type Formule } from "@/lib/catalogue";
-import { majAnimationCatalogue } from "@/app/actions/gestion";
+import { majAnimationCatalogue, supprimerAnimationCatalogue } from "@/app/actions/gestion";
+import { PencilLine, Plus, Trash2 } from "lucide-react";
 import { CroixLed } from "@/components/CroixLed";
+import { BoutonConfirmer } from "@/components/BoutonConfirmer";
+
+const fcfa = (v: number) => `${v.toLocaleString("fr-FR").replace(/\u202f| /g, " ")} FCFA`;
 
 export default async function Administration() {
   await exigerUtilisateur(["admin"]);
@@ -14,7 +18,7 @@ export default async function Administration() {
     { nom: "Pharmacies", val: n("SELECT COUNT(*) AS n FROM pharmacies") },
     { nom: "Utilisateurs", val: n("SELECT COUNT(*) AS n FROM utilisateurs") },
     { nom: "Fichiers générés", val: n("SELECT COUNT(*) AS n FROM generations") },
-    { nom: "Revenus simulés", val: formaterPrix(n("SELECT COALESCE(SUM(montant),0) AS n FROM paiements WHERE statut = 'confirme'")) },
+    { nom: "Revenus simulés", val: fcfa(n("SELECT COALESCE(SUM(montant),0) AS n FROM paiements WHERE statut = 'confirme'")) },
   ];
   const catalogue = listerAnimations({}).filter((a) => a.origine === "catalogue");
   const pharmacies = db
@@ -35,36 +39,41 @@ export default async function Administration() {
     .all() as { id: number; objet: string; formule: string | null; montant: number; moyen: string; statut: string; cree_le: string; pharmacie: string; titre: string | null }[];
 
   return (
-    <div className="space-y-8">
-      <header>
-        <h1 className="text-[26px] font-semibold lg:text-[32px]">Administration</h1>
-        <p className="text-secondaire">Catalogue, prix et suivi des pharmacies.</p>
+    <div className="space-y-14">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="surtitre">Catalogue, prix et pharmacies</p>
+          <h1 className="titre-page mt-2">Administration</h1>
+        </div>
+        <Link href="/studio" className="btn-principal"><Plus size={18} /> Ajouter une animation</Link>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <dl className="grid grid-cols-2 divide-bordure border-y border-bordure sm:grid-cols-4 sm:divide-x">
         {stats.map((s) => (
-          <div key={s.nom} className="carte p-5">
-            <p className="text-[14px] text-secondaire">{s.nom}</p>
-            <p className="mt-1 font-titre text-[28px] font-semibold">{s.val}</p>
+          <div key={s.nom} className="py-5 sm:px-6 sm:first:pl-0">
+            <dt className="text-[13px] text-secondaire">{s.nom}</dt>
+            <dd className="mt-1 font-titre text-[30px] font-semibold">{s.val}</dd>
           </div>
         ))}
-      </div>
+      </dl>
 
-      <section className="carte p-6">
-        <h2 className="text-[22px] font-semibold">Catalogue ({catalogue.length} animations)</h2>
-        <p className="mt-1 text-[14px] text-secondaire">Formule minimale (RG1) et prix à l&apos;unité. Une animation gratuite a un prix nul.</p>
-        <div className="mt-4 overflow-x-auto">
+      <section>
+        <div className="entete-section">
+          <h2>Catalogue <span className="font-mono text-[14px] font-normal text-secondaire">{catalogue.length}</span></h2>
+          <span className="text-[14px] text-secondaire">Formule minimale et prix à l&apos;unité ; une animation gratuite a un prix nul.</span>
+        </div>
+        <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-[14px]">
             <thead className="text-secondaire">
               <tr className="border-b border-bordure">
                 <th className="py-2 font-medium">Aperçu</th><th className="py-2 font-medium">Animation</th><th className="py-2 font-medium">Catégorie</th>
-                <th className="py-2 font-medium">Images</th><th className="py-2 font-medium">Formule et prix</th><th className="py-2 font-medium">Popularité</th>
+                <th className="py-2 font-medium">Images</th><th className="py-2 font-medium">Formule et prix</th><th className="py-2 font-medium">Utilisée</th><th className="py-2" />
               </tr>
             </thead>
             <tbody>
               {catalogue.map((a) => (
                 <tr key={a.id} className="border-b border-bordure last:border-0">
-                  <td className="py-2"><div className="w-fit rounded-lg bg-nuit-900 p-1"><CroixLed {...apercuLeger(a.trames, a.duree_image_ms)} taille={44} /></div></td>
+                  <td className="py-2"><div className="boitier w-fit rounded-lg p-1"><CroixLed {...apercuLeger(a.trames, a.duree_image_ms)} taille={48} /></div></td>
                   <td className="py-2 font-semibold"><Link href={`/catalogue/${a.slug}`} className="hover:text-teinte-texte">{a.titre}</Link></td>
                   <td className="py-2">{CATEGORIES[a.categorie] ?? a.categorie}</td>
                   <td className="py-2 font-mono">{a.trames.length} × {a.duree_image_ms} ms</td>
@@ -79,6 +88,21 @@ export default async function Administration() {
                     </form>
                   </td>
                   <td className="py-2 font-mono">{a.popularite}</td>
+                  <td className="py-2 text-right">
+                    <div className="flex justify-end gap-1">
+                      {a.trames.length <= MAX_STUDIO && (
+                        <Link href={`/studio?creation=${a.slug}`} className="rounded-lg p-2 text-secondaire hover:bg-surface-2 hover:text-texte" title="Modifier dans le Studio" aria-label={`Modifier ${a.titre}`}>
+                          <PencilLine size={16} />
+                        </Link>
+                      )}
+                      {a.slug.startsWith("atelier-") && (
+                        <form action={supprimerAnimationCatalogue}>
+                          <input type="hidden" name="slug" value={a.slug} />
+                          <BoutonConfirmer message={`Supprimer « ${a.titre} » du catalogue ?`} className="rounded-lg p-2 text-erreur hover:bg-erreur/10" title="Supprimer" aria-label={`Supprimer ${a.titre}`}><Trash2 size={16} /></BoutonConfirmer>
+                        </form>
+                      )}
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -86,9 +110,9 @@ export default async function Administration() {
         </div>
       </section>
 
-      <section className="carte p-6">
-        <h2 className="text-[22px] font-semibold">Pharmacies</h2>
-        <div className="mt-4 overflow-x-auto">
+      <section>
+        <div className="entete-section"><h2>Pharmacies</h2></div>
+        <div className="overflow-x-auto">
           <table className="w-full min-w-[700px] text-left text-[14px]">
             <thead className="text-secondaire">
               <tr className="border-b border-bordure">
@@ -112,12 +136,12 @@ export default async function Administration() {
         </div>
       </section>
 
-      <section className="carte p-6">
-        <h2 className="text-[22px] font-semibold">Derniers paiements (simulés)</h2>
+      <section>
+        <div className="entete-section"><h2>Derniers paiements</h2><span className="text-[14px] text-secondaire">simulés</span></div>
         {paiements.length === 0 ? (
           <p className="mt-2 text-secondaire">Aucun paiement.</p>
         ) : (
-          <ul className="mt-3 divide-y divide-bordure text-[14px]">
+          <ul className="divide-y divide-bordure text-[14px]">
             {paiements.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center gap-3 py-2">
                 <span className="font-mono text-[13px] text-secondaire">{new Date(p.cree_le + "Z").toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</span>

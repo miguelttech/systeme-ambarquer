@@ -9,8 +9,8 @@ const STYLES = ["angela-eveil-de-la-croix", "angela-lettres-qui-tombent", "angel
 const ETAPES = [
   ["Choisir", "Une animation du catalogue, ou la vôtre créée dans le Studio."],
   ["Voir", "L'aperçu fidèle sur la croix virtuelle, de nuit comme de jour."],
-  ["Télécharger", "O-Pharm vérifie vos droits et génère les 4 fichiers des EPROM."],
-  ["Charger", "Vous placez les fichiers dans les EPROM de votre projet Proteus."],
+  ["Générer", "O-Pharm vérifie vos droits et fabrique les 4 fichiers des EPROM."],
+  ["Publier", "Les fichiers partent dans le projet Proteus et la simulation redémarre."],
 ];
 
 export default function Accueil() {
@@ -18,7 +18,7 @@ export default function Accueil() {
   return (
     <div className="min-h-screen">
       <section className="bg-nuit-900 text-white">
-        <header className="mx-auto flex max-w-[1200px] items-center justify-between px-4 py-6 sm:px-8">
+        <header className="mx-auto flex max-w-[1280px] items-center justify-between px-4 py-6 sm:px-8">
           <Logo clair />
           <div className="flex items-center gap-3">
             <ChoixTheme compact />
@@ -26,7 +26,7 @@ export default function Accueil() {
             <Link href="/inscription" className="btn-led hidden sm:inline-flex">Créer un compte</Link>
           </div>
         </header>
-        <div className="mx-auto grid max-w-[1200px] items-center gap-12 px-4 pb-20 pt-8 sm:px-8 lg:grid-cols-2">
+        <div className="mx-auto grid max-w-[1280px] items-center gap-12 px-4 pb-20 pt-8 sm:px-8 lg:grid-cols-2">
           <div>
             <h1 className="text-[34px] font-bold leading-[1.08] lg:text-[48px]">Votre croix, votre lumière.</h1>
             <p className="mt-5 max-w-[520px] text-[17px] text-white/75">
@@ -35,20 +35,20 @@ export default function Accueil() {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/inscription" className="btn-led">Inscrire ma pharmacie</Link>
-              <Link href="/connexion" className="btn-sombre">Voir le catalogue</Link>
+              <Link href="/connexion" className="btn-sombre">J&apos;ai déjà un compte</Link>
             </div>
           </div>
           <VitrineStyles styles={styles.map((a) => ({ titre: a.titre, trames: a.trames, dureeMs: a.duree_image_ms }))} />
         </div>
       </section>
 
-      <section className="mx-auto max-w-[1200px] px-4 py-16 sm:px-8">
-        <h2 className="text-[26px] font-semibold lg:text-[32px]">Comment ça marche</h2>
-        <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="mx-auto max-w-[1280px] px-4 py-20 sm:px-8">
+        <h2 className="titre-page">De l&apos;écran à la croix</h2>
+        <ol className="mt-10 grid gap-10 border-t border-bordure pt-8 sm:grid-cols-2 lg:grid-cols-4">
           {ETAPES.map(([titre, texte], i) => (
-            <li key={titre} className="carte p-6">
-              <span className="font-mono text-[13px] text-teinte-texte">0{i + 1}</span>
-              <h3 className="mt-2 text-[22px] font-semibold">{titre}</h3>
+            <li key={titre}>
+              <span className="font-mono text-[13px] text-teinte-texte">Étape {i + 1}</span>
+              <h3 className="mt-1 text-[22px] font-semibold">{titre}</h3>
               <p className="mt-2 text-secondaire">{texte}</p>
             </li>
           ))}

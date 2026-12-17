@@ -110,4 +110,65 @@ h3 {
   .ombre-survol {
     box-shadow: var(--ombre);
   }
+
+  /* Le boitier de l'enseigne : fond nuit, trame de points au pas des LED. C'est l'element signature :
+     chaque ecran LED de l'application est pose dans un boitier, jamais dans une carte blanche. */
+  .boitier {
+    position: relative;
+    border-radius: 1.5rem;
+    background-color: #0b1b2b;
+    background-image: radial-gradient(rgba(61, 245, 154, 0.07) 1px, transparent 1.6px);
+    background-size: 12px 12px;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+    color: #fff;
+  }
+  /* plaque d'identification du boitier (references reelles : EPROM, cadence) */
+  .plaque {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgb(255 255 255 / 0.55);
+  }
+  .surtitre {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--teinte-texte);
+  }
+  .titre-page {
+    font-family: var(--font-titre);
+    font-size: clamp(28px, 3.2vw, 40px);
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+  }
+  /* titre de section : un filet sous le titre plutot qu'une carte autour du contenu */
+  .entete-section {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    border-bottom: 1px solid var(--bordure);
+    padding-bottom: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+  .entete-section h2 {
+    font-size: 20px;
+    font-weight: 600;
+  }
+  .lien {
+    @apply font-semibold text-teinte-texte hover:underline;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

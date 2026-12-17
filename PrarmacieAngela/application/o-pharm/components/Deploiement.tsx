@@ -1,155 +1,175 @@
 "use client";
-/** Suivi « Appliquer à ma croix » en 5 etapes (adapte : l'utilisateur charge lui-meme les .BIN dans Proteus). */
+/**
+ * Envoi d'une animation (ou d'une séquence) à la croix :
+ * - « Publier dans Proteus » : les 4 .BIN sont écrits dans le dossier du projet et la simulation est relancée ;
+ * - « Télécharger le zip » : pour un autre projet Proteus, chargement manuel puis confirmation.
+ */
 import { useState } from "react";
 import Link from "next/link";
-import { Check, Download, LoaderCircle, X } from "lucide-react";
+import { Check, CircleAlert, Download, LoaderCircle, Send } from "lucide-react";
 import { confirmerChargement } from "@/app/actions/compte";
 
-type Etape = { titre: string; detail: string; etat: "attente" | "encours" | "ok" | "echec" };
+export type InfosProteus = { trouve: boolean; dossier: string; projet: string | null; compatible: boolean; raison: string | null };
 
 type Props = {
-  slug: string;
-  titre: string;
-  droit: string;
-  compatibilite: string;
+  slugs: string[];
+  controles: { titre: string; detail: string }[];
   fichiers: { eprom: string; quart: string; fichier: string }[];
-  deuxCompteurs: boolean;
-  tailleKo: number;
   eprom: string;
+  tailleKo: number;
+  proteus: InfosProteus;
+  retour?: string; // lien « Revoir l'aperçu »
 };
 
-export function Deploiement({ slug, titre, droit, compatibilite, fichiers, deuxCompteurs, tailleKo, eprom }: Props) {
-  const [etapes, setEtapes] = useState<Etape[]>([
-    { titre: "Droits d'utilisation", detail: droit, etat: "ok" },
-    { titre: "Compatibilité", detail: compatibilite, etat: "ok" },
-    { titre: "Génération des fichiers", detail: `4 fichiers .BIN de ${tailleKo} Ko, un par EPROM ${eprom}`, etat: "attente" },
-    { titre: "Téléchargement", detail: "Un zip avec les 4 fichiers et la notice", etat: "attente" },
-    { titre: "Chargement dans Proteus", detail: "À faire par vous, puis à confirmer ici", etat: "attente" },
-  ]);
-  const [generation, setGeneration] = useState<number | null>(null);
-  const [erreur, setErreur] = useState<string | null>(null);
-  const [enCours, setEnCours] = useState(false);
+type Resultat = { type: "ok" | "erreur" | "info"; texte: string };
+
+export function Deploiement({ slugs, controles, fichiers, eprom, tailleKo, proteus, retour }: Props) {
+  const [publication, setPublication] = useState<"attente" | "encours" | "faite">("attente");
+  const [resultat, setResultat] = useState<Resultat | null>(null);
+  const [zip, setZip] = useState<"attente" | "encours" | number>("attente"); // number : id de la génération
   const [confirme, setConfirme] = useState(false);
+  const publiable = proteus.trouve && proteus.compatible;
 
-  const maj = (i: number, e: Partial<Etape>) => setEtapes((l) => l.map((x, k) => (k === i ? { ...x, ...e } : x)));
-  const fait = etapes.filter((e) => e.etat === "ok").length;
-
-  async function lancer() {
-    setErreur(null);
-    setEnCours(true);
-    maj(2, { etat: "encours" });
+  async function publier() {
+    setPublication("encours");
+    setResultat(null);
     try {
-      const r = await fetch(`/api/binaires/${slug}`);
+      const r = await fetch("/api/proteus", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slugs }),
+      });
+      const j = (await r.json()) as { erreur?: string; message?: string; relancee?: boolean; tailleKo?: number };
+      if (!r.ok) throw new Error(j.erreur ?? "La publication a échoué.");
+      setPublication("faite");
+      setResultat({
+        type: j.relancee ? "ok" : "info",
+        texte: `4 fichiers de ${j.tailleKo} Ko écrits dans ${proteus.dossier}. ${j.message ?? ""}`,
+      });
+    } catch (e) {
+      setPublication("attente");
+      setResultat({ type: "erreur", texte: e instanceof Error ? e.message : "Erreur inconnue" });
+    }
+  }
+
+  async function telecharger() {
+    setZip("encours");
+    setResultat(null);
+    try {
+      const url = slugs.length === 1 ? `/api/binaires/${slugs[0]}` : `/api/sequence?slugs=${slugs.join(",")}`;
+      const r = await fetch(url);
       if (!r.ok) {
         const j = (await r.json().catch(() => ({}))) as { erreur?: string };
         throw new Error(j.erreur ?? "La génération a échoué.");
       }
       const blob = await r.blob();
-      setGeneration(Number(r.headers.get("X-Generation-Id")));
-      maj(2, { etat: "ok" });
-      maj(3, { etat: "encours" });
       const nom = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") ?? "")?.[1] ?? "o-pharm.zip";
-      const url = URL.createObjectURL(blob);
       const lien = document.createElement("a");
-      lien.href = url;
+      lien.href = URL.createObjectURL(blob);
       lien.download = nom;
       lien.click();
-      URL.revokeObjectURL(url);
-      maj(3, { etat: "ok", detail: `${nom} (${Math.round(blob.size / 1024)} Ko)` });
-      maj(4, { etat: "encours" });
+      URL.revokeObjectURL(lien.href);
+      setZip(Number(r.headers.get("X-Generation-Id")) || 0);
     } catch (e) {
-      const message = e instanceof Error ? e.message : "Erreur inconnue";
-      setErreur(message);
-      setEtapes((l) => l.map((x) => (x.etat === "encours" ? { ...x, etat: "echec" } : x)));
-    } finally {
-      setEnCours(false);
+      setZip("attente");
+      setResultat({ type: "erreur", texte: e instanceof Error ? e.message : "Erreur inconnue" });
     }
   }
 
   async function confirmer() {
-    if (!generation) return;
-    await confirmerChargement(generation);
+    if (typeof zip === "number" && zip > 0) await confirmerChargement(zip);
     setConfirme(true);
-    maj(4, { etat: "ok", detail: "Confirmé : la croix affiche la nouvelle animation" });
   }
 
   return (
-    <div className="carte p-6">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-[13px] text-secondaire">Animation</p>
-          <h2 className="text-[22px] font-semibold">{titre}</h2>
-        </div>
-        <span className={`badge ${confirme ? "bg-emeraude-50 text-teinte-texte" : "bg-surface-2 text-secondaire"}`}>
-          {confirme ? "Installée" : enCours ? "En cours" : generation ? "À charger" : "En attente"}
-        </span>
-      </div>
-      <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface-2">
-        <div className="h-full rounded-full bg-emeraude-600 transition-all" style={{ width: `${(fait / 5) * 100}%` }} />
-      </div>
-
-      <ol className="mt-6 space-y-4">
-        {etapes.map((e, i) => (
-          <li key={e.titre} className="flex gap-4">
-            <span
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-[14px] font-semibold ${
-                e.etat === "ok"
-                  ? "border-emeraude-600 bg-emeraude-600 text-white"
-                  : e.etat === "echec"
-                    ? "border-erreur bg-erreur text-white"
-                    : e.etat === "encours"
-                      ? "border-emeraude-600 text-teinte-texte"
-                      : "border-bordure text-secondaire"
-              }`}
-            >
-              {e.etat === "ok" ? <Check size={18} /> : e.etat === "echec" ? <X size={18} /> : e.etat === "encours" ? <LoaderCircle size={18} className="animate-spin" /> : i + 1}
-            </span>
+    <div className="space-y-8">
+      <section>
+        <div className="entete-section"><h2>Vérifications</h2></div>
+        <ul className="space-y-3">
+          {controles.map((c) => (
+            <li key={c.titre} className="flex gap-3">
+              <Check size={20} className="mt-0.5 shrink-0 text-emeraude-600" />
+              <div>
+                <p className="font-semibold">{c.titre}</p>
+                <p className="text-[14px] text-secondaire">{c.detail}</p>
+              </div>
+            </li>
+          ))}
+          <li className="flex gap-3">
+            {publiable ? (
+              <Check size={20} className="mt-0.5 shrink-0 text-emeraude-600" />
+            ) : (
+              <CircleAlert size={20} className="mt-0.5 shrink-0 text-ambre" />
+            )}
             <div>
-              <p className="font-semibold">{e.titre}</p>
-              <p className="text-[14px] text-secondaire">{e.detail}</p>
+              <p className="font-semibold">Projet Proteus</p>
+              <p className="text-[14px] text-secondaire">
+                {!proteus.trouve
+                  ? "Aucun projet Proteus à côté de l'application : utilisez le zip."
+                  : proteus.compatible
+                    ? `${proteus.projet} · 4 EPROM ${eprom} de ${tailleKo} Ko`
+                    : proteus.raison}
+              </p>
             </div>
           </li>
-        ))}
-      </ol>
+        </ul>
+      </section>
 
-      {erreur && (
-        <div className="mt-5 rounded-xl border border-erreur/30 bg-erreur/5 p-4 text-[14px] text-erreur">
-          {erreur}
-        </div>
-      )}
+      <section>
+        <div className="entete-section"><h2>Envoyer à la croix</h2></div>
+        <button onClick={publier} disabled={!publiable || publication === "encours"} className="btn-principal w-full">
+          {publication === "encours" ? <LoaderCircle size={18} className="animate-spin" /> : <Send size={18} />}
+          {publication === "faite" ? "Publier à nouveau" : "Publier dans Proteus"}
+        </button>
+        <p className="mt-2 text-[13px] text-secondaire">
+          Écrit {fichiers.map((f) => f.fichier).join(", ")} dans le dossier du projet, puis relance la simulation.
+        </p>
 
-      {generation && !confirme && (
-        <div className="mt-6 rounded-xl bg-emeraude-50 p-4 text-[14px]">
-          <p className="mb-2 font-semibold text-teinte-texte">Charger les fichiers dans Proteus</p>
-          <ol className="list-decimal space-y-1 pl-5">
-            <li>Décompressez le zip dans le dossier de votre projet Proteus.</li>
-            <li>
-              Double-cliquez sur chaque EPROM 27C64 et remplissez « Image File » :
-              <ul className="mt-1 space-y-0.5 font-mono text-[13px]">
-                {fichiers.map((f) => (
-                  <li key={f.fichier}>{f.eprom} ({f.quart}) → {f.fichier}</li>
-                ))}
-              </ul>
-            </li>
-            <li>Lancez la simulation.{deuxCompteurs && " (Projet à deux compteurs.)"}</li>
-          </ol>
-        </div>
-      )}
-
-      <div className="mt-6 flex flex-wrap gap-3">
-        {!generation ? (
-          <button onClick={lancer} disabled={enCours} className="btn-principal flex-1">
-            <Download size={18} /> {erreur ? "Réessayer" : "Générer et télécharger"}
-          </button>
-        ) : !confirme ? (
-          <button onClick={confirmer} className="btn-principal flex-1">
-            <Check size={18} /> J&apos;ai chargé les fichiers dans Proteus
-          </button>
-        ) : (
-          <Link href="/accueil" className="btn-principal flex-1">Retour à l&apos;accueil</Link>
+        {resultat && (
+          <p
+            role="status"
+            className={`mt-4 rounded-xl border px-4 py-3 text-[14px] ${
+              resultat.type === "ok"
+                ? "border-emeraude-600/30 bg-emeraude-50 text-teinte-texte"
+                : resultat.type === "info"
+                  ? "border-ambre/40 bg-ambre/10"
+                  : "border-erreur/30 bg-erreur/10 text-erreur"
+            }`}
+          >
+            {resultat.texte}
+          </p>
         )}
-        <Link href={`/catalogue/${slug}`} className="btn-secondaire">{confirme ? "Revoir l'aperçu" : "Annuler"}</Link>
-      </div>
+
+        <div className="my-6 flex items-center gap-3 text-[13px] text-secondaire">
+          <span className="h-px flex-1 bg-bordure" /> ou, pour un autre projet <span className="h-px flex-1 bg-bordure" />
+        </div>
+
+        {zip === "attente" || zip === "encours" ? (
+          <button onClick={telecharger} disabled={zip === "encours"} className="btn-secondaire w-full">
+            {zip === "encours" ? <LoaderCircle size={18} className="animate-spin" /> : <Download size={18} />} Télécharger le zip
+          </button>
+        ) : confirme ? (
+          <p className="flex items-center gap-2 font-semibold text-teinte-texte"><Check size={18} /> Chargement confirmé.</p>
+        ) : (
+          <div className="space-y-4 text-[14px]">
+            <ol className="list-decimal space-y-1 pl-5">
+              <li>Décompressez le zip à côté du fichier .pdsprj.</li>
+              <li>
+                Chaque EPROM {eprom} pointe vers son fichier (double-clic, « Image File ») :
+                <ul className="mt-1 font-mono text-[13px]">
+                  {fichiers.map((f) => <li key={f.fichier}>{f.eprom} · {f.quart} → {f.fichier}</li>)}
+                </ul>
+              </li>
+              <li>Arrêtez puis relancez la simulation.</li>
+            </ol>
+            <button onClick={confirmer} className="btn-secondaire w-full"><Check size={18} /> J&apos;ai chargé les fichiers</button>
+          </div>
+        )}
+
+        {retour && (
+          <Link href={retour} className="lien mt-6 inline-block text-[14px]">Revoir l&apos;aperçu</Link>
+        )}
+      </section>
     </div>
   );
 }

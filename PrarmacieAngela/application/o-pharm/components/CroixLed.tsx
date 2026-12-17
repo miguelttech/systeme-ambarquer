@@ -5,11 +5,11 @@
  * animations fluides. L'image courante est calculee a partir de l'heure (requestAnimationFrame), donc la
  * vitesse est juste meme si le navigateur saute des rafraichissements ; on ne redessine que si elle change.
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Props = {
   trames: string[][];
-  taille?: number; // largeur en pixels CSS
+  taille?: number | "auto"; // largeur en pixels CSS, ou "auto" : toute la largeur du conteneur
   dureeMs?: number;
   lecture?: boolean;
   mode?: "nuit" | "jour";
@@ -45,7 +45,7 @@ function sprite(pasPx: number, allumee: boolean, mode: "nuit" | "jour"): HTMLCan
   return s;
 }
 
-function dessiner(c: HTMLCanvasElement, t: string[], taille: number, mode: "nuit" | "jour") {
+function dessiner(c: HTMLCanvasElement, t: string[] | undefined, taille: number, mode: "nuit" | "jour") {
   const ctx = c.getContext("2d");
   if (!ctx) return;
   const ratio = window.devicePixelRatio || 1;
@@ -54,7 +54,7 @@ function dessiner(c: HTMLCanvasElement, t: string[], taille: number, mode: "nuit
     c.width = cote;
     c.height = cote;
   }
-  const pas = cote / 16; // en pixels reels de l'ecran
+  const pas = Math.round((cote / 16) * 4) / 4; // en pixels reels (arrondi : peu de tailles de sprite differentes)
   ctx.fillStyle = mode === "nuit" ? "#0B1B2B" : "#1d2a33";
   ctx.fillRect(0, 0, cote, cote);
   const on = sprite(pas, true, mode);
@@ -65,31 +65,44 @@ function dessiner(c: HTMLCanvasElement, t: string[], taille: number, mode: "nuit
     const img = allumees ? on : off;
     for (let y = 0; y < 16; y++)
       for (let x = 0; x < 16; x++)
-        if ((t[y]?.[x] === "#") === allumees) ctx.drawImage(img, pas * (x + 0.5) - d, pas * (y + 0.5) - d);
+        if ((t?.[y]?.[x] === "#") === allumees) ctx.drawImage(img, pas * (x + 0.5) - d, pas * (y + 0.5) - d);
   }
 }
 
 export function CroixLed({ trames, taille = 240, dureeMs = 256, lecture = true, mode = "nuit", trameFixe, className }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const auto = taille === "auto";
+  const [mesure, setMesure] = useState(0);
+
+  // taille "auto" : l'ecran prend toute la largeur de son conteneur (carre)
+  useEffect(() => {
+    const c = canvas.current;
+    if (!auto || !c) return;
+    const obs = new ResizeObserver(([e]) => setMesure(Math.round(e.contentRect.width)));
+    obs.observe(c);
+    return () => obs.disconnect();
+  }, [auto]);
+
+  const cote = auto ? mesure : taille;
 
   useEffect(() => {
     const c = canvas.current;
-    if (!c) return;
+    if (!c || cote <= 0) return;
     const n = Math.max(trames.length, 1);
     if (trameFixe !== undefined || !lecture || trames.length < 2) {
-      dessiner(c, trames[(trameFixe ?? 0) % n] ?? [], taille, mode);
+      dessiner(c, trames[(trameFixe ?? 0) % n] ?? [], cote, mode);
       return;
     }
     let id = 0;
     let derniere = -1;
     let visible = true;
     const debut = performance.now();
-    dessiner(c, trames[0], taille, mode);
+    dessiner(c, trames[0], cote, mode);
     const boucle = (maintenant: number) => {
       const k = Math.floor((maintenant - debut) / dureeMs) % n;
       if (k !== derniere) {
         derniere = k;
-        dessiner(c, trames[k], taille, mode);
+        dessiner(c, trames[k], cote, mode);
       }
       id = visible ? requestAnimationFrame(boucle) : 0;
     };
@@ -104,12 +117,12 @@ export function CroixLed({ trames, taille = 240, dureeMs = 256, lecture = true, 
       observateur.disconnect();
       cancelAnimationFrame(id);
     };
-  }, [trames, taille, dureeMs, lecture, mode, trameFixe]);
+  }, [trames, cote, dureeMs, lecture, mode, trameFixe]);
 
   return (
     <canvas
       ref={canvas}
-      style={{ width: taille, height: taille }}
+      style={auto ? { width: "100%", aspectRatio: "1 / 1", display: "block" } : { width: taille, height: taille }}
       className={className}
       role="img"
       aria-label="Aperçu de l'écran LED 16 × 16"

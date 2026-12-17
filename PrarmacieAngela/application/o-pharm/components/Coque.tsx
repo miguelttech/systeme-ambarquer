@@ -66,17 +66,41 @@ export function Coque({ infos, children }: { infos: InfosCoque; children: React.
   };
 
   const c = infos.compteurs;
-  const principaux = [
-    { href: "/accueil", label: "Accueil", icone: House },
-    { href: "/catalogue", label: "Catalogue", icone: LayoutGrid, compte: c.catalogue },
-    { href: "/catalogue?categorie=favoris", categorie: "favoris", label: "Favoris", icone: Heart, compte: c.favoris },
-    { href: "/catalogue?categorie=creations", categorie: "creations", label: "Mes créations", icone: Sparkles, compte: c.creations },
-    { href: "/programmation", label: "Programmation", icone: CalendarDays },
-    { href: "/ma-croix", label: "Ma croix", icone: Cpu, compte: c.aCharger, alerte: c.aCharger > 0 },
-    { href: "/abonnement", label: "Abonnement", icone: ShoppingBag },
-    { href: "/parametres", label: "Paramètres", icone: Settings2 },
-    ...(infos.role === "admin" ? [{ href: "/admin", label: "Administration", icone: ShieldCheck }] : []),
-  ];
+  const admin = infos.role === "admin";
+  const accueil = admin ? "/admin" : "/accueil";
+  // chaque role ne voit que les pages qu'il peut ouvrir (pas de lien qui renvoie ailleurs)
+  type Entree = { href: string; label: string; icone: typeof House; categorie?: string; compte?: number; alerte?: boolean };
+  const principaux: Entree[] = admin
+    ? [
+        { href: "/admin", label: "Administration", icone: ShieldCheck },
+        { href: "/catalogue", label: "Catalogue", icone: LayoutGrid, compte: c.catalogue },
+        { href: "/catalogue?categorie=favoris", categorie: "favoris", label: "Favoris", icone: Heart, compte: c.favoris },
+        { href: "/parametres", label: "Paramètres", icone: Settings2 },
+      ]
+    : [
+        { href: "/accueil", label: "Accueil", icone: House },
+        { href: "/catalogue", label: "Catalogue", icone: LayoutGrid, compte: c.catalogue },
+        { href: "/catalogue?categorie=favoris", categorie: "favoris", label: "Favoris", icone: Heart, compte: c.favoris },
+        { href: "/catalogue?categorie=creations", categorie: "creations", label: "Mes créations", icone: Sparkles, compte: c.creations },
+        { href: "/ma-croix", label: "Ma croix", icone: Cpu, compte: c.aCharger, alerte: c.aCharger > 0 },
+        { href: "/programmation", label: "Programmation", icone: CalendarDays },
+        { href: "/abonnement", label: "Abonnement", icone: ShoppingBag },
+        { href: "/parametres", label: "Paramètres", icone: Settings2 },
+      ];
+  const onglets: Entree[] = admin
+    ? [
+        { href: "/admin", label: "Admin", icone: ShieldCheck },
+        { href: "/catalogue", label: "Catalogue", icone: LayoutGrid },
+        { href: "/studio", label: "Créer", icone: PencilLine },
+        { href: "/parametres", label: "Profil", icone: UserRound },
+      ]
+    : [
+        { href: "/accueil", label: "Accueil", icone: House },
+        { href: "/catalogue", label: "Catalogue", icone: LayoutGrid },
+        { href: "/studio", label: "Créer", icone: PencilLine },
+        { href: "/ma-croix", label: "Ma croix", icone: Cpu },
+        { href: "/programmation", label: "Planning", icone: CalendarDays },
+      ];
 
   const etroit = replie && !survol; // rail d'icones seulement
 
@@ -87,13 +111,13 @@ export function Coque({ infos, children }: { infos: InfosCoque; children: React.
         <div className={`px-3 pb-3 pt-2 ${compact ? "flex justify-center" : ""}`}>
           <Link
             href="/studio"
-            title="Créer une animation"
+            title={admin ? "Ajouter une animation au catalogue" : "Créer une animation"}
             className={`flex h-14 items-center gap-3 rounded-2xl bg-emeraude-50 font-semibold text-teinte-texte shadow-[var(--ombre)] transition hover:brightness-95 ${
               compact ? "w-14 justify-center" : "px-5"
             }`}
           >
             <PencilLine size={22} strokeWidth={1.8} className="shrink-0" />
-            {!compact && <span className="whitespace-nowrap">Créer une animation</span>}
+            {!compact && <span className="whitespace-nowrap">{admin ? "Ajouter au catalogue" : "Créer une animation"}</span>}
           </Link>
         </div>
 
@@ -143,27 +167,25 @@ export function Coque({ infos, children }: { infos: InfosCoque; children: React.
           </div>
         )}
 
-        <div className={`mt-auto pt-4 ${compact ? "flex flex-col items-center gap-3" : "space-y-3 px-3"}`}>
-          {compact ? (
-            <Link href="/ma-croix" title="Ma croix · simulation" className="flex h-10 w-10 items-center justify-center rounded-full bg-nuit-900">
-              <span className="h-2.5 w-2.5 rounded-full bg-led shadow-[0_0_8px_#3DF59A]" />
-            </Link>
-          ) : (
-            <Link href="/ma-croix" className="block rounded-2xl bg-nuit-900 p-4 text-white">
-              <div className="flex items-center justify-between text-[13px] text-white/70">
-                Ma croix
-                <span className="rounded-md bg-white/10 px-2 py-0.5 text-[12px] font-medium text-white">Simulation</span>
-              </div>
-              <div className="mt-2 flex items-center gap-2 font-semibold">
-                <span className="h-2 w-2 rounded-full bg-led shadow-[0_0_8px_#3DF59A]" />
-                EPROM 16×16
-              </div>
-              <div className="mt-1 font-mono text-[12px] text-white/70">
-                {MONTAGES[estMontage(infos.montage) ? infos.montage : "un-compteur"].court}
-              </div>
-            </Link>
-          )}
-        </div>
+        {!admin && (
+          <div className={`mt-auto pt-4 ${compact ? "flex flex-col items-center gap-3" : "px-3"}`}>
+            {compact ? (
+              <Link href="/ma-croix" title="Ma croix · Proteus" className="boitier flex h-10 w-10 items-center justify-center rounded-full">
+                <span className="h-2.5 w-2.5 rounded-full bg-led shadow-[0_0_8px_#3DF59A]" />
+              </Link>
+            ) : (
+              <Link href="/ma-croix" className="boitier block p-4 transition hover:brightness-110">
+                <div className="flex items-center gap-2 font-semibold">
+                  <span className="h-2 w-2 rounded-full bg-led shadow-[0_0_8px_#3DF59A]" />
+                  {infos.pharmacie ?? "Ma croix"}
+                </div>
+                <p className="plaque mt-2">
+                  {MONTAGES[estMontage(infos.montage) ? infos.montage : "un-compteur"].court}
+                </p>
+              </Link>
+            )}
+          </div>
+        )}
       </div>
     );
   };
@@ -182,7 +204,7 @@ export function Coque({ infos, children }: { infos: InfosCoque; children: React.
         >
           <Menu size={22} strokeWidth={1.8} />
         </button>
-        <Link href="/accueil" className="shrink-0">
+        <Link href={accueil} className="shrink-0">
           <span className="hidden sm:inline"><Logo /></span>
           <span className="sm:hidden"><Logo texte={false} /></span>
         </Link>
@@ -256,24 +278,18 @@ export function Coque({ infos, children }: { infos: InfosCoque; children: React.
         </div>
       )}
 
-      <main className={`px-4 pb-24 pt-[88px] transition-[padding] duration-200 sm:px-8 lg:pb-12 ${largeur}`}>
-        <div className="mx-auto max-w-[1200px] lg:px-8">{children}</div>
+      <main className={`px-4 pb-24 pt-[92px] transition-[padding] duration-200 sm:px-6 lg:pb-16 ${largeur}`}>
+        <div className="mx-auto max-w-[1400px] lg:px-6">{children}</div>
       </main>
 
       {/* onglets du bas (mobile, comme les maquettes) */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-bordure bg-surface lg:hidden">
-        {[
-          { href: "/accueil", label: "Accueil", icone: House },
-          { href: "/catalogue", label: "Catalogue", icone: LayoutGrid },
-          { href: "/studio", label: "Studio", icone: PencilLine },
-          { href: "/programmation", label: "Planning", icone: CalendarDays },
-          { href: "/parametres", label: "Profil", icone: UserRound },
-        ].map(({ href, label, icone: Icone }) => (
+      <nav className={`fixed inset-x-0 bottom-0 z-30 grid ${admin ? "grid-cols-4" : "grid-cols-5"} border-t border-bordure bg-surface lg:hidden`}>
+        {onglets.map(({ href, label, icone: Icone }) => (
           <Link
             key={href}
             href={href}
             className={`flex h-16 flex-col items-center justify-center gap-1 text-[12px] font-medium ${
-              chemin.startsWith(href) ? "text-teinte-texte" : "text-secondaire"
+              chemin === href || chemin.startsWith(href + "/") ? "text-teinte-texte" : "text-secondaire"
             }`}
           >
             <Icone size={22} strokeWidth={1.8} />

@@ -7,8 +7,9 @@ export function VitrineStyles({ styles }: { styles: { titre: string; trames: str
   const [i, setI] = useState(0);
   return (
     <div className="flex flex-col items-center gap-6">
-      <div className="rounded-3xl bg-[#081420] p-6 shadow-[0_0_60px_rgba(61,245,154,.12)]">
-        <CroixLed key={i} trames={styles[i].trames} dureeMs={styles[i].dureeMs} taille={300} />
+      <div className="boitier w-full max-w-[460px] p-5 shadow-[0_0_80px_rgba(61,245,154,.14)]">
+        <CroixLed key={i} trames={styles[i].trames} dureeMs={styles[i].dureeMs} taille="auto" />
+        <p className="plaque mt-4 text-center">Pharmacie Angela · 4 EPROM 27C512 · 31 img/s</p>
       </div>
       <div className="flex flex-wrap justify-center gap-2">
         {styles.map((s, k) => (

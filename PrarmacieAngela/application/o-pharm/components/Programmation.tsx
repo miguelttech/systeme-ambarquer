@@ -1,9 +1,10 @@
 "use client";
 /** Formulaire d'ajout de creneau et assembleur de sequence (montage 2 compteurs). */
 import { useActionState, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, Download, Plus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
 import { ajouterCreneau, type Etat } from "@/app/actions/gestion";
 import { CroixLed } from "@/components/CroixLed";
+import { Deploiement } from "@/components/Deploiement";
 
 type Option = { slug: string; titre: string; nb: number; dureeMs: number };
 const JOURS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
@@ -49,15 +50,26 @@ export function FormulaireCreneau({ animations }: { animations: Option[] }) {
   );
 }
 
-export function Sequence({ animations, trames, actif, capaciteMs, imagesFluides }: {
+export function Sequence({ animations, actif, capaciteMs, imagesFluides, envoi }: {
   animations: Option[];
-  trames: Record<string, string[][]>;
   actif: boolean;
   capaciteMs: number;
-  imagesFluides: boolean; // le montage accepte les images de 32 ms (27C512)
+  imagesFluides: boolean; // le montage accepte les images courtes (27C512)
+  envoi: Omit<React.ComponentProps<typeof Deploiement>, "slugs" | "controles" | "retour">;
 }) {
   const [liste, setListe] = useState<string[]>([]);
   const [choix, setChoix] = useState("");
+  const [trames, setTrames] = useState<Record<string, string[][]>>({}); // chargées à la demande
+  const ajouter = async (slug: string) => {
+    setListe((l) => [...l, slug]);
+    setChoix("");
+    if (trames[slug]) return;
+    const r = await fetch(`/api/trames/${slug}`);
+    if (r.ok) {
+      const j = (await r.json()) as { trames: string[][] };
+      setTrames((t) => ({ ...t, [slug]: j.trames }));
+    }
+  };
   const proposees = imagesFluides ? animations : animations.filter((a) => a.dureeMs === 256);
   const infos = (slug: string) => animations.find((a) => a.slug === slug);
   const total = liste.reduce((s, x) => s + (infos(x)?.nb ?? 0), 0);
@@ -70,6 +82,7 @@ export function Sequence({ animations, trames, actif, capaciteMs, imagesFluides 
     [liste, trames, pas],
   );
   const trop = totalMs > capaciteMs;
+  const secondes = (ms: number) => (ms / 1000).toFixed(1).replace(".", ",") + " s";
   const deplacer = (i: number, d: number) =>
     setListe((l) => {
       const c = [...l];
@@ -79,58 +92,74 @@ export function Sequence({ animations, trames, actif, capaciteMs, imagesFluides 
       return c;
     });
 
+  if (!actif)
+    return (
+      <p className="text-secondaire">
+        Les séquences demandent un montage à <b className="text-texte">deux compteurs</b>.{" "}
+        <a href="/ma-croix" className="lien">Changer de montage</a>
+      </p>
+    );
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_auto]">
+    <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
       <div className="space-y-4">
         <div className="flex gap-2">
           <select className="champ" value={choix} onChange={(e) => setChoix(e.target.value)} aria-label="Animation à ajouter">
             <option value="">Ajouter une animation…</option>
             {proposees.map((a) => (
-              <option key={a.slug} value={a.slug}>{a.titre} ({((a.nb * a.dureeMs) / 1000).toFixed(1).replace(".", ",")} s)</option>
+              <option key={a.slug} value={a.slug}>{a.titre} ({secondes(a.nb * a.dureeMs)})</option>
             ))}
           </select>
-          <button type="button" className="btn-secondaire shrink-0" disabled={!choix} onClick={() => { setListe((l) => [...l, choix]); setChoix(""); }}>
+          <button type="button" className="btn-secondaire shrink-0" disabled={!choix} onClick={() => ajouter(choix)}>
             <Plus size={18} /> Ajouter
           </button>
         </div>
         {liste.length === 0 ? (
-          <p className="text-secondaire">Ajoutez des animations : elles s&apos;enchaîneront dans cet ordre, puis la séquence recommencera.</p>
+          <p className="text-secondaire">Les animations s&apos;enchaînent dans l&apos;ordre de la liste, puis la séquence recommence.</p>
         ) : (
-          <ol className="space-y-2">
+          <ol className="divide-y divide-bordure border-y border-bordure">
             {liste.map((s, i) => {
               const a = animations.find((x) => x.slug === s)!;
               return (
-                <li key={`${s}-${i}`} className="flex items-center gap-2 rounded-xl border border-bordure px-3 py-2">
-                  <span className="w-6 font-mono text-[13px] text-secondaire">{i + 1}.</span>
+                <li key={`${s}-${i}`} className="flex items-center gap-2 py-2">
+                  <span className="w-6 font-mono text-[13px] text-secondaire">{i + 1}</span>
                   <span className="flex-1 font-medium">{a.titre}</span>
-                  <span className="font-mono text-[13px] text-secondaire">{((a.nb * a.dureeMs) / 1000).toFixed(1).replace(".", ",")} s</span>
-                  <button type="button" aria-label="Monter" className="p-2" onClick={() => deplacer(i, -1)}><ArrowUp size={16} /></button>
-                  <button type="button" aria-label="Descendre" className="p-2" onClick={() => deplacer(i, 1)}><ArrowDown size={16} /></button>
-                  <button type="button" aria-label="Retirer" className="p-2 text-erreur" onClick={() => setListe((l) => l.filter((_, k) => k !== i))}><X size={16} /></button>
+                  <span className="font-mono text-[13px] text-secondaire">{secondes(a.nb * a.dureeMs)}</span>
+                  <button type="button" aria-label="Monter" className="rounded-lg p-2 hover:bg-surface-2" onClick={() => deplacer(i, -1)}><ArrowUp size={16} /></button>
+                  <button type="button" aria-label="Descendre" className="rounded-lg p-2 hover:bg-surface-2" onClick={() => deplacer(i, 1)}><ArrowDown size={16} /></button>
+                  <button type="button" aria-label="Retirer" className="rounded-lg p-2 text-erreur hover:bg-erreur/10" onClick={() => setListe((l) => l.filter((_, k) => k !== i))}><X size={16} /></button>
                 </li>
               );
             })}
           </ol>
         )}
-        <p className={`font-mono text-[14px] ${trop ? "text-erreur" : "text-secondaire"}`}>
-          {total} images · {(totalMs / 1000).toFixed(1).replace(".", ",")} s / {(capaciteMs / 1000).toFixed(1).replace(".", ",")} s {trop && "— trop long pour le montage"}
-        </p>
-        {actif ? (
-          <a
-            className={`btn-principal w-fit ${!liste.length || trop ? "pointer-events-none opacity-50" : ""}`}
-            href={`/api/sequence?slugs=${liste.join(",")}`}
-            aria-disabled={!liste.length || trop}
-          >
-            <Download size={18} /> Télécharger les 4 .BIN de la séquence
-          </a>
-        ) : (
-          <p className="rounded-xl bg-surface-2 p-3 text-[14px]">
-            Les séquences demandent le montage à <b>deux compteurs</b>. Changez de montage dans « Ma croix ».
+        <div>
+          <div className="h-2 overflow-hidden rounded-full bg-surface-2">
+            <div className={`h-full rounded-full ${trop ? "bg-erreur" : "bg-emeraude-600"}`} style={{ width: `${Math.min(100, (totalMs / capaciteMs) * 100)}%` }} />
+          </div>
+          <p className={`mt-2 font-mono text-[13px] ${trop ? "text-erreur" : "text-secondaire"}`}>
+            {total} images · {secondes(totalMs)} sur {secondes(capaciteMs)} de mémoire{trop && " : trop long pour le montage"}
           </p>
-        )}
+        </div>
+        <div className="pt-6">
+          {liste.length > 0 && !trop ? (
+            <Deploiement
+              key={liste.join(",")}
+              slugs={liste}
+              controles={[{ titre: "Séquence", detail: `${liste.length} animation${liste.length > 1 ? "s" : ""} · ${secondes(totalMs)} en boucle` }]}
+              {...envoi}
+            />
+          ) : (
+            <p className="text-[14px] text-secondaire">Composez la séquence pour pouvoir la publier dans Proteus ou la télécharger.</p>
+          )}
+        </div>
       </div>
-      <div className="rounded-3xl bg-nuit-900 p-4 self-start">
-        {apercu.length ? <CroixLed key={liste.join(",")} trames={apercu} dureeMs={pas} taille={200} /> : <div className="grid h-[200px] w-[200px] place-items-center text-[13px] text-led/60">Aperçu</div>}
+      <div className="boitier p-4 lg:sticky lg:top-24">
+        {apercu.length ? (
+          <CroixLed key={liste.join(",")} trames={apercu} dureeMs={pas} taille="auto" />
+        ) : (
+          <div className="grid aspect-square place-items-center plaque">Aperçu de la séquence</div>
+        )}
       </div>
     </div>
   );

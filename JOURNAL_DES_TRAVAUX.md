@@ -329,3 +329,52 @@ npm run verifier:27c512      # contrôle : .BIN de l'application = .BIN validés
 2. ~~Mettre à jour l'application web~~ : fait (étape 5). Il reste à vérifier l'interface à l'œil dans le navigateur.
 3. Compléter le catalogue jusqu'à 15 à 20 animations (mode de garde, fêtes, horloge…).
 4. Mettre à jour le rapport LaTeX : nouveau montage, moteur d'animation, captures.
+
+## 8. Refonte de l'application web et publication directe dans Proteus
+
+**Nouveau : « Publier dans Proteus »**
+- Depuis la fiche d'une animation (« Mettre sur ma croix ») ou depuis une séquence (Programmation), l'application fait trois choses :
+  1. elle génère les 4 `.BIN` ;
+  2. elle les écrit dans `proteus/`, à côté de `feu_pharmacie.pdsprj` ;
+  3. elle relance la simulation (`outils/proteus.py relancer`).
+- Code : `lib/proteus.ts` et `app/api/proteus/route.ts`.
+- Garde-fous :
+  - la taille des fichiers doit correspondre aux EPROM du schéma (64 Ko pour la 27C512), sinon la publication est refusée ;
+  - les droits sont vérifiés pour chaque animation ;
+  - si Proteus est fermé, les fichiers sont quand même écrits et un message demande de lancer la simulation.
+- Le téléchargement du zip reste disponible, pour un autre projet.
+- Testé : « Moniteur ECG » publié puis vu dans Proteus (cœur affiché après la relance), puis le spectacle republié. Les fichiers sont revenus identiques octet pour octet.
+- La page « Ma croix » montre l'état réel du projet : animation en place, fichiers, tailles et dates.
+
+**Gestion des animations**
+- Studio :
+  - vitesse au choix (4, 8, 16 ou 31 images/s, selon le montage) ;
+  - jusqu'à 512 images ;
+  - « Créer une variante » à partir d'une animation accessible ;
+  - confirmation avant suppression.
+- Administrateur :
+  - ajoute des animations au catalogue depuis le Studio (catégorie, formule, description) ;
+  - modifie les animations du catalogue ;
+  - supprime celles qu'il a ajoutées.
+- Toutes les générations passent par une seule fonction : `lib/preparation.ts` (droits, compatibilité, historique).
+
+**Liens et incohérences corrigés**
+- **Navigation selon le rôle.** L'administrateur ne voit plus de liens qui le renvoyaient ailleurs (Studio, Programmation, Ma croix). Il arrive directement sur l'administration.
+- **Onglets mobiles.** « Ma croix » y figure désormais.
+- **Textes.**
+  - « 27C64 » n'est plus écrit en dur.
+  - Le message périmé « le Studio arrive à l'étape suivante » a été retiré.
+  - Le bouton « Voir le catalogue » de la page d'accueil du site ouvrait la page de connexion. Il est renommé « J'ai déjà un compte ».
+- **Avantages des formules.** Ils annonçaient des restrictions qui n'existaient pas. Ils sont alignés sur le vrai fonctionnement, avec le nombre réel d'animations par formule.
+- **Revenus en administration.** Ils affichaient « Inclus » au lieu de « 0 FCFA ».
+- **Confirmations.** Elles sont ajoutées avant de supprimer une animation ou de retirer un employé.
+- **Page Programmation.** Elle ne charge plus les images de toutes les animations (1,6 Mo). Elles sont chargées à la demande.
+
+**Affichage**
+- **Écrans LED adaptables.** Ils prennent toute la largeur de leur conteneur (`taille="auto"`) et sont posés dans un « boîtier » nuit, avec une trame de points au pas des LED et une plaque mono qui indique l'EPROM et la cadence.
+- **Moins de blocs.** Les sections sont séparées par un titre avec un trait fin, au lieu de cartes empilées. Le contenu va jusqu'à 1 400 px de large.
+- **Catalogue.** Vignettes pleine largeur, onglets de catégories soulignés.
+- **Accueil.** Grand écran de l'animation en place, chiffres en ligne.
+- **Contrôles.** Pages vérifiées par captures (bureau 1 440 px, mobile 390 px, thème clair et sombre). `tsc` ne signale aucune erreur, et `npm run verifier:27c512` donne 4 fichiers identiques.
+
+Le script `npm run verifier` (ancien) dépend du dossier `Motifs/` de l'ami, qui n'est pas dans le dépôt : il ne peut pas tourner tel quel.

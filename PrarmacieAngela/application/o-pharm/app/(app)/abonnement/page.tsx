@@ -7,11 +7,12 @@ import { prixFormule, annulerPaiement, revenirGratuite } from "@/app/actions/ges
 import { Paiement } from "@/components/Paiement";
 import { CroixLed } from "@/components/CroixLed";
 
+// ce que chaque formule ajoute réellement : l'accès aux animations du catalogue de son niveau
 const AVANTAGES: Record<Formule, string[]> = {
-  gratuite: ["Motifs gratuits du catalogue", "Studio et créations illimitées", "Montage 1 ou 2 compteurs"],
-  essentiel: ["Tout Gratuite", "Motifs de niveau Essentiel", "Programmation horaire"],
-  premium: ["Tout Essentiel", "Tous les motifs Premium", "Séquences 2 compteurs"],
-  professionnel: ["Tout le catalogue", "Plusieurs croix", "Accompagnement prioritaire"],
+  gratuite: ["Studio et créations illimitées", "Programmation, garde et séquences", "Publication directe dans Proteus"],
+  essentiel: ["Tout ce qu'offre Gratuite"],
+  premium: ["Tout ce qu'offre Essentiel", "Le spectacle « Pharmacie Angela »"],
+  professionnel: ["Tout le catalogue, sans exception"],
 };
 
 const fcfa = (n: number) => `${n.toLocaleString("fr-FR").replace(/\u202f| /g, " ")} FCFA`;
@@ -42,6 +43,10 @@ export default async function Abonnement({
     .all(u.pharmacie_id ?? -1) as {
     id: number; objet: string; formule: string | null; periode: string | null; montant: number; moyen: string; statut: string; cree_le: string; titre: string | null;
   }[];
+  const catalogue = listerAnimations({}).filter((a) => a.origine === "catalogue");
+  const parNiveau = Object.fromEntries(
+    (Object.keys(FORMULES) as Formule[]).map((f) => [f, catalogue.filter((a) => FORMULES[a.formule].rang <= FORMULES[f].rang).length]),
+  ) as Record<Formule, number>;
   const verrouillees = listerAnimations({ pharmacieId: u.pharmacie_id }).filter((a) => !aLeDroit(u, a).ok).length;
   const lien = (p: Record<string, string | undefined>) =>
     "/abonnement?" + new URLSearchParams(Object.entries({ animation: sp.animation, periode, ...p }).filter(([, v]) => v) as [string, string][]).toString();
@@ -56,9 +61,9 @@ export default async function Abonnement({
     );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-14">
       <header>
-        <h1 className="text-[26px] font-semibold lg:text-[32px]">Abonnement</h1>
+        <h1 className="titre-page">Abonnement</h1>
         <p className="text-secondaire">
           Formule actuelle : <b className="text-texte">{FORMULES[actuelle].nom}</b>
           {u.abonnement_expire && <> · jusqu&apos;au {new Date(u.abonnement_expire).toLocaleDateString("fr-FR")}</>}
@@ -72,12 +77,12 @@ export default async function Abonnement({
       </header>
 
       {anim && (
-        <section className="carte grid gap-6 p-6 md:grid-cols-[auto_1fr]">
-          <div className="h-fit self-start rounded-3xl bg-nuit-900 p-4">
-            <CroixLed trames={anim.trames} dureeMs={anim.duree_image_ms} taille={170} />
+        <section className="grid items-start gap-8 md:grid-cols-[minmax(0,260px)_1fr]">
+          <div className="boitier p-4">
+            <CroixLed trames={anim.trames} dureeMs={anim.duree_image_ms} taille="auto" />
           </div>
           <div>
-            <h2 className="text-[22px] font-semibold">Débloquer « {anim.titre} »</h2>
+            <h2 className="font-titre text-[26px] font-semibold leading-tight">Débloquer « {anim.titre} »</h2>
             {animDroit?.ok ? (
               <p className="mt-2">
                 Cette animation est déjà accessible ({animDroit.raison}).{" "}
@@ -107,7 +112,7 @@ export default async function Abonnement({
 
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-[22px] font-semibold">Les formules</h2>
+          <h2 className="text-[20px] font-semibold">Les formules</h2>
           <div className="inline-flex rounded-xl border border-bordure p-1">
             <Link href={lien({ periode: "mensuel", formule: choisie ?? undefined })} className={`rounded-lg px-4 py-2 text-[14px] ${periode === "mensuel" ? "bg-emeraude-600 text-white" : ""}`}>Mensuel</Link>
             <Link href={lien({ periode: "annuel", formule: choisie ?? undefined })} className={`rounded-lg px-4 py-2 text-[14px] ${periode === "annuel" ? "bg-emeraude-600 text-white" : ""}`}>Annuel −15 %</Link>
@@ -127,6 +132,7 @@ export default async function Abonnement({
                   <span className="text-[14px] font-normal text-secondaire"> / {periode === "annuel" ? "an" : "mois"}</span>
                 </p>
                 <ul className="mt-3 flex-1 space-y-1.5 text-[14px]">
+                  <li className="flex gap-2 font-semibold"><Check size={16} className="mt-0.5 shrink-0 text-emeraude-600" />{parNiveau[f]} animations du catalogue</li>
                   {AVANTAGES[f].map((x) => (
                     <li key={x} className="flex gap-2"><Check size={16} className="mt-0.5 shrink-0 text-emeraude-600" />{x}</li>
                   ))}
@@ -155,8 +161,8 @@ export default async function Abonnement({
         )}
       </section>
 
-      <section className="carte p-6">
-        <h2 className="text-[22px] font-semibold">Historique des paiements</h2>
+      <section>
+          <div className="entete-section"><h2>Historique des paiements</h2></div>
         {historique.length === 0 ? (
           <p className="mt-2 text-secondaire">Aucun paiement pour l&apos;instant.</p>
         ) : (

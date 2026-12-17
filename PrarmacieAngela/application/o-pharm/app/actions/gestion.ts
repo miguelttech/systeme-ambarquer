@@ -225,3 +225,10 @@ export async function majAnimationCatalogue(form: FormData) {
   revalidatePath("/admin");
   revalidatePath("/catalogue");
 }
+
+export async function supprimerAnimationCatalogue(form: FormData) {
+  await exigerUtilisateur(["admin"]);
+  const { supprimerCreation } = await import("./studio");
+  await supprimerCreation(String(form.get("slug") ?? ""));
+  revalidatePath("/admin");
+}

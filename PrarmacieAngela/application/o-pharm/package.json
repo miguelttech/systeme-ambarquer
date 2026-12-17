@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "verifier": "node scripts/verifier-moteur.ts",
+    "verifier": "node --experimental-strip-types --no-warnings scripts/verifier-moteur.ts",
     "verifier:27c512": "node --experimental-strip-types --no-warnings scripts/verifier-27c512.ts"
   },
   "dependencies": {

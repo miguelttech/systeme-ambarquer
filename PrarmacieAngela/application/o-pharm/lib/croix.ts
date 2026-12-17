@@ -64,6 +64,16 @@ export const MONTAGES: Record<Montage, InfoMontage> = {
   },
 };
 
+/** Vitesses proposees dans le Studio (ms par image) : 4, 8, 16 ou 31 images par seconde. */
+export const DUREES_STUDIO = [256, 128, 64, 32] as const;
+export const MAX_STUDIO = 512; // images editables dans le Studio
+
+/** Vitesses qu'un montage sait afficher : le 2 compteurs 27C64 n'adresse que des images de 256 ms. */
+export function dureesPossibles(montage: Montage | null): number[] {
+  if (montage && MONTAGES[montage].balayages === null) return [DUREE_TRAME_MS];
+  return [...DUREES_STUDIO];
+}
+
 export function estMontage(x: unknown): x is Montage {
   return typeof x === "string" && x in MONTAGES;
 }
@@ -107,7 +117,7 @@ export function validerSequence(segments: Segment[], montage: Montage): string[]
   }
   if (total > m.capaciteMs)
     erreurs.push(
-      `L'animation dure ${(total / 1000).toFixed(1)} s, le montage « ${m.nom} » en contient ${(m.capaciteMs / 1000).toFixed(1)} s au maximum.`,
+      `L'animation dure ${(total / 1000).toFixed(1).replace(".", ",")} s, le montage « ${m.nom} » en contient ${(m.capaciteMs / 1000).toFixed(1).replace(".", ",")} s au maximum.`,
     );
   segments.forEach((s) =>
     s.trames.forEach((t, k) => {
