@@ -23,6 +23,7 @@ import { messageDefilant } from "@/lib/police";
 import {
   allumee, composerTexte, decaler, depuisFonction, EFFETS, ellipse, epaissir, genererEffet, ligne, miroirH, miroirV,
   negatif, poser, pointsTampon, rectangle, remplir, symetriser, TAMPONS, tourner90, VIDE, type Point, type Symetrie,
+  versNoirEtBlanc,
 } from "@/lib/studio";
 import { enregistrerCreation, supprimerCreation } from "@/app/actions/studio";
 
@@ -77,7 +78,7 @@ export function Studio(p: Props) {
   const { admin, capaciteMs, maxStudio, durees, initial } = p;
   const router = useRouter();
   // ---------------------------------------------------------------- document et historique
-  const [trames, setTrames] = useState<Trame[]>(initial?.trames ?? [VIDE]);
+  const [trames, setTrames] = useState<Trame[]>(initial?.trames.map(versNoirEtBlanc) ?? [VIDE]);
   const [passe, setPasse] = useState<Trame[][]>([]);
   const [futur, setFutur] = useState<Trame[][]>([]);
   const [k, setK] = useState(0);

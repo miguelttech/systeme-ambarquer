@@ -1,69 +1,55 @@
-# Feu de pharmacie – montage Proteus (ISIS)
+# Montage actuel : 2 compteurs et 4 EPROM 27C512
 
-## Projet prêt à l'emploi
-- `feu_pharmacie.pdsprj` : montage complet, EPROM chargées, horloge 1 kHz. Ouvrir et lancer ▶. Testé sous Proteus 8.4 (voir `capture_schema.png` et `capture_simulation.png`).
-- `feu_pharmacie_base.pdsprj` : composants placés, sans câblage.
-- `cabler.py` : régénère `feu_pharmacie.pdsprj` à partir de la base (utilise `../outils/proteus-mcp`, corrigé pour Proteus 8.4). Après régénération, il faut recharger les fichiers .BIN dans les EPROM (double-clic → Image File).
-- **Disposition** : décodeur et compteur à gauche ; écran 16×16 au centre ; une EPROM à chaque coin de l'écran, reliée à sa matrice par 8 fils directs en équerre (sans croisement). Les EPROM de droite (U4, U6) sont retournées gauche/droite. Seuls le bus d'adresse (ADR0–11), les lignes (L0–7), l'alimentation et la masse passent par des terminaux nommés.
-- **Écran unique** : les 4 matrices sont jointives. Les matrices du haut sont retournées verticalement : leurs broches de lignes A..H sont à la jonction, face à celles du bas, et reliées par des fils cachés sous les boîtiers (étiquetés L0..L7). Compensation dans `generer_bins.py` : `RETOURNER_HAUT` (lignes des matrices du haut) et `COLONNES_INVERSEES` (U3, U6 : D0 → colonne de droite à cause du câblage en équerre).
-- Option d'animation « Show Logic State of Pins » désactivée (System → Set Animation Options), sinon les petits carrés d'état des broches de la jonction masquent la rangée du milieu.
-- **Plus à jour ci-dessous** : les tableaux suivants décrivent le premier câblage, fait à la main avec des terminaux. Les numéros de broches et les rôles restent valables, mais la disposition et la liaison EPROM → matrices (fils directs, ordre des colonnes) ont changé.
-- Note : dans le modèle Proteus du 74HC138, **E1 (broche 6) est actif haut** (LOGICSTATE = 1), E2/E3 actifs bas (masse).
+Projet : `feu_pharmacie.pdsprj` (Proteus 8.4). Brochage relevé sur le schéma (rapport final, annexe B).
+L'ancien montage à un compteur et 27C64 est décrit dans `ancien_montage_27c64/`.
 
-## Composants (Pick Devices – touche P)
-| Réf | Mot-clé Proteus | Qté |
+## Principe
+
+```
+DCLOCK 1 kHz ─► U1 74HC4040 (Q0..Q11 = ADR0..ADR11) ─┬─► U2 74HC138 : ADR0..ADR2 → ligne L0..L7
+                     │ Q11 = ADR11                    └─► 4 × 27C512 : A0..A15 → colonnes D0..D7
+                     └─► U7 74HC4040 (Q0..Q3 = ADR12..ADR15)
+```
+
+| Bits d'adresse | Rôle | Durée |
 |---|---|---|
-| U1 | 74HC4040 | 1 |
-| U2 | 74HC138 | 1 |
-| U3–U6 | 27C64 | 4 |
-| — | MATRIX-8X8-GREEN | 4 |
-| — | LOGICSTATE | 2 |
-| — | Générateur DCLOCK (mode Generator, icône onde) | 1 |
-| — | Terminaux GROUND et POWER | — |
+| ADR0–ADR2 | ligne allumée (0 à 7) | 1 ms par ligne, 8 ms par balayage |
+| ADR3–ADR4 | balayage dans l'image (0 à 3) : sert aussi aux niveaux de gris | 32 ms par image |
+| ADR5–ADR15 | numéro d'image (0 à 2 047) | boucle de 65,536 s |
 
-Disposition des matrices : MAT1 haut-gauche, MAT2 haut-droite, MAT3 bas-gauche, MAT4 bas-droite.
+## Compteurs
 
-## Horloge
-DCLOCK → broche **CLK (10)** de U1. Fréquence : **1 kHz** (balayage visible comme image stable ; chaque trame dure 256 ms).
-> 1 Hz (valeur du rapport) ne permet pas la persistance rétinienne : on verrait les lignes une par une.
+| U1 | Broche | Réseau | U7 | Broche | Réseau |
+|---|---|---|---|---|---|
+| CLK | 10 | horloge 1 kHz | CLK | 10 | ADR11 |
+| MR | 11 | RST (0) | MR | 11 | RST (0) |
+| Q0, Q1, Q2 | 9, 7, 6 | ADR0–ADR2 | Q0, Q1 | 9, 7 | ADR12, ADR13 |
+| Q3, Q4, Q5, Q6, Q7 | 5, 3, 2, 4, 13 | ADR3–ADR7 | Q2, Q3 | 6, 5 | ADR14, ADR15 |
+| Q8, Q9, Q10, Q11 | 12, 14, 15, 1 | ADR8–ADR11 | Q4–Q11 | – | non reliées |
 
-## U1 – 74HC4040 (compteur)
-| Broche | Signal | Vers |
-|---|---|---|
-| 10 CLK | horloge | DCLOCK |
-| 11 MR | reset | LOGICSTATE n°1 (laisser à **0**) |
-| 9 Q0, 7 Q1, 6 Q2 | ADR0, ADR1, ADR2 | U2 A, B, C **et** A0, A1, A2 des 4 EPROM |
-| 5 Q3, 3 Q4, 2 Q5, 4 Q6, 13 Q7 | ADR3…ADR7 | A3…A7 des 4 EPROM |
-| 12 Q8, 14 Q9, 15 Q10, 1 Q11 | ADR8…ADR11 | A8…A11 des 4 EPROM |
+U7 avance quand Q11 de U1 retombe, c'est-à-dire quand U1 repasse de 4 095 à 0 : adresse = 4 096 × U7 + U1.
 
-Astuce : poser un **bus** et des **étiquettes de fil (net labels)** ADR0…ADR11 au lieu de tirer chaque fil.
+## Décodeur et mémoires
 
-## U2 – 74HC138 (sélection de ligne)
-| Broche | Vers |
-|---|---|
-| 1 A, 2 B, 3 C | ADR0, ADR1, ADR2 |
-| 4 E1, 5 E2 | GROUND |
-| 6 E3 | LOGICSTATE n°2 (mettre à **1**) |
-| Y0 (15) … Y7 (7) | Étiquettes L0…L7 |
+| U2 (74HC138) | Broche | Réseau | 27C512 (U3 à U6) | Broche | Réseau |
+|---|---|---|---|---|---|
+| A, B, C | 1, 2, 3 | ADR0–ADR2 | A0–A7 | 10 à 3 | ADR0–ADR7 |
+| E1 | 6 | état logique 1 | A8, A9 | 25, 24 | ADR8, ADR9 |
+| E2, E3 | 4, 5 | masse | A10, A11 | 21, 23 | ADR10, ADR11 |
+| Y0–Y7 | 15 à 7 | L0–L7 | A12, A13, A14, A15 | 2, 26, 27, 1 | ADR12–ADR15 |
+| | | | CE, OE/VPP | 20, 22 | masse |
+| | | | D0–D7 | 11–13, 15–19 | colonnes |
 
-L0…L7 → les 8 broches **du haut** des 4 matrices (ligne k du décodeur sur la même broche k des 4 matrices).
+## Fichiers et câblage
 
-## U3…U6 – 27C64 (mémoires)
-Communs aux 4 : A0…A11 = ADR0…ADR11, **A12 → GROUND**, **CE (20) et OE (22) → GROUND**, **PGM (27) et VPP (1) → POWER**.
+| EPROM | Fichier (Image File) | Quart | Lignes retournées | Colonnes inversées |
+|---|---|---|---|---|
+| U3 | `U3_HG.BIN` | haut-gauche | oui | oui (équerre) |
+| U4 | `U4_HD.BIN` | haut-droite | oui | non |
+| U5 | `U5_BG.BIN` | bas-gauche | non | non |
+| U6 | `U6_BD.BIN` | bas-droite | non | oui (équerre) |
 
-| EPROM | Fichier (Image File, double-clic sur le composant) | D0…D7 → broches du bas de |
-|---|---|---|
-| U3 | `U3_HG.BIN` | MAT1 (haut-gauche) |
-| U4 | `U4_HD.BIN` | MAT2 (haut-droite) |
-| U5 | `U5_BG.BIN` | MAT3 (bas-gauche) |
-| U6 | `U6_BD.BIN` | MAT4 (bas-droite) |
+Un montage refait avec le tutoriel (D0 → broche 1 sur les 4 matrices) n'a pas de colonnes inversées :
+générez alors avec `python generer.py <animation> --cablage direct`.
 
-Étiquettes conseillées : MAT1_0…MAT1_7, etc. D0 = colonne la plus à gauche.
-
-## Si l'affichage n'est pas correct
-- LED allumées/éteintes inversées ou rien ne s'allume → inverser haut/bas des matrices (lignes ↔ colonnes), ou mettre `INVERSER_DONNEES = True` dans `generer_bins.py`.
-- Image en miroir gauche/droite → `MIROIR_COLONNES = True`.
-- Puis relancer `python generer_bins.py` (les EPROM relisent le fichier au lancement de la simulation).
-
-## Animation (16 trames, voir apercu_trames.txt)
-0–3 la croix grandit · 4–7 clignotement · 8–11 contour/plein · 12–15 cadre autour de la croix.
+Option d'animation « Show Logic State of Pins » désactivée (System → Set Animation Options).

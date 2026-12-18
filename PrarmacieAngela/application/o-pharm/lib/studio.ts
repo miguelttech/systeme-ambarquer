@@ -13,6 +13,12 @@ export const VIDE: Trame = Array(N).fill(".".repeat(N));
 const dedans = (x: number, y: number) => x >= 0 && x < N && y >= 0 && y < N;
 export const allumee = (t: Trame, x: number, y: number) => t[y]?.[x] === "#";
 
+/**
+ * Le Studio dessine en noir et blanc. Une animation en niveaux de gris (caracteres 1, 2, 3) y entre avec ses LED
+ * a 50 % ou plus allumees, et les autres eteintes.
+ */
+export const versNoirEtBlanc = (t: Trame): Trame => t.map((l) => l.replace(/[23]/g, "#").replace(/1/g, "."));
+
 export function versGrille(t: Trame): boolean[][] {
   return t.map((l) => [...l].map((c) => c === "#"));
 }

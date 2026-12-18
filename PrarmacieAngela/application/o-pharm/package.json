@@ -8,6 +8,7 @@
     "start": "next start",
     "verifier": "node --experimental-strip-types --no-warnings scripts/verifier-moteur.ts",
     "verifier:27c512": "node --experimental-strip-types --no-warnings scripts/verifier-27c512.ts",
+    "verifier:catalogue": "node --experimental-strip-types --no-warnings scripts/verifier-catalogue.ts",
     "init-db": "node --experimental-strip-types --no-warnings scripts/init-db.ts"
   },
   "dependencies": {

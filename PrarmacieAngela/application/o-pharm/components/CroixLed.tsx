@@ -4,8 +4,9 @@
  *
  * - L'image courante est calculee a partir de l'heure (requestAnimationFrame) : la vitesse est juste meme si le
  *   navigateur saute des rafraichissements.
- * - Remanence : une LED qui s'eteint decroit en ~40 ms au lieu de disparaitre d'un coup, comme une vraie LED vue
- *   par l'oeil. Le mouvement parait continu ; une LED qui s'allume s'allume tout de suite (rien n'est retarde).
+ * - Fidele aux .BIN : chaque image est montee telle quelle, sans remanence ajoutee (exigence ENF2). Une LED en
+ *   niveau de gris ("1", "2", "3") est dessinee a 25, 50 ou 75 % : c'est ce que l'oeil voit de la modulation
+ *   (la LED n'est allumee que 1, 2 ou 3 balayages sur 4).
  * - Le fond (boitier + LED eteintes) est dessine une seule fois par taille : chaque image ne redessine que les
  *   LED allumees. L'ecran se met en pause hors de la fenetre (catalogue : des dizaines d'apercus).
  */
@@ -23,7 +24,7 @@ type Props = {
 };
 
 const LED_ON = "#3DF59A";
-const REMANENCE_MS = 40;
+const LUMIERE: Record<string, number> = { "#": 1, "3": 0.75, "2": 0.5, "1": 0.25 };
 
 const cache = new Map<string, HTMLCanvasElement>();
 
@@ -105,7 +106,6 @@ export function CroixLed({ trames: source, taille = 240, dureeMs = 256, lecture 
     const d = on.width / 2;
     const n = Math.max(trames.length, 1);
     const eclat = new Float32Array(256); // luminosite de chaque LED (0..1)
-    const reduit = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const peindre = () => {
       ctx.globalAlpha = 1;
@@ -118,42 +118,28 @@ export function CroixLed({ trames: source, taille = 240, dureeMs = 256, lecture 
       }
       ctx.globalAlpha = 1;
     };
-    const allumer = (t: string[] | undefined, instantane: boolean, dt: number) => {
-      const decroit = instantane ? 0 : Math.exp(-dt / REMANENCE_MS);
-      let actif = false;
+    const allumer = (t: string[] | undefined) => {
       for (let y = 0; y < 16; y++) {
         const ligne = t?.[y];
-        for (let x = 0; x < 16; x++) {
-          const i = y * 16 + x;
-          if (ligne?.[x] === "#") eclat[i] = 1;
-          else {
-            eclat[i] *= decroit;
-            if (eclat[i] >= 0.03) actif = true;
-          }
-        }
+        for (let x = 0; x < 16; x++) eclat[y * 16 + x] = LUMIERE[ligne?.[x] ?? "."] ?? 0;
       }
-      return actif; // des LED sont encore en train de s'eteindre
     };
 
     if (trameFixe !== undefined || !lecture || trames.length < 2) {
-      allumer(trames[(trameFixe ?? 0) % n], true, 0);
+      allumer(trames[(trameFixe ?? 0) % n]);
       peindre();
       return;
     }
 
     let id = 0;
     let derniere = -1;
-    let precedent = performance.now();
     let visible = true;
-    let fondu = false;
-    const debut = precedent;
+    const debut = performance.now();
     const boucle = (maintenant: number) => {
-      const dt = Math.min(maintenant - precedent, 100);
-      precedent = maintenant;
       const k = Math.floor((maintenant - debut) / dureeMs) % n;
-      if (k !== derniere || fondu) {
+      if (k !== derniere) {
         derniere = k;
-        fondu = allumer(trames[k], reduit, dt);
+        allumer(trames[k]);
         peindre();
       }
       id = visible ? requestAnimationFrame(boucle) : 0;
@@ -161,13 +147,10 @@ export function CroixLed({ trames: source, taille = 240, dureeMs = 256, lecture 
     // pause quand l'ecran LED sort de la fenetre
     const observateur = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
-      if (visible && !id) {
-        precedent = performance.now();
-        id = requestAnimationFrame(boucle);
-      }
+      if (visible && !id) id = requestAnimationFrame(boucle);
     });
     observateur.observe(c);
-    allumer(trames[0], true, 0);
+    allumer(trames[0]);
     peindre();
     id = requestAnimationFrame(boucle);
     return () => {

@@ -57,6 +57,7 @@ MONTAGE_ACTUEL = Materiel("1 compteur, 4 x 27C64, 1 kHz", 1000, 12, 8192)
 MONTAGE_27C512 = Materiel("2 compteurs, 4 x 27C512, 1 kHz", 1000, 16, 65536)
 
 # Câblage du groupe (voir proteus/CABLAGE.md) : à compenser dans les octets.
+# Un montage refait avec le tutoriel (D0 -> broche 1 partout) : COLONNES_INVERSEES = set() (generer.py --cablage direct).
 RETOURNER_HAUT = True                      # matrices du haut retournées verticalement
 COLONNES_INVERSEES = {"U3_HG.BIN", "U6_BD.BIN"}   # D0 -> colonne de droite sur ces deux matrices
 QUADRANTS = {"U3_HG.BIN": (0, 0), "U4_HD.BIN": (0, 8), "U5_BG.BIN": (8, 0), "U6_BD.BIN": (8, 8)}
@@ -354,21 +355,54 @@ def enchainer(nom: str, morceaux: list[Animation], description: str = "") -> Ani
     return Animation(nom, t0, image, description)
 
 
+# Niveaux de gris par modulation de largeur d'impulsion (PWM), sans toucher au circuit.
+# Une image dure au moins 4 balayages : une LED de niveau k (0..4) est allumée pendant k balayages sur 4,
+# répartis le plus régulièrement possible. L'œil voit une luminosité de k/4.
+NIVEAUX = 4
+ORDRE_PWM = {0: (), 1: (0,), 2: (0, 2), 3: (0, 1, 2), 4: (0, 1, 2, 3)}
+
+
+def niveaux(img) -> np.ndarray:
+    """Image -> niveaux entiers 0..4. Booléens : 0 ou 4. Réels : luminosité 0..1 arrondie au quart."""
+    a = np.asarray(img)
+    if a.dtype == bool:
+        return a.astype(np.int8) * NIVEAUX
+    return np.clip(np.rint(a.astype(float) * NIVEAUX), 0, NIVEAUX).astype(np.int8)
+
+
+def balayage_pwm(lvl: np.ndarray, rang: int) -> Image:
+    """LED allumées pendant le balayage n° rang (0, 1, 2, 3, 4…) d'une image en niveaux."""
+    p = rang % 4
+    return np.isin(lvl, [k for k, rangs in ORDRE_PWM.items() if p in rangs])
+
+
 def echantillonner(anim: Animation, materiel: Materiel, balayages_par_image: int = 4) -> list[Image]:
     """Une image par balayage (8 coups d'horloge), sur toute la mémoire adressée.
-    L'animation est jouée une fois puis répétée si elle est plus courte que la mémoire."""
+    L'animation est jouée une fois puis répétée si elle est plus courte que la mémoire.
+    Une image en niveaux de gris (tableau de réels 0..1) est répartie sur ses balayages (PWM) ;
+    une image en booléens donne exactement les mêmes octets qu'avant."""
     total = materiel.balayages
     dt = materiel.duree_balayage
-    cache: dict[int, Image] = {}
+    cache: dict[int, np.ndarray] = {}
     out = []
     for b in range(total):
         k = b // balayages_par_image                      # numéro d'image
         t = (k * balayages_par_image * dt) % anim.duree
         cle = int(round(t * 1e6))
         if cle not in cache:
-            cache[cle] = np.asarray(anim.image(t), bool)
-        out.append(cache[cle])
+            cache[cle] = niveaux(anim.image(t))
+        lvl = cache[cle]
+        if np.all((lvl == 0) | (lvl == NIVEAUX)):
+            out.append(lvl == NIVEAUX)                     # image en noir et blanc : inchangé
+        else:
+            out.append(balayage_pwm(lvl, b % balayages_par_image))
     return out
+
+
+def images_niveaux(anim: Animation, duree_image: float = 0.032) -> list[np.ndarray]:
+    """Les images d'une animation en niveaux 0..4 (pour les aperçus et le catalogue de l'application)."""
+    n = max(1, int(round(anim.duree / duree_image)))
+    return [niveaux(anim.image(k * duree_image)) for k in range(n)]
 
 
 def _octet(img: Image, ligne: int, col0: int, inverse: bool) -> int:
@@ -413,7 +447,8 @@ def apercu_gif(images: list[Image], chemin: str, fps: float, taille_led: int = 1
         d = ImageDraw.Draw(im)
         for y in range(N):
             for x in range(N):
-                c = (60, 255, 60) if img[y, x] else (20, 45, 20)
+                v = img[y, x] / NIVEAUX if img.dtype != bool else float(img[y, x])
+                c = (int(20 + 40 * v), int(45 + 210 * v), int(20 + 40 * v)) if v > 0 else (20, 45, 20)
                 m = taille_led // 6
                 d.ellipse([x * taille_led + m, y * taille_led + m,
                            (x + 1) * taille_led - m, (y + 1) * taille_led - m], fill=c)
@@ -434,7 +469,9 @@ def planche(images: list[Image], chemin: str, colonnes: int = 16, taille_led: in
         d.rectangle([ox, oy, ox + N * taille_led - 1, oy + N * taille_led - 1], fill=(5, 10, 5))
         for y in range(N):
             for x in range(N):
-                if img[y, x]:
+                v = img[y, x] / NIVEAUX if img.dtype != bool else float(img[y, x])
+                if v > 0:
                     d.rectangle([ox + x * taille_led + 1, oy + y * taille_led + 1,
-                                 ox + (x + 1) * taille_led - 1, oy + (y + 1) * taille_led - 1], fill=(70, 255, 70))
+                                 ox + (x + 1) * taille_led - 1, oy + (y + 1) * taille_led - 1],
+                                fill=(int(5 + 65 * v), int(10 + 245 * v), int(5 + 65 * v)))
     im.save(chemin)

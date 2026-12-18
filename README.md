@@ -19,6 +19,8 @@ DCLOCK 1 kHz ─► 74HC4040 (U1) ─► adresses A0..A11 ─┬─► 74HC138 :
 - Une adresse = 8 × balayage + ligne. Un balayage dure 8 ms (8 lignes à 1 kHz).
 - Une image tient 4 balayages (32 ms), soit 31 images par seconde.
 - Les 65 536 adresses d'une 27C512 font 65,5 s d'animation, puis le spectacle reboucle.
+- **Niveaux de gris sans changer le circuit** : une LED peut briller à 25, 50, 75 ou 100 %. Elle est allumée
+  1, 2, 3 ou 4 balayages sur les 4 de son image (modulation de largeur d'impulsion).
 
 Détails : [proteus/CABLAGE.md](proteus/CABLAGE.md). Historique complet du travail :
 [JOURNAL_DES_TRAVAUX.md](JOURNAL_DES_TRAVAUX.md).
@@ -27,7 +29,7 @@ Détails : [proteus/CABLAGE.md](proteus/CABLAGE.md). Historique complet du trava
 
 | Dossier | Rôle |
 |---|---|
-| `proteus/` | Schéma Proteus `feu_pharmacie.pdsprj` et les 4 EPROM `U3_HG.BIN`, `U4_HD.BIN`, `U5_BG.BIN`, `U6_BD.BIN` (déjà générées) |
+| `proteus/` | Schéma Proteus `feu_pharmacie.pdsprj` et les 4 EPROM `U3_HG.BIN`, `U4_HD.BIN`, `U5_BG.BIN`, `U6_BD.BIN` (déjà générées). L'ancien montage à 27C64 est rangé dans `proteus/ancien_montage_27c64/` |
 | `animations/` | Moteur Python d'animations 16×16, les scènes, et les aperçus GIF/PNG |
 | `PrarmacieAngela/application/o-pharm/` | Application web O-Pharm (Next.js) : catalogue, génération des `.BIN`, séquences |
 | `PrarmacieAngela/application/seed/` | Catalogue de départ de l'application (`motifs.json`) |
@@ -68,6 +70,22 @@ Animations disponibles :
 - `a-votre-service`
 - `logo-final`
 - `spectacle-pharmacie-angela` (tout le spectacle)
+- nouveautés (`scenes_nouvelles.py`) : `croix-respire-douceur`, `tetris-croix`, `sablier-croix`, `snake-croix`,
+  `adn-3d`, `gelules-fusion`, `flammes-croix`, et la mire `test-niveaux-de-gris`
+- `python generer.py --liste` affiche toutes les animations (motifs, scènes, 3D, nouveautés)
+
+**Câblage.** Par défaut, les fichiers suivent le projet fourni (U3 et U6 câblées en équerre). Pour un montage
+refait avec le tutoriel (D0 → broche 1 sur les 4 matrices), ajoutez `--cablage direct`, sinon deux quarts de
+l'écran s'affichent en miroir :
+
+```bash
+python generer.py flammes-croix --cablage direct
+```
+
+**Niveaux de gris.** Une fonction d'animation peut renvoyer des réels de 0 à 1 au lieu de booléens : le moteur
+les arrondit au quart et les répartit sur les 4 balayages de l'image. Avant de compter dessus dans Proteus,
+lancez la mire `python generer.py test-niveaux-de-gris` : les 4 bandes du haut doivent avoir 4 luminosités
+différentes.
 
 Ajouter une animation : écrire une fonction dans `animations/scenes.py`, puis l'ajouter à `CATALOGUE`.
 Pour la publier dans l'application web, lancer `python exporter_catalogue.py`, qui met à jour `seed/motifs.json`.
@@ -94,7 +112,13 @@ Parcours :
 4. Copier ces fichiers dans `proteus/`.
 5. Relancer la simulation.
 
-Vérifier que l'application et le moteur Python produisent les mêmes fichiers : `npm run verifier:27c512`.
+Vérifier que l'application et le moteur Python produisent les mêmes fichiers :
+
+```bash
+cd animations && python verifier_catalogue.py ../references          # .BIN de référence de tout le catalogue
+cd ../PrarmacieAngela/application/o-pharm && npm run verifier:catalogue -- ../../../references
+npm run verifier:27c512                                              # les .BIN de proteus/ (spectacle)
+```
 
 ## 4. Piloter Proteus par script (facultatif, Windows)
 
@@ -115,6 +139,6 @@ adaptée pour lire les schémas de Proteus 8.4 (en-tête de broche de 5 octets a
 
 La liste à jour est à la fin de [JOURNAL_DES_TRAVAUX.md](JOURNAL_DES_TRAVAUX.md). Principaux points :
 
-- Ajouter des animations pour atteindre 15 à 20 (garde de nuit, fêtes, horloge…).
+- Valider dans Proteus la mire `test-niveaux-de-gris` (le rendu des niveaux de gris dépend de la cadence d'affichage de Proteus).
 - Corriger le trait de jonction rouge au milieu de l'écran Proteus.
 - Mettre à jour le rapport LaTeX.

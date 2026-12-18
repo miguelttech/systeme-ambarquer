@@ -12,12 +12,15 @@ Puis relancer l'application : les nouveaux motifs sont ajoutés automatiquement 
 import json
 import os
 
+from moteur import niveaux
+
 import motifs_fluides
 import scenes
 import scenes_3d
+import scenes_nouvelles
 import spectacle_garde
 
-TOUTES = {**scenes.CATALOGUE, **spectacle_garde.CATALOGUE, **scenes_3d.CATALOGUE}
+TOUTES = {**scenes.CATALOGUE, **spectacle_garde.CATALOGUE, **scenes_3d.CATALOGUE, **scenes_nouvelles.CATALOGUE}
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 SEED = os.path.join(ICI, "..", "PrarmacieAngela", "application", "o-pharm", "seed", "motifs.json")
@@ -52,15 +55,26 @@ FICHES = {
     "globe-3d": ("Globe 3D", "3d", "essentiel", 3000),
     "vague-3d": ("Vague de lumière en relief", "3d", "premium", 4000),
     "diamant-3d": ("Diamant 3D", "3d", "essentiel", 2500),
+    # nouvelles animations (scenes_nouvelles.py), dont cinq en niveaux de gris
+    "croix-respire-douceur": ("Croix qui respire en douceur", "croix", "gratuite", 0),
+    "tetris-croix": ("Tetris construit la croix", "croix", "gratuite", 0),
+    "sablier-croix": ("Sablier en croix", "croix", "essentiel", 2500),
+    "snake-croix": ("Snake trace la croix", "croix", "essentiel", 2500),
+    "adn-3d": ("Double hélice d'ADN 3D", "3d", "essentiel", 3000),
+    "gelules-fusion": ("Gélules qui fusionnent", "sante", "essentiel", 3000),
+    "flammes-croix": ("Croix devant les flammes", "effets", "premium", 4000),
 }
+
+
+CARACTERES = ".123#"   # niveau 0 (éteinte) à 4 (pleine) ; 1, 2, 3 = niveaux de gris (moteur.NIVEAUX)
 
 
 def trames(anim) -> list[list[str]]:
     n = round(anim.duree * 1000 / DUREE_IMAGE_MS)
     out = []
     for k in range(n):
-        img = anim.image(k * DUREE_IMAGE_MS / 1000)
-        out.append(["".join("#" if v else "." for v in ligne) for ligne in img])
+        img = niveaux(anim.image(k * DUREE_IMAGE_MS / 1000))
+        out.append(["".join(CARACTERES[v] for v in ligne) for ligne in img])
     return out
 
 

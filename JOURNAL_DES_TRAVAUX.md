@@ -612,3 +612,62 @@ Pour la Gare, « Cube 3D » est gratuit mais incompatible avec son montage : la 
 - Chapitre 2 réécrit pour le montage 27C512 + U7.
 - Captures réelles dans `figures/final/`, diagrammes draw.io régénérés.
 - Annexes : catalogue des 51 motifs, brochage, agent Proteus.
+
+
+## 16. Niveaux de gris, 7 nouvelles animations et aperçu fidèle (branche `ameliorations-animations`)
+
+### Niveaux de gris sans changer le circuit
+- **Idée.** Une image dure 4 balayages (32 ms). Le moteur décide déjà, balayage par balayage, quelles LED
+  s'allument. Une LED allumée pendant 1, 2, 3 ou 4 balayages sur 4 brille à 25, 50, 75 ou 100 % : c'est une
+  modulation de largeur d'impulsion. On obtient 5 niveaux (0 à 4) sans toucher au schéma.
+- **Répartition.** Niveau 1 : balayage 0 ; niveau 2 : balayages 0 et 2 ; niveau 3 : balayages 0, 1 et 2 ;
+  niveau 4 : les 4. Le niveau 2 clignote donc à 62,5 Hz, le niveau 1 à 31 Hz.
+- **Python (`animations/moteur.py`).** `niveaux()`, `balayage_pwm()` et `images_niveaux()`. Une fonction
+  d'animation peut renvoyer des booléens (comme avant) ou des réels de 0 à 1. Les aperçus GIF et PNG montrent
+  les niveaux.
+- **Application (`lib/croix.ts`).** Une ligne de trame accepte `.`, `1`, `2`, `3`, `#`. L'encodeur applique la
+  même répartition. Sur le montage 2 compteurs 27C64, qui ne distingue pas les balayages d'une image, une LED à
+  50 % ou plus est allumée. Les vignettes (`lib/apercu.ts`) envoient ces animations sous la forme `g:` + un
+  caractère par LED. Le Studio, qui dessine en noir et blanc, les ouvre avec les LED à 50 % ou plus allumées.
+- **Non-régression.** Les 52 animations existantes donnent exactement les mêmes balayages avec l'ancien et le
+  nouveau moteur, et les 51 motifs d'origine du catalogue sont inchangés.
+
+### Aperçu fidèle (exigence ENF2)
+- `components/CroixLed.tsx` ajoutait une rémanence de 40 ms que les .BIN ne contiennent pas : sur le site, les
+  mouvements paraissaient plus doux que dans Proteus. Elle est retirée. Chaque image est montrée telle quelle,
+  et une LED en gris est dessinée à 25, 50 ou 75 %.
+
+### Sept nouvelles animations (`animations/scenes_nouvelles.py`), ajoutées au catalogue (58 motifs)
+
+| Animation | Durée | Gris | Catégorie, formule |
+|---|---|---|---|
+| Croix qui respire en douceur : halo et reflet | 6,4 s | oui | Croix, gratuite |
+| Tetris construit la croix | 5,6 s | non | Croix, gratuite |
+| Sablier en croix : le sable remplit puis s'écoule | 6,1 s | paroi | Croix, Essentiel |
+| Snake trace la croix, remplissage et fondu au noir | 4,3 s | oui | Croix, Essentiel |
+| Double hélice d'ADN 3D, brin du fond plus sombre | 6,4 s | oui | 3D, Essentiel |
+| Gélules qui fusionnent (métaballs, bords adoucis) | 6,4 s | oui | Santé, Essentiel |
+| Croix devant les flammes (feu simulé) | 6,1 s | oui | Effets, Premium |
+
+Les simulations (sable, flammes, Tetris, Snake) sont précalculées avec une graine fixe : le résultat est le même
+à chaque génération. La boucle des flammes est raccordée par un fondu enchaîné. La mire `test-niveaux-de-gris`
+(4 bandes à 25, 50, 75, 100 % et une croix qui passe par les 5 niveaux) sert à vérifier le rendu dans Proteus.
+
+### Outils
+- `python generer.py <animation> --cablage direct` : fichiers pour un montage refait avec le tutoriel
+  (D0 → broche 1 partout). `--dossier` écrit ailleurs que dans `proteus/`, `--liste` affiche les animations.
+- Vérification complète : `animations/verifier_catalogue.py` écrit les .BIN de référence de tout le catalogue à
+  partir des images du seed, `npm run verifier:catalogue -- <dossier>` les compare à ceux de l'application.
+  Résultat : **232 fichiers identiques** (58 motifs × 4 EPROM), niveaux de gris compris.
+- Ancien montage (27C64) rangé dans `proteus/ancien_montage_27c64/`, avec un avertissement : son
+  `generer_bins.py` écrivait des fichiers de 8 Ko à côté du projet actuel. `proteus/CABLAGE.md` décrit
+  désormais le montage 27C512 + U7 (brochage du rapport final, annexe B).
+
+### À vérifier
+- **Rendu des gris dans Proteus.** Proteus redessine l'écran une vingtaine de fois par seconde : il peut montrer
+  un scintillement au lieu d'un gris. Lancer `python generer.py test-niveaux-de-gris`, puis Stop et Play. Sur une
+  vraie carte, la technique fonctionne dans tous les cas (c'est ainsi que les écrans LED font des nuances).
+- **Seed en retard sur `scenes.py`.** La coupe d'Hygie (et donc le spectacle) a été modifiée dans `scenes.py`
+  après le dernier export : réexporter donne 90 images différentes. Le seed a été laissé tel quel ; lancer
+  `python exporter_catalogue.py` le remettra à jour quand la nouvelle version du serpent sera validée.
+- `next build` n'a pas pu être lancé ici (pas d'accès à Google Fonts) ; `tsc --noEmit` ne signale aucune erreur.

@@ -2,6 +2,9 @@
  * Moteur de la croix : du dessin (trames 16x16) aux 4 fichiers .BIN des EPROM.
  *
  * Une trame = 16 chaines de 16 caracteres : "#" = LED allumee, "." = eteinte.
+ * Niveaux de gris : "1", "2", "3" = LED allumee 1, 2 ou 3 balayages sur 4 (25, 50, 75 % de luminosite).
+ * Le circuit ne change pas : une image dure au moins 4 balayages, et l'EPROM dit a chaque balayage si la LED
+ * s'allume (modulation de largeur d'impulsion). Une trame sans "1", "2", "3" donne les memes octets qu'avant.
  * Ligne 0 = haut de l'ecran, colonne 0 = gauche.
  *
  * Le compteur envoie son adresse directement aux EPROM : bits 0..2 = ligne balayee, bits suivants = numero
@@ -19,6 +22,26 @@ export const DUREE_BALAYAGE_MS = 8; // 8 lignes a 1 kHz
 export const DUREE_TRAME_MS = 256; // duree d'image des motifs d'origine
 
 export type Trame = string[];
+
+/** Caracteres d'une ligne de trame et luminosite de chacun, en quarts (0 = eteinte, 4 = pleine). */
+export const NIVEAU: Record<string, number> = { ".": 0, "1": 1, "2": 2, "3": 3, "#": 4 };
+export const CARACTERE_NIVEAU = [".", "1", "2", "3", "#"] as const;
+const LIGNE_VALIDE = /^[.123#]{16}$/;
+
+/** Balayages (rang 0..3 dans un groupe de 4) pendant lesquels une LED de niveau k est allumee : meme repartition que moteur.py. */
+const ORDRE_PWM: readonly (readonly number[])[] = [[], [0], [0, 2], [0, 1, 2], [0, 1, 2, 3]];
+
+/** La LED (caractere c) est-elle allumee pendant le balayage de rang « rang » de son image ? */
+export function allumeeAuBalayage(c: string, rang: number): boolean {
+  if (c === "#") return true;
+  if (c === "." || c === undefined) return false;
+  return ORDRE_PWM[NIVEAU[c] ?? 0].includes(rang & 3);
+}
+
+/** Une animation utilise-t-elle des niveaux de gris ? */
+export function aDesNiveaux(trames: Trame[]): boolean {
+  return trames.some((t) => t.some((l) => /[123]/.test(l)));
+}
 
 export type Montage = "un-compteur" | "deux-compteurs" | "deux-compteurs-27c512";
 
@@ -136,7 +159,7 @@ export function validerSequence(segments: Segment[], montage: Montage): string[]
     );
   segments.forEach((s) =>
     s.trames.forEach((t, k) => {
-      if (!Array.isArray(t) || t.length !== TAILLE || t.some((l) => typeof l !== "string" || !/^[#.]{16}$/.test(l)))
+      if (!Array.isArray(t) || t.length !== TAILLE || t.some((l) => typeof l !== "string" || !LIGNE_VALIDE.test(l)))
         erreurs.push(`L'image ${k + 1} n'est pas une grille de 16 × 16 LED.`);
     }),
   );
@@ -147,16 +170,25 @@ export function validerAnimation(trames: Trame[], montage: Montage, dureeImageMs
   return validerSequence([{ trames, dureeImageMs }], montage);
 }
 
-function octet(trame: Trame, ligne: number, colonne0: number, inverse: boolean): number {
+/**
+ * Octet d'une ligne de quart. rang : rang du balayage dans son image (niveaux de gris). null : le montage ne sait
+ * pas distinguer les balayages d'une meme image (2 compteurs 27C64) ; une LED a 50 % ou plus y est allumee.
+ */
+function octet(trame: Trame, ligne: number, colonne0: number, inverse: boolean, rang: number | null): number {
   let v = 0;
   for (let bit = 0; bit < 8; bit++) {
     const x = colonne0 + (inverse ? 7 - bit : bit);
-    if (trame[ligne][x] === "#") v |= 1 << bit;
+    const c = trame[ligne][x];
+    if (rang === null ? (NIVEAU[c] ?? 0) >= 2 : allumeeAuBalayage(c, rang)) v |= 1 << bit;
   }
   return v;
 }
 
-function encoder(montage: Montage, trameA: (adresse: number) => Trame): Record<string, Uint8Array> {
+function encoder(
+  montage: Montage,
+  trameA: (adresse: number) => Trame,
+  rangA: (adresse: number) => number | null,
+): Record<string, Uint8Array> {
   const sortie: Record<string, Uint8Array> = {};
   for (const q of QUADRANTS) {
     const data = new Uint8Array(MONTAGES[montage].tailleEprom);
@@ -164,7 +196,7 @@ function encoder(montage: Montage, trameA: (adresse: number) => Trame): Record<s
     for (let adresse = 0; adresse < data.length; adresse++) {
       let ligne = adresse & 7;
       if (CABLAGE.retournerHaut && q.ligne0 === 0) ligne = 7 - ligne;
-      data[adresse] = octet(trameA(adresse), q.ligne0 + ligne, q.colonne0, inverse);
+      data[adresse] = octet(trameA(adresse), q.ligne0 + ligne, q.colonne0, inverse, rangA(adresse));
     }
     sortie[q.fichier] = data;
   }
@@ -185,18 +217,25 @@ export function genererSequence(segments: Segment[], montage: Montage): Record<s
   const toutes = segments.flatMap((s) => s.trames);
   const n = toutes.length;
 
-  if (montage === "deux-compteurs") return encoder(montage, (a) => toutes[((a >> 3) & 511) % n]);
+  if (montage === "deux-compteurs")
+    return encoder(montage, (a) => toutes[((a >> 3) & 511) % n], () => null);
   if (montage === "un-compteur" && segments.every((s) => s.dureeImageMs === DUREE_TRAME_MS))
-    return encoder(montage, (a) => toutes[((a >> 8) & 15) % n]);
+    // les bits Q3-Q7 comptent les 32 balayages d'une image : ils donnent le rang pour les niveaux de gris
+    return encoder(montage, (a) => toutes[((a >> 8) & 15) % n], (a) => (a >> 3) & 31);
 
   // adressage par balayage : la liste « une image par balayage » boucle sur toute la memoire
   const parBalayage: Trame[] = [];
+  const rangs: number[] = [];
   for (const s of segments) {
     const k = s.dureeImageMs / DUREE_BALAYAGE_MS;
-    for (const t of s.trames) for (let i = 0; i < k; i++) parBalayage.push(t);
+    for (const t of s.trames)
+      for (let i = 0; i < k; i++) {
+        parBalayage.push(t);
+        rangs.push(i);
+      }
   }
   const total = Math.min(parBalayage.length, m.balayages!);
-  return encoder(montage, (a) => parBalayage[(a >> 3) % total]);
+  return encoder(montage, (a) => parBalayage[(a >> 3) % total], (a) => rangs[(a >> 3) % total]);
 }
 
 export function genererBinaires(trames: Trame[], montage: Montage, dureeImageMs = DUREE_TRAME_MS) {
@@ -232,6 +271,7 @@ export function notice(titre: string, nbTrames: number, montage: Montage, dureeI
         ? "ATTENTION : ces fichiers ne fonctionnent qu'avec le montage a DEUX compteurs (U7 relie a Q11 de U1)."
         : "ATTENTION : ces fichiers sont prevus pour le montage d'origine a UN compteur.",
     "Cablage : groupe (U3 et U6 cables en equerre).",
+    "Niveaux de gris : une LED a 25, 50 ou 75 % est allumee 1, 2 ou 3 balayages sur 4 (aucun changement de circuit).",
     "",
   ].join("\r\n");
 }
