@@ -78,6 +78,9 @@ export function Coque({ infos, children }: { infos: InfosCoque; children: React.
         { href: "/catalogue", label: "Catalogue", icone: LayoutGrid, compte: c.catalogue },
         { href: "/catalogue?type=longues", label: "Animations longues", icone: Clapperboard, compte: c.longues },
         { href: "/catalogue?categorie=favoris", categorie: "favoris", label: "Favoris", icone: Heart, compte: c.favoris },
+        { href: "/abonnement", label: "Abonnements", icone: ShoppingBag },
+        { href: "/ma-croix", label: "Croix des pharmacies", icone: Cpu },
+        { href: "/programmation", label: "Programmation", icone: CalendarDays },
         { href: "/parametres", label: "Paramètres", icone: Settings2 },
       ]
     : [
@@ -96,6 +99,7 @@ export function Coque({ infos, children }: { infos: InfosCoque; children: React.
         { href: "/admin", label: "Admin", icone: ShieldCheck },
         { href: "/catalogue", label: "Catalogue", icone: LayoutGrid },
         { href: "/studio", label: "Créer", icone: PencilLine },
+        { href: "/abonnement", label: "Abonnements", icone: ShoppingBag },
         { href: "/parametres", label: "Profil", icone: UserRound },
       ]
     : [
@@ -287,7 +291,7 @@ export function Coque({ infos, children }: { infos: InfosCoque; children: React.
       </main>
 
       {/* onglets du bas (mobile, comme les maquettes) */}
-      <nav className={`fixed inset-x-0 bottom-0 z-30 grid ${admin ? "grid-cols-4" : "grid-cols-5"} border-t border-bordure bg-surface lg:hidden`}>
+      <nav className={`fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-bordure bg-surface lg:hidden`}>
         {onglets.map(({ href, label, icone: Icone }) => (
           <Link
             key={href}

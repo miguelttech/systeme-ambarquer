@@ -16,7 +16,7 @@ import { useRouter } from "next/navigation";
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Circle, Contrast, Copy, Eraser, FlipHorizontal2, FlipVertical2, ImageUp,
   Layers, Minus, PaintBucket, Pause, Pencil, Play, Plus, Redo2, RotateCcw, RotateCw, Save, Square, SquareDashed,
-  Stamp, Trash2, Type, Undo2, Wand2,
+  Stamp, Trash2, Type, Undo2, Wand2, X, GalleryVertical, SlidersHorizontal, Sparkles, Clapperboard,
 } from "lucide-react";
 import { CroixLed } from "./CroixLed";
 import { messageDefilant } from "@/lib/police";
@@ -123,6 +123,8 @@ export function Studio(p: Props) {
   const [texteOutil, setTexteOutil] = useState("24H");
   const [tampon, setTampon] = useState("croix");
   const [onglet, setOnglet] = useState<"dessin" | "effets" | "animation">("dessin");
+  // telephone et tablette : les panneaux lateraux s'ouvrent en volet par-dessus le plan de travail
+  const [panneau, setPanneau] = useState<"images" | "proprietes" | null>(null);
   const [effet, setEffet] = useState("apparition");
   const [nbEffet, setNbEffet] = useState(() => nbEffetPour(dureeMs));
   const [survol, setSurvol] = useState<Point | null>(null);
@@ -394,10 +396,10 @@ export function Studio(p: Props) {
       <header className="flex h-14 shrink-0 items-center gap-2 bg-nuit-900 px-2 text-white">
         <Link href={p.retour} className="flex h-9 items-center gap-1.5 rounded-lg px-2 text-[14px] text-white/80 hover:bg-white/10 hover:text-white"
           onClick={(e) => { if (modifie && !confirm("Quitter sans enregistrer ?")) e.preventDefault(); }}>
-          <ArrowLeft size={16} /> Pharmacie Angela
+          <ArrowLeft size={16} /> <span className="hidden sm:inline">Pharmacie Angela</span>
         </Link>
-        <span className="h-6 w-px bg-white/15" />
-        <div className="flex items-center gap-0.5" role="toolbar" aria-label="Outils de dessin">
+        <span className="hidden h-6 w-px bg-white/15 lg:block" />
+        <div className="hidden items-center gap-0.5 lg:flex" role="toolbar" aria-label="Outils de dessin">
           {OUTILS.map(({ id, nom, touche, aide, icone: I }) => (
             <button key={id} className={btnBarre(outil === id)} onClick={() => { setOutil(id); setOnglet("dessin"); }}
               title={`${nom} (${touche}) : ${aide}`} aria-label={nom} aria-pressed={outil === id}>
@@ -405,13 +407,13 @@ export function Studio(p: Props) {
             </button>
           ))}
         </div>
-        <span className="h-6 w-px bg-white/15" />
+        <span className="hidden h-6 w-px bg-white/15 lg:block" />
         <button className={btnBarre(false)} onClick={annuler} disabled={!passe.length} title="Annuler (Ctrl+Z)" aria-label="Annuler"><Undo2 size={17} /></button>
         <button className={btnBarre(false)} onClick={retablir} disabled={!futur.length} title="Rétablir (Ctrl+Y)" aria-label="Rétablir"><Redo2 size={17} /></button>
 
-        <div className="mx-auto flex min-w-0 items-center gap-2">
+        <div className="mx-auto flex min-w-0 flex-1 items-center justify-center gap-2 sm:flex-none">
           <input value={titre} onChange={(e) => { setTitre(e.target.value); setModifie(true); }} maxLength={60} aria-label="Titre de l'animation"
-            className="w-44 min-w-0 truncate xl:w-56 rounded-md bg-transparent px-2 py-1 text-center text-[15px] font-semibold outline-none hover:bg-white/10 focus:bg-white/10" />
+            className="w-full min-w-0 truncate sm:w-44 xl:w-56 rounded-md bg-transparent px-2 py-1 text-center text-[15px] font-semibold outline-none hover:bg-white/10 focus:bg-white/10" />
           <span className={`hidden text-[12px] md:inline ${modifie ? "text-ambre" : "text-white/50"}`}>{modifie ? "● non enregistré" : "enregistré"}</span>
         </div>
 
@@ -419,23 +421,38 @@ export function Studio(p: Props) {
         {initial?.slug && p.supprimable && (
           <button onClick={effacer} disabled={enCours} className={`${btnBarre(false)} text-red-300`} title="Supprimer l'animation" aria-label="Supprimer l'animation"><Trash2 size={17} /></button>
         )}
-        <button onClick={enregistrer} disabled={enCours} className="flex h-9 items-center gap-2 rounded-lg bg-emeraude-600 px-3.5 text-[14px] font-semibold hover:bg-emeraude-700 disabled:opacity-50">
-          <Save size={16} /> {enCours ? "Enregistrement…" : admin && !initial?.slug ? "Publier au catalogue" : "Enregistrer"}
+        <button onClick={enregistrer} disabled={enCours} className="flex h-9 shrink-0 items-center gap-2 rounded-lg bg-emeraude-600 px-3 text-[14px] font-semibold hover:bg-emeraude-700 disabled:opacity-50 sm:px-3.5"
+          aria-label={admin && !initial?.slug ? "Publier au catalogue" : "Enregistrer"}>
+          <Save size={16} /> <span className="hidden sm:inline">{enCours ? "Enregistrement…" : admin && !initial?.slug ? "Publier au catalogue" : "Enregistrer"}</span>
         </button>
       </header>
 
-      <div className="flex min-h-0 flex-1">
+      {/* outils sur telephone et tablette : une rangee qui defile */}
+      <div className="flex shrink-0 gap-1 overflow-x-auto bg-nuit-900 px-2 pb-2 text-white lg:hidden" role="toolbar" aria-label="Outils de dessin">
+        {OUTILS.map(({ id, nom, icone: I }) => (
+          <button key={id} className={`${btnBarre(outil === id)} shrink-0 flex-col gap-0.5 !h-auto min-w-[56px] py-1.5 text-[11px]`}
+            onClick={() => { setOutil(id); setOnglet("dessin"); }} aria-label={nom} aria-pressed={outil === id}>
+            <I size={18} /> {nom}
+          </button>
+        ))}
+      </div>
+
+      <div className="relative flex min-h-0 flex-1">
+        {panneau && (
+          <button className="absolute inset-0 z-30 bg-nuit-900/40 lg:hidden" aria-label="Fermer le panneau" onClick={() => setPanneau(null)} />
+        )}
         {/* ========================================================== images (gauche) */}
-        <aside className="hidden w-[216px] shrink-0 flex-col border-r border-bordure bg-surface md:flex">
+        <aside className={`${panneau === "images" ? "absolute inset-x-0 bottom-0 z-40 flex max-h-[70%] rounded-t-2xl border-t shadow-[0_-12px_40px_rgba(0,0,0,.35)]" : "hidden"} flex-col border-bordure bg-surface md:static md:z-auto md:flex md:max-h-none md:w-[216px] md:shrink-0 md:rounded-none md:border-r md:border-t-0 md:shadow-none`}>
           <div className="flex items-center justify-between px-3 pb-2 pt-3">
             <p className="text-[14px] font-semibold">Images <span className="tabular-nums font-normal text-secondaire">{trames.length}</span></p>
             <div className="flex gap-0.5">
+              <button className="rounded-md p-1.5 hover:bg-surface-2 md:hidden" aria-label="Fermer" onClick={() => setPanneau(null)}><X size={17} /></button>
               <button className="rounded-md p-1.5 hover:bg-surface-2" title="Nouvelle image vide (N)" aria-label="Nouvelle image" onClick={() => inserer([VIDE])}><Plus size={17} /></button>
               <button className="rounded-md p-1.5 hover:bg-surface-2" title="Dupliquer l'image (Ctrl+D)" aria-label="Dupliquer l'image" onClick={() => inserer([courante])}><Copy size={16} /></button>
               <button className="rounded-md p-1.5 text-erreur hover:bg-erreur/10" title="Retirer l'image (Suppr)" aria-label="Retirer l'image" onClick={retirer}><Trash2 size={16} /></button>
             </div>
           </div>
-          <div ref={liste} className="flex-1 space-y-1 overflow-y-auto px-2 pb-3">
+          <div ref={liste} className="grid flex-1 grid-cols-3 gap-1 overflow-y-auto px-2 pb-3 sm:grid-cols-4 md:block md:space-y-1">
             {trames.map((t, i) => (
               <button key={i} data-image={i} onClick={() => { setK(i); setLecture(false); }} aria-label={`Image ${i + 1}`} aria-current={i === k}
                 className={`flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition ${i === k ? "bg-emeraude-50 ring-1 ring-emeraude-600" : "hover:bg-surface-2"}`}>
@@ -453,14 +470,14 @@ export function Studio(p: Props) {
 
         {/* ========================================================== plan de travail */}
         <main className="relative flex min-w-0 flex-1 flex-col bg-[radial-gradient(var(--bordure)_1px,transparent_1px)] [background-size:18px_18px]">
-          <div className="flex h-10 shrink-0 items-center gap-2 border-b border-bordure bg-surface/80 px-4 text-[13px] text-secondaire">
+          <div className="flex h-10 shrink-0 items-center gap-2 whitespace-nowrap border-b border-bordure bg-surface/80 px-4 text-[13px] text-secondaire">
             <outilActif.icone size={15} className="text-teinte-texte" />
             <span className="font-semibold text-texte">{outilActif.nom}</span>
-            <span>· {outilActif.aide}{symetrie !== "aucune" && " · symétrie active"}</span>
+            <span className="hidden truncate sm:inline">· {outilActif.aide}{symetrie !== "aucune" && " · symétrie active"}</span>
             <span className="ml-auto tabular-nums">Image {k + 1} sur {trames.length}</span>
           </div>
-          <div className="flex min-h-0 flex-1 items-center justify-center p-4 sm:p-6">
-            <div className="boitier relative aspect-square h-full max-h-full max-w-full p-[2.2%] shadow-[0_30px_80px_-30px_rgba(11,27,43,.6)]">
+          <div className="flex min-h-0 flex-1 items-center justify-center p-3 [container-type:size] sm:p-6">
+            <div className="boitier relative aspect-square w-[min(100cqw,100cqh)] p-[2.2%] shadow-[0_30px_80px_-30px_rgba(11,27,43,.6)]">
               <div
                 ref={plan}
                 className="relative grid h-full w-full touch-none select-none"
@@ -507,14 +524,14 @@ export function Studio(p: Props) {
             </button>
           )}
           {/* lecture */}
-          <div className="flex h-14 shrink-0 items-center gap-3 border-t border-bordure bg-surface px-4">
+          <div className="flex h-14 shrink-0 items-center gap-3 border-t border-bordure bg-surface px-3 sm:px-4">
             <button onClick={basculerLecture} className="flex h-9 items-center gap-2 rounded-full bg-emeraude-600 px-4 text-[14px] font-semibold text-white hover:bg-emeraude-700"
               aria-label={lecture ? "Pause" : "Lire l'animation"} title="Lecture (Espace)">
               {lecture ? <Pause size={16} /> : <Play size={16} />} {lecture ? "Pause" : "Lire"}
             </button>
             <input type="range" min={0} max={Math.max(0, trames.length - 1)} value={k} onChange={(e) => { setLecture(false); setK(Number(e.target.value)); }}
               className="flex-1 accent-emeraude-600" aria-label="Image affichée" disabled={trames.length < 2} />
-            <span className="w-20 text-right tabular-nums text-[13px] text-secondaire">{k + 1} / {trames.length}</span>
+            <span className="w-14 shrink-0 text-right tabular-nums text-[13px] text-secondaire sm:w-20">{k + 1} / {trames.length}</span>
             <span className="hidden w-44 text-right tabular-nums text-[13px] text-secondaire sm:inline">
               {survol ? `x ${survol[0] + 1} · y ${survol[1] + 1}` : `${allumees} LED`} · {duree} s
             </span>
@@ -522,14 +539,15 @@ export function Studio(p: Props) {
         </main>
 
         {/* ========================================================== propriétés (droite) */}
-        <aside className="hidden w-[320px] shrink-0 flex-col border-l border-bordure bg-surface lg:flex">
-          <div className="flex border-b border-bordure px-2" role="tablist">
+        <aside className={`${panneau === "proprietes" ? "absolute inset-x-0 bottom-0 z-40 flex max-h-[75%] rounded-t-2xl border-t shadow-[0_-12px_40px_rgba(0,0,0,.35)] md:inset-x-auto md:right-0 md:top-0 md:max-h-none md:w-[340px] md:rounded-none md:border-l md:border-t-0" : "hidden"} flex-col border-bordure bg-surface lg:static lg:z-auto lg:flex lg:max-h-none lg:w-[320px] lg:shrink-0 lg:rounded-none lg:border-l lg:border-t-0 lg:shadow-none`}>
+          <div className="flex items-center border-b border-bordure px-2" role="tablist">
             {([["dessin", "Dessin"], ["effets", "Effets"], ["animation", "Animation"]] as const).map(([id, nom]) => (
               <button key={id} role="tab" aria-selected={onglet === id} onClick={() => setOnglet(id)}
                 className={`-mb-px border-b-2 px-3 py-3 text-[14px] font-semibold ${onglet === id ? "border-emeraude-600 text-texte" : "border-transparent text-secondaire hover:text-texte"}`}>
                 {nom}
               </button>
             ))}
+            <button className="ml-auto rounded-md p-2 hover:bg-surface-2 lg:hidden" aria-label="Fermer" onClick={() => setPanneau(null)}><X size={18} /></button>
           </div>
           <div className="flex-1 space-y-7 overflow-y-auto p-4 text-[14px]">
             {onglet === "dessin" && (
@@ -762,6 +780,29 @@ export function Studio(p: Props) {
           </div>
         </aside>
       </div>
+
+      {/* telephone et tablette : acces aux panneaux */}
+      <nav className="grid shrink-0 grid-cols-4 md:grid-cols-3 border-t border-bordure bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Panneaux du Studio">
+        {([
+          ["images", "Images", GalleryVertical],
+          ["dessin", "Réglages", SlidersHorizontal],
+          ["effets", "Effets", Sparkles],
+          ["animation", "Animation", Clapperboard],
+        ] as const).map(([id, nom, I]) => {
+          const ouvert = id === "images" ? panneau === "images" : panneau === "proprietes" && onglet === id;
+          return (
+            <button key={id} aria-pressed={ouvert}
+              className={`flex h-14 flex-col items-center justify-center gap-0.5 text-[12px] font-medium ${id === "images" ? "md:hidden" : ""} ${ouvert ? "text-teinte-texte" : "text-secondaire"}`}
+              onClick={() => {
+                if (id === "images") setPanneau(ouvert ? null : "images");
+                else if (ouvert) setPanneau(null);
+                else { setOnglet(id); setPanneau("proprietes"); }
+              }}>
+              <I size={19} /> {nom}{id === "images" && <span className="sr-only"> ({trames.length})</span>}
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 }

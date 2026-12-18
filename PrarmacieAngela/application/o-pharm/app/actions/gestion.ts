@@ -224,3 +224,23 @@ export async function supprimerAnimationCatalogue(form: FormData) {
   await supprimerCreation(String(form.get("slug") ?? ""));
   revalidatePath("/admin");
 }
+
+/** L'administrateur change la formule d'une pharmacie (geste commercial, correction) : 0 a 12 mois. */
+export async function changerFormulePharmacie(form: FormData) {
+  await exigerUtilisateur(["admin"]);
+  const id = Number(form.get("pharmacie"));
+  const formule = String(form.get("formule") ?? "");
+  const mois = Number(form.get("mois") ?? 1);
+  if (!Number.isInteger(id) || !(formule in FORMULES) || !Number.isInteger(mois) || mois < 1 || mois > 12) return;
+  const fin = formule === "gratuite" ? null : new Date(Date.now() + mois * 30 * 86400e3).toISOString().slice(0, 10);
+  await executer("UPDATE pharmacies SET formule = ?, abonnement_expire = ? WHERE id = ?", formule, fin, id);
+  revalidatePath("/", "layout");
+}
+
+/** L'administrateur annule un paiement resté en attente, quelle que soit la pharmacie. */
+export async function annulerPaiementAdmin(form: FormData) {
+  await exigerUtilisateur(["admin"]);
+  await executer("UPDATE paiements SET statut = 'annule' WHERE id = ? AND statut = 'en_attente'", Number(form.get("paiement")));
+  revalidatePath("/abonnement");
+  revalidatePath("/admin");
+}

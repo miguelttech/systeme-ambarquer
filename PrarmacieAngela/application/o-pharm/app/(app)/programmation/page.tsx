@@ -9,6 +9,7 @@ import { compacter } from "@/lib/apercu";
 import { CroixLed } from "@/components/CroixLed";
 import { estMontage, MONTAGES, QUADRANTS } from "@/lib/croix";
 import { infosProteus } from "@/lib/proteus";
+import { AdminProgrammation } from "@/components/admin/AdminSupervision";
 
 const JOURS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 
@@ -24,7 +25,8 @@ function couvre(c: Creneau, jour: number, min: number) {
 }
 
 export default async function Programmation() {
-  const u = await exigerUtilisateur(["gerant", "employe"]);
+  const u = await exigerUtilisateur(["gerant", "employe", "admin"]);
+  if (u.role === "admin") return <AdminProgrammation />;
   const achats = await achatsDe(u.pharmacie_id);
   const accessibles = (await listerAnimations({ pharmacieId: u.pharmacie_id })).filter((a) => aLeDroit(u, a, achats).ok);
   const options = accessibles.map((a) => ({ slug: a.slug, titre: a.titre, nb: a.trames.length, dureeMs: a.duree_image_ms }));

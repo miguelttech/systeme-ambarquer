@@ -8,11 +8,13 @@ import { EtatAgent } from "@/components/EtatAgent";
 import { changerMontage } from "@/app/actions/compte";
 import { compacter } from "@/lib/apercu";
 import { CroixLed } from "@/components/CroixLed";
+import { AdminGenerations } from "@/components/admin/AdminSupervision";
 
 const date = (iso: string) => new Date(iso).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
 
 export default async function MaCroix() {
-  const u = await exigerUtilisateur(["gerant", "employe"]);
+  const u = await exigerUtilisateur(["gerant", "employe", "admin"]);
+  if (u.role === "admin") return <AdminGenerations />;
   const montage = estMontage(u.montage) ? u.montage : "un-compteur";
   const m = MONTAGES[montage];
   const proteus = etatProteus();

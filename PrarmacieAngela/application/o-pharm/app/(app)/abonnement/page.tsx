@@ -7,6 +7,7 @@ import { prixFormule, annulerPaiement, revenirGratuite } from "@/app/actions/ges
 import { Paiement } from "@/components/Paiement";
 import { compacter } from "@/lib/apercu";
 import { CroixLed } from "@/components/CroixLed";
+import { AdminAbonnements } from "@/components/admin/AdminAbonnements";
 
 // ce que chaque formule ajoute réellement : l'accès aux animations du catalogue de son niveau
 const AVANTAGES: Record<Formule, string[]> = {
@@ -21,9 +22,10 @@ const fcfa = (n: number) => `${n.toLocaleString("fr-FR").replace(/\u202f| /g, " 
 export default async function Abonnement({
   searchParams,
 }: {
-  searchParams: Promise<{ animation?: string; periode?: string; formule?: string; confirme?: string }>;
+  searchParams: Promise<{ animation?: string; periode?: string; formule?: string; confirme?: string; statut?: string }>;
 }) {
   const u = await exigerUtilisateur();
+  if (u.role === "admin") return <AdminAbonnements statut={(await searchParams).statut} />;
   const achats = await achatsDe(u.pharmacie_id);
   const sp = await searchParams;
   const periode = sp.periode === "annuel" ? "annuel" : "mensuel";
@@ -57,15 +59,6 @@ export default async function Abonnement({
   const verrouillees = (await listerAnimations({ pharmacieId: u.pharmacie_id })).filter((a) => !aLeDroit(u, a, achats).ok).length;
   const lien = (p: Record<string, string | undefined>) =>
     "/abonnement?" + new URLSearchParams(Object.entries({ animation: sp.animation, periode, ...p }).filter(([, v]) => v) as [string, string][]).toString();
-
-  if (u.role === "admin")
-    return (
-      <div className="carte max-w-xl p-6">
-        <h1 className="titre-page">Abonnement</h1>
-        <p className="mt-2 text-secondaire">Les administrateurs n&apos;ont pas d&apos;abonnement. Les prix se règlent dans l&apos;administration.</p>
-        <Link href="/admin" className="btn-secondaire mt-4">Administration</Link>
-      </div>
-    );
 
   return (
     <div className="space-y-14">
