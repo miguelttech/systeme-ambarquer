@@ -583,3 +583,32 @@ Pour la Gare, « Cube 3D » est gratuit mais incompatible avec son montage : la 
 - Texte « GARDE » posé.
 - Aperçu de l'effet affiché, « Zoom avant » ajoute 25 images, et la lecture avance.
 - « PHARMACIE DE GARDE » défilant ajouté.
+
+## 15. Remise à plat, mise en ligne et rapport final (18/12/2026)
+
+**Application O-Pharm.**
+- **Base de données.** Une seule couche d'accès (`lib/db.ts`), asynchrone. Sans `DATABASE_URL`, elle utilise SQLite (`data/o-pharm.db`). Avec cette variable, elle utilise PostgreSQL Neon.
+  - Remplissage par différence : l'empreinte MD5 des trames évite de renvoyer les motifs inchangés. Il prend 72 s sur Neon.
+  - Le catalogue est gardé 60 s en mémoire.
+- **Connexion.** Page plein écran sur une vraie photo de croix de pharmacie (Daniel Stockman, CC BY-SA 2.0, Wikimedia Commons ; crédit affiché). Formulaire à droite, sur un panneau translucide et flouté, sans arrondi.
+- **Abonnement.** La confirmation d'un paiement est atomique et affiche un reçu. L'annulation d'un paiement en attente fonctionne.
+- **Administration.** Un prix modifié rafraîchit le catalogue.
+- **Proteus, deux chemins.**
+  - « Publier dans Proteus » : en ligne, il passe par l'agent local `outils/agent_proteus.py`, lancé avec `outils\agent_proteus.cmd`, qui écoute sur 127.0.0.1:8765. L'agent écrit les 4 BIN et relance la simulation.
+  - « Télécharger les fichiers .BIN (zip) ».
+
+**Mise en ligne.**
+- Vercel : https://o-pharm.vercel.app. Envoi par fichiers, car l'application GitHub de Vercel n'est pas installée.
+- Render : https://o-pharm.onrender.com, redéployé automatiquement depuis `main`.
+- Neon : projet `o-pharm`, Francfort.
+
+**Vérifications.**
+- Les 51 motifs encodés par l'application (TypeScript) et par `animations/moteur.py` donnent 204 fichiers identiques octet par octet.
+- Les BIN actuellement dans `proteus/` (Nuit de garde) sont identiques à ceux de l'application.
+- Une pharmacie en formule Gratuite reçoit un refus (403) sur un motif Premium et obtient le fichier (200) pour un motif gratuit.
+
+**Rapport final.**
+- Dossier `PrarmacieAngela/rapport_final_latex/`, compilé avec MiKTeX (`latexmk -pdf main.tex`) : 58 pages.
+- Chapitre 2 réécrit pour le montage 27C512 + U7.
+- Captures réelles dans `figures/final/`, diagrammes draw.io régénérés.
+- Annexes : catalogue des 51 motifs, brochage, agent Proteus.

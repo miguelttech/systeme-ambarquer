@@ -1,0 +1,321 @@
+% !TEX root = ../main.tex
+%
+% file: chap3-application.tex
+% Chapitre 3 : conception de l'application O-Pharm.
+%
+
+\chapter{Conception de l'application O-Pharm}
+\label{chap:application}
+
+\initial{L}e premier outil du projet était une page web de dessin qui exportait des
+fichiers binaires. Nous l'avons transformé en une plateforme, \appli, pensée pour
+une pharmacie réelle~: plusieurs personnes, des droits différents, un catalogue
+d'animations et un parcours guidé jusqu'au chargement des fichiers. Ce chapitre
+présente la conception de cette plateforme. Nous commençons par la démarche suivie et
+les décisions de cadrage. Nous décrivons ensuite les acteurs et leurs cas
+d'utilisation, puis le catalogue, les formules et le Studio. Nous présentons alors
+l'architecture du système et le workflow d'obtention d'un motif, avant de terminer
+par le diagramme de classes, la génération des fichiers et la sécurité.
+
+\sommairechapitre
+
+% ======================================================================
+\section{Démarche de conception}
+% ======================================================================
+
+La conception s'appuie sur deux documents produits en amont~: une \textbf{analyse
+des besoins} (32~besoins fonctionnels, 8~règles de gestion, 6~hypothèses de travail)
+et un \textbf{dossier de conception UX/UI} (31~cas d'utilisation, 13~écrans, charte
+graphique et maquettes pour ordinateur et téléphone). Ces documents supposaient une
+croix pilotée par un microcontrôleur. Notre décision de rester en logique câblée a
+conduit à adapter plusieurs points, résumés dans le tableau~\ref{tab:decisions}.
+
+\begin{table}[H]
+\centering
+\caption{Décisions de cadrage de l'application}
+\label{tab:decisions}
+\begin{SingleSpace}\small
+\begin{tabularx}{\linewidth}{|>{\bfseries}p{3.3cm}|X|}
+\hline
+\entete \tete{Sujet} & \tete{Décision} \\ \hline
+Cible matérielle & Le montage réel du projet~: écran 16$\times$16, 4 EPROM 27C512. Pas d'Arduino, pas de compilation~: le \og binaire \fg{} est l'ensemble des 4 fichiers \texttt{.BIN}. \\ \hline
+Forme de l'écran & Carré 16$\times$16~: les 256~LED sont affichées et éditables. \\ \hline
+Montages & Les trois au choix~: 1~compteur (16~images de 256~ms), 2~compteurs 27C64 (512~images) et 2~compteurs 27C512 (2\,048~images de 32~ms), le montage actuel. \\ \hline
+Envoi à la croix & Toujours à l'initiative de l'utilisateur, de deux façons~: un clic sur \og Publier dans Proteus \fg{}, qui écrit les fichiers dans le projet et relance la simulation, ou le téléchargement d'une archive à charger soi-même. \\ \hline
+Périmètre & Application complète, en ligne~; seul le paiement est simulé. Elle fonctionne aussi hors ligne, sur un poste, avec une base SQLite. \\ \hline
+Connexion et rôles & E-mail et mot de passe~; gérant, employé, administrateur. \\ \hline
+Architecture & Un monolithe Next.js (interface, règles, génération), une base PostgreSQL Neon en ligne, et un petit agent local qui fait le lien avec Proteus. \\ \hline
+Style & Charte \og Lumière d'officine \fg{} (vert pharmacie, LED menthe sur fond nuit), thème clair et sombre~; page de connexion sur une photographie réelle de croix de pharmacie. \\ \hline
+\end{tabularx}
+\end{SingleSpace}
+\end{table}
+
+% ======================================================================
+\section{Acteurs et rôles}
+% ======================================================================
+
+Trois acteurs utilisent l'application~; le tableau~\ref{tab:acteurs} précise les
+droits de chacun.
+
+\begin{table}[H]
+\centering
+\caption{Acteurs de l'application et droits associés}
+\label{tab:acteurs}
+\begin{SingleSpace}\small
+\begin{tabularx}{\linewidth}{|>{\bfseries}p{2.7cm}|X|}
+\hline
+\entete \tete{Acteur} & \tete{Ce qu'il peut faire} \\ \hline
+Gérant & Acteur principal. Gère sa pharmacie et son équipe, choisit le montage de sa croix, consulte le catalogue, crée des animations, \textbf{achète} (formule ou motif à l'unité) et applique les animations. \\ \hline
+Employé & Accès délégué par le gérant~: consulte, crée et applique des animations, active la garde~; \textbf{ne peut rien acheter}. \\ \hline
+Administrateur & Gère la plateforme~: catalogue, prix, formules, suivi. Il prévisualise les animations mais n'applique rien sur une croix. \\ \hline
+\end{tabularx}
+\end{SingleSpace}
+\end{table}
+
+La figure~\ref{fig:cas} présente le diagramme de cas d'utilisation, réalisé avec
+draw.io. Le gérant hérite de tous les cas de l'employé et y ajoute ceux qui engagent
+la pharmacie~: débloquer une animation (avec paiement), choisir le montage, gérer
+l'équipe. \og Appliquer à ma croix \fg{} \emph{inclut} toujours la vérification des
+droits et de la compatibilité, puis la génération des fichiers~; le déblocage
+\emph{étend} ce cas lorsque le droit manque. L'administrateur agit sur le catalogue,
+les formules et le suivi.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth,height=0.9\textheight,keepaspectratio]{cas_utilisation.pdf}
+\caption{Diagramme de cas d'utilisation de l'application O-Pharm (draw.io)}
+\label{fig:cas}
+\end{figure}
+
+% ======================================================================
+\section{Catalogue, formules et Studio}
+% ======================================================================
+
+Le catalogue compte aujourd'hui \textbf{51~motifs}, répartis en neuf catégories
+(tableau~\ref{tab:categories}). Les 26 premiers viennent de la première version du
+projet~: 16 tirés de la vidéo de démonstration, 7 adaptés de vidéos 8$\times$8 et
+3 motifs de Noël. Ils ont été recalculés en 128~images de 32~ms (4,1~s) pour profiter
+du montage 27C512. Les 25~suivants ont été créés pour la \textbf{Pharmacie Angela}~:
+des animations de 4 à 9~secondes (128 à 281~images), dont des effets en relief (cube,
+globe, pyramide, diamant), et deux \textbf{spectacles} de 2\,048~images qui
+remplissent exactement les 65,5~s des EPROM. La liste complète figure en
+annexe~\ref{an:motifs}. Deux catégories personnelles s'y ajoutent, \emph{Favoris} et
+\emph{Mes créations}.
+
+\begin{table}[H]
+\centering
+\caption{Répartition des 51 motifs du catalogue (fichier \texttt{seed/motifs.json})}
+\label{tab:categories}
+\begin{SingleSpace}\small
+\begin{tabular}{|l|r|l|}
+\hline
+\entete \tete{Catégorie} & \tete{Motifs} & \tete{Exemples} \\ \hline
+Effets lumineux & 8 & onde jaillissante, radar, jeu de la vie \\ \hline
+Animations 3D & 8 & cube 3D, globe 3D, croix en relief \\ \hline
+Santé & 7 & cœur battant, moniteur ECG, gélule qui s'ouvre \\ \hline
+Texte & 7 & PHARMACIE en grandes lettres, ANGELA, BIENVENUE \\ \hline
+Croix & 6 & éveil de la croix, pluie qui construit la croix \\ \hline
+Garde & 5 & pharmacie de garde, horloge 24H 7/7 \\ \hline
+Symboles & 4 & coupe d'Hygie et serpent, gélule qui tourne \\ \hline
+Fêtes & 4 & Père Noël, sapin et son étoile, feu d'artifice \\ \hline
+Spectacles & 2 & Spectacle Pharmacie Angela, Nuit de garde (65~s) \\ \hline
+\textbf{Total} & \textbf{51} & 18 gratuits, 11 Essentiel, 22 Premium \\ \hline
+\end{tabular}
+\end{SingleSpace}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\newcommand{\apercu}[2]{\begin{minipage}[t]{0.19\linewidth}\centering\includegraphics[width=\linewidth]{#1}\\[1mm]{\scriptsize #2}\end{minipage}}
+\apercu{apercu_coupe-hygie-serpent.png}{Coupe d'Hygie}\hfill
+\apercu{apercu_ecg-et-coeur.png}{ECG et cœur}\hfill
+\apercu{apercu_globe-3d.png}{Globe 3D}\hfill
+\apercu{apercu_croix-relief-3d.png}{Croix en relief}\hfill
+\apercu{apercu_angela-lettres-qui-tombent.png}{ANGELA}
+\caption{Aperçus de cinq motifs, rendus par le moteur de l'application à partir des trames du catalogue}
+\label{fig:apercus}
+\end{figure}
+
+Chaque motif est associé à une \textbf{formule minimale} (RG1)~: 18~motifs sont
+gratuits, 11 demandent la formule Essentiel et 22 la formule Premium. Tout motif
+payant peut aussi être acheté à l'unité, de 1\,500 à 5\,000\fcfa{}, et
+15\,000\fcfa{} pour un spectacle. L'administrateur peut modifier ces prix. Les
+formules sont présentées au tableau~\ref{tab:formules}.
+
+\begin{table}[H]
+\centering
+\caption{Formules d'abonnement (paiement simulé)}
+\label{tab:formules}
+\begin{SingleSpace}\small
+\begin{tabular}{|l|r|l|}
+\hline
+\entete \tete{Formule} & \tete{Prix mensuel} & \tete{Accès} \\ \hline
+Gratuite & 0\fcfa & motifs gratuits, créations personnelles \\ \hline
+Essentiel & 4\,900\fcfa & + motifs de niveau Essentiel \\ \hline
+Premium & 9\,900\fcfa & + tous les motifs Premium \\ \hline
+Professionnel & 19\,900\fcfa & tout le catalogue, plusieurs croix \\ \hline
+\end{tabular}
+\end{SingleSpace}
+\end{table}
+
+Le \textbf{Studio} permet de créer ses propres animations. Sa barre d'outils propose
+le crayon, la gomme, la ligne, le rectangle, l'ellipse, le remplissage, le texte et le
+tampon, avec annulation et rétablissement. Le panneau de droite a trois onglets~:
+\emph{Dessin}, \emph{Effets} et \emph{Animation}. Les dix \textbf{effets}
+(apparition, dissolution, balayage, zoom avant, rotation~360°, pulsation,
+clignotement, défilement, reflet, transition) fabriquent automatiquement des images à
+partir de l'image courante, avec un aperçu immédiat. Le Studio gère jusqu'à
+512~images, à 4, 8, 16 ou 31~images par seconde~; le nombre d'images reste borné par
+le montage de la pharmacie.
+
+% ======================================================================
+\section{Architecture du système}
+% ======================================================================
+
+La figure~\ref{fig:archi} présente l'architecture d'ensemble. Elle réunit quatre
+zones~: les utilisateurs, l'hébergement en ligne, la base de données et le poste de
+simulation.
+
+\begin{sidewaysfigure}
+\centering
+\includegraphics[width=\linewidth,height=0.92\textwidth,keepaspectratio]{architecture_systeme.pdf}
+\caption{Architecture du système O-Pharm et du feu de pharmacie (diagramme draw.io)}
+\label{fig:archi}
+\end{sidewaysfigure}
+
+\begin{itemize}
+  \item \textbf{Les utilisateurs}~: le gérant, l'employé et l'administrateur utilisent
+  un simple navigateur, sur ordinateur ou sur téléphone.
+  \item \textbf{L'hébergement}~: le code est déposé sur GitHub. Le même programme
+  Next.js est publié sur \textbf{Vercel} (adresse principale) et sur \textbf{Render}
+  (adresse de secours). Il réunit l'interface, les règles (comptes, catalogue, Studio,
+  abonnements, programmation) et la génération des fichiers.
+  \item \textbf{La base de données}~: une base PostgreSQL hébergée par \textbf{Neon},
+  en Europe. Hors ligne, le même code utilise une base SQLite dans un fichier~: une
+  couche d'accès unique (\fichier{lib/db.ts}) traduit les requêtes pour l'un ou l'autre
+  moteur. Les 51~motifs de départ sont chargés au premier démarrage.
+  \item \textbf{Le poste de simulation}~: Proteus~8.4 ouvre le projet
+  \fichier{feu\_pharmacie.pdsprj}. Un petit programme Python, l'\textbf{agent
+  Proteus}, écoute sur l'adresse locale \texttt{127.0.0.1:8765}. Lorsqu'on clique sur
+  \og Publier dans Proteus \fg{}, le navigateur lui envoie les quatre fichiers~; l'agent
+  les écrit à côté du projet et relance la simulation.
+\end{itemize}
+
+\subsection{Pourquoi un monolithe et un agent local~?}
+
+Le dossier UX/UI proposait sept composants séparés. Pour un projet de cette taille,
+nous avons préféré un \textbf{monolithe}~: ces composants deviennent des modules
+internes d'un même programme, et la génération des fichiers partage exactement le même
+code que l'aperçu affiché à l'écran.
+
+Un site hébergé sur Internet ne peut pas écrire sur le disque de l'utilisateur. C'est
+pourquoi la publication \og d'un clic \fg{} passe par l'agent local~: le site prépare
+les fichiers, le navigateur les remet à l'agent, qui est le seul à toucher au dossier
+Proteus. L'agent n'accepte que les demandes venant de l'application (adresses locales,
+\texttt{*.vercel.app} et \texttt{*.onrender.com}) et refuse les autres. Sans agent,
+l'utilisateur garde le téléchargement de l'archive.
+
+% ======================================================================
+\section{Workflow~: obtenir un motif sur sa croix}
+% ======================================================================
+
+La figure~\ref{fig:workflow} décrit le parcours complet d'une pharmacie qui veut
+afficher un motif, réparti entre trois couloirs~: la pharmacie, l'application et
+Proteus.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth,height=0.92\textheight,keepaspectratio]{workflow_motif.pdf}
+\caption{Workflow général~: une pharmacie veut afficher un motif sur sa croix (diagramme draw.io)}
+\label{fig:workflow}
+\end{figure}
+
+Le parcours se lit ainsi~:
+\begin{enumerate}
+  \item La personne se connecte, puis \textbf{trouve} le motif dans le catalogue ou
+  le \textbf{dessine} dans le Studio, où il est enregistré parmi \og Mes créations \fg{}.
+  \item Elle le \textbf{prévisualise} sur la croix virtuelle (nuit, plein jour, avant
+  et après) puis clique sur \og Appliquer à ma croix \fg{}.
+  \item L'application vérifie les \textbf{droits} (RG1). S'ils manquent, le gérant
+  débloque le motif (formule ou achat à l'unité, paiement simulé)~; un employé doit
+  le demander au gérant.
+  \item L'application vérifie la \textbf{compatibilité} avec le montage (RG2). Si
+  l'animation est trop longue pour un compteur, il faut passer au montage à deux
+  compteurs ou la raccourcir.
+  \item L'application \textbf{génère} les quatre fichiers \texttt{.BIN}~; la
+  génération est inscrite à l'historique (RG5).
+  \item \textbf{Clic direct}~: si l'agent Proteus tourne sur le poste, les fichiers
+  lui sont remis, il les écrit dans le projet et relance la simulation.
+  \textbf{Téléchargement}~: sinon, la personne télécharge l'archive (quatre fichiers
+  et notice) et charge chaque fichier dans son EPROM.
+  \item La croix affiche le motif dans Proteus~; le suivi de la croix est mis à jour
+  dans \og Ma croix \fg{}.
+\end{enumerate}
+
+% ======================================================================
+\section{Diagramme de classes}
+% ======================================================================
+
+Le diagramme de classes de la figure~\ref{fig:classes} décrit les objets manipulés
+par \appli{} et leurs relations. Une \textbf{Pharmacie} regroupe ses utilisateurs
+(composition)~; \textbf{Utilisateur} est une classe abstraite spécialisée en
+\textbf{Gérant}, \textbf{Employé} et \textbf{Administrateur}, chacun avec ses propres
+opérations. Une \textbf{Animation} est stockée sous la forme de ses \textbf{trames}~:
+une liste d'images de 16~lignes de 16~caractères (\texttt{\#} pour une LED allumée,
+\texttt{.} pour une LED éteinte)~; une \textbf{Création} du Studio est une animation
+privée à sa pharmacie. Les classes \textbf{Paiement} et \textbf{Achat} portent le
+paiement simulé et les déblocages à l'unité, \textbf{Créneau} le planning, et
+\textbf{Génération} l'historique des fichiers produits. Celle-ci dépend du service
+\textbf{GénérateurBIN}, qui valide les trames puis fabrique les quatre \texttt{.BIN}.
+Les énumérations \textbf{Formule} et \textbf{Montage} (trois montages) fixent les
+valeurs possibles~; une génération retient aussi son mode d'envoi (agent ou
+téléchargement).
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth,height=0.9\textheight,keepaspectratio]{figures/conception/diagramme_classes.pdf}
+\caption{Diagramme de classes de l'application \appli}
+\label{fig:classes}
+\end{figure}
+
+% ======================================================================
+\section{Génération des fichiers \texttt{.BIN}}
+% ======================================================================
+
+La génération transpose exactement les règles du chapitre~\ref{chap:materiel}. Pour
+chacun des quatre quarts, elle parcourt toutes les adresses de l'EPROM (65\,536 pour une
+27C512), en déduit l'image et la ligne selon le montage, applique les deux corrections du câblage
+(retournement du haut, inversion des colonnes de U3 et U6) et calcule l'octet. Une
+animation plus courte que la capacité du montage est répétée~: elle boucle.
+
+
+Avant toute génération, le serveur vérifie la connexion, les droits (RG1) et la
+compatibilité (RG2)~; en cas de refus, il répond par un message explicite. Les
+fichiers sont ensuite soit remis à l'agent Proteus, encodés en base~64 dans une requête
+JSON, soit placés dans une archive zip avec une notice indiquant quel fichier charger
+dans quelle EPROM.
+
+% ======================================================================
+\section{Sécurité}
+% ======================================================================
+
+\begin{itemize}
+  \item \textbf{Mots de passe}~: hachés avec \emph{scrypt} et un sel aléatoire~;
+  la vérification se fait en temps constant.
+  \item \textbf{Sessions}~: un jeton aléatoire, conservé en base avec une date
+  d'expiration et transmis dans un cookie \emph{httpOnly}, inaccessible aux scripts
+  de la page.
+  \item \textbf{Droits}~: chaque page et chaque action vérifient le rôle côté
+  serveur~; une création n'est accessible qu'à sa pharmacie (RG6).
+  \item \textbf{Validation}~: toute animation reçue du navigateur est contrôlée
+  (nombre d'images, 16~lignes de 16~caractères \texttt{\#} ou \texttt{.}) avant
+  d'être enregistrée ou transformée (RG7).
+  \item \textbf{Paiements}~: entièrement simulés~; aucune donnée bancaire n'est
+  demandée ni stockée. La confirmation est atomique~: un paiement ne peut être
+  confirmé qu'une fois.
+  \item \textbf{Secrets}~: l'adresse de la base Neon n'est connue que des serveurs
+  (variable d'environnement \texttt{DATABASE\_URL})~; elle ne figure ni dans le code
+  publié sur GitHub ni dans les pages.
+  \item \textbf{Agent local}~: il n'écoute que sur \texttt{127.0.0.1} et vérifie
+  l'origine de chaque requête.
+\end{itemize}

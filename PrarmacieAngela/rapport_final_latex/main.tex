@@ -1,0 +1,308 @@
+%
+% main.tex
+% Rapport du projet "feu de pharmacie" et de l'application O-Pharm
+% Cours : Systemes temps reel et embarques - Departement de Genie Informatique - ENSPY
+%
+% Compilation : pdfLaTeX (Overleaf : Menu > Compiler = pdfLaTeX), deux passes pour la table des matieres.
+%
+\documentclass[a4paper,11pt,oneside]{memoir}
+
+% ======================================================================
+%  IDENTITE DU RAPPORT  (seul bloc a modifier pour la page de garde)
+% ======================================================================
+\newcommand{\montitre}{Feu de pharmacie dynamique \`a matrices LED en logique c\^abl\'ee et application web de gestion des animations}
+\newcommand{\montypedoc}{Rapport de projet}
+\newcommand{\moncours}{Syst\`emes temps r\'eel et embarqu\'es}
+\newcommand{\monsoustitre}{Conception, simulation sous Proteus (4 EPROM 27C512, 65,5~s \`a 31~images/s), plateforme O-Pharm et mise en ligne}
+\newcommand{\appli}{O-Pharm}
+\newcommand{\mongroupe}{Groupe~2}
+\newcommand{\monencadrant}{Dr Guy NGOUNOU}
+\newcommand{\monannee}{2026--2027}
+\newcommand{\monecole}{\'Ecole Nationale Sup\'erieure Polytechnique de Yaound\'e}
+\newcommand{\mondepartement}{G\'enie Informatique}
+
+% ======================================================================
+%  ENCODAGE, LANGUE, POLICES
+% ======================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english,french]{babel}
+\usepackage{fouriernc}
+\usepackage{fourier-orns}
+\usepackage[final,protrusion=true,expansion=true]{microtype}
+
+% ======================================================================
+%  PAQUETS
+% ======================================================================
+\usepackage[table,svgnames]{xcolor}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{pdfpages}
+\usepackage{adjustbox}
+\usepackage{multicol}
+\usepackage{multirow}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{pifont}
+\usepackage{lettrine}
+\usepackage{calc}
+\usepackage{soul}
+\usepackage{tikz}
+\usetikzlibrary{calc,positioning,arrows.meta,shapes.geometric,shapes.multipart,babel}
+\usepackage[object=vectorian]{pgfornament}
+\usepackage[most]{tcolorbox}
+
+% ======================================================================
+%  COULEURS
+% ======================================================================
+\definecolor{darkgray}{HTML}{087049}        % couleur principale : vert pharmacie fonce (emeraude 700)
+\definecolor{bordeauxfonce}{HTML}{0B8A5F}   % vert pharmacie (emeraude 600) : puces, sous-titres
+\definecolor{accent}{HTML}{5ACB97}          % vert clair (filet de la couverture)
+\definecolor{fondtab}{HTML}{EEF8F2}         % fond vert tres pale (encadres, lignes de tableau)
+\definecolor{nuit}{HTML}{0B1B2B}            % fond des ecrans LED
+\definecolor{led}{HTML}{3DF59A}             % LED allumee
+% Alias utilises dans les chapitres
+\colorlet{principal}{darkgray}
+\colorlet{orangevif}{accent}
+\colorlet{brun}{bordeauxfonce}
+\definecolor{ardoise}{RGB}{71,85,105}
+\definecolor{surface}{RGB}{246,248,252}
+\definecolor{vert}{RGB}{21,128,61}
+
+% ======================================================================
+%  MISE EN PAGE
+% ======================================================================
+\setlrmarginsandblock{2.5cm}{2.2cm}{*}
+\setulmarginsandblock{2.8cm}{2.5cm}{*}
+\setheadfoot{2.6\onelineskip}{2.5\onelineskip}
+\setheaderspaces{*}{1.6\onelineskip}{*}
+\checkandfixthelayout
+\OnehalfSpacing
+\setsecnumdepth{subsection}
+\maxtocdepth{subsection}
+\widowpenalty=1000
+\clubpenalty=1000
+
+% ---------------------------------------------------- style des chapitres
+\makeatletter
+\newsavebox{\feline@chapter}
+\newcommand\feline@chapter@marker[1][4cm]{%
+  \sbox\feline@chapter{%
+    \resizebox{!}{#1}{\fboxsep=1pt%
+      \colorbox{darkgray}{\color{white}\thechapter}}}%
+  \rotatebox{90}{%
+    \resizebox{\heightof{\usebox{\feline@chapter}}+\depthof{\usebox{\feline@chapter}}}%
+    {!}{\scshape\so\@chapapp}}\quad%
+  \raisebox{\depthof{\usebox{\feline@chapter}}}{\usebox{\feline@chapter}}}
+\newcommand\feline@chm[1][4cm]{%
+  \sbox\feline@chapter{\feline@chapter@marker[#1]}%
+  \makebox[0pt][c]{\makebox[1cm][r]{\usebox\feline@chapter}}}
+\makechapterstyle{daleifmodif}{%
+  \renewcommand\chapnamefont{\normalfont\Large\scshape\raggedleft\so}%
+  \renewcommand\chaptitlefont{\normalfont\LARGE\bfseries\scshape}%
+  \renewcommand\chapternamenum{}%
+  \renewcommand\printchaptername{}%
+  \renewcommand\printchapternum{\null\hfill\feline@chm[2.5cm]\par}%
+  \renewcommand\afterchapternum{\par\vskip\midchapskip}%
+  \renewcommand\printchaptertitle[1]{\color{darkgray}\chaptitlefont\raggedleft ##1\par}}
+\makeatother
+\chapterstyle{daleifmodif}
+
+% Titres de sections agrandis pour la lisibilite
+\setsecheadstyle{\LARGE\bfseries\color{darkgray}}
+\setsubsecheadstyle{\Large\bfseries\color{darkgray}}
+\setsubsubsecheadstyle{\large\bfseries\itshape\color{darkgray}}
+\setbeforesecskip{-2.6ex plus -1ex minus -.2ex}
+\setaftersecskip{1.6ex plus .2ex}
+
+% ---------------------------------------------------- pages de partie
+\renewcommand{\partnamefont}{\normalfont\Large\scshape\color{darkgray}}
+\renewcommand{\partnumfont}{\normalfont\Large\scshape\color{darkgray}}
+\renewcommand{\parttitlefont}{\normalfont\Huge\bfseries\color{bordeauxfonce}}
+\renewcommand{\beforepartskip}{\null\vfil{\centering\shorthandoff{;:!?}\color{darkgray}\pgfornament[width=6cm]{71}\par}\vskip 2em}
+\renewcommand{\afterpartskip}{\vskip 2em{\centering\shorthandoff{;:!?}\color{darkgray}\pgfornament[width=6cm,symmetry=h]{71}\par}\vfil\newpage}
+\aliaspagestyle{part}{empty}
+
+% ---------------------------------------------------- en-tetes et pieds
+\renewcommand{\chaptermark}[1]{\markboth{\chaptername~\thechapter.~#1}{}}
+\renewcommand{\sectionmark}[1]{\markright{\thesection.~#1}}
+% Ornements de bas de page (fourier-orns), en vert : filet + feuilles et fleurons,
+% puis le numero de page precede d'une feuille. Document recto (oneside) : pied impair.
+\newcommand{\ornimpar}{\textcolor{darkgray}{\raisebox{-1.9pt}[10pt][10pt]{\decoone \floweroneright \decotwo \aldineleft \decothreeright \decofourright \leafleft} \hrulefill \raisebox{-1.9pt}[10pt][10pt]{\leafleft}}}
+\newcommand{\ornpar}{\noindent\textcolor{darkgray}{\raisebox{-1.9pt}[10pt][10pt]{\leafright} \hrulefill \raisebox{-1.9pt}[10pt][10pt]{\leafright \decofourleft \decothreeleft \aldineright \decotwo \floweroneleft \decoone}}}
+\newcommand{\piedornement}{\ornimpar \\ \large \hfill \sffamily\bfseries \textcolor{darkgray}{\leafNE}~~~\textcolor{black}{Page \thepage}}
+% En-tete et pied de page repris du modele STI (thèse Miguel) : un filet coupe en son milieu
+% par un ornement (pgfornament 84), et le numero de page encadre du meme ornement.
+\newcommand{\medaillon}[1]{\textcolor{darkgray}{\pgfornament[width=#1,anchor=center]{84}}}
+\newcommand{\filetorne}{\textcolor{darkgray}{\hrulefill}\,\medaillon{4.4cm}\,\textcolor{darkgray}{\hrulefill}}
+\newcommand{\enteteorne}{\parbox[b]{\textwidth}{\small\textcolor{ardoise}{\leftmark\hfill\rightmark}\par\vspace{2pt}\filetorne}}
+\newcommand{\piedorne}{\textcolor{darkgray}{\hrulefill}\,\medaillon{2.6cm}\ {\sffamily\bfseries\large\textcolor{black}{\thepage}}\ \medaillon{2.6cm}\,\textcolor{darkgray}{\hrulefill}}
+\makepagestyle{rapport}
+\makeoddhead{rapport}{\enteteorne}{}{}
+\makeoddfoot{rapport}{}{\piedorne}{}
+\makepagestyle{plainrapport}
+\makeoddfoot{plainrapport}{}{\piedorne}{}
+\aliaspagestyle{chapter}{plainrapport}
+\pagestyle{rapport}
+
+% ---------------------------------------------------- legendes
+\captionnamefont{\small\bfseries\color{darkgray}}
+\captiontitlefont{\small}
+\captiondelim{~:~}
+\setlength{\belowcaptionskip}{4pt}
+
+% ======================================================================
+%  MACROS DU RAPPORT
+% ======================================================================
+% Lettrine en debut de chapitre
+\newcommand{\initial}[1]{%
+  \lettrine[lines=3,lhang=0.10,findent=4pt,nindent=0.6em,loversize=0.05]{\color{darkgray}\textsc{#1}}{}}
+
+% Cadre du titre sur la page de garde
+\newcommand{\cadretheme}[1]{%
+  \begin{tcolorbox}[enhanced,width=0.95\linewidth,halign=center,valign=center,
+    colback=white,colframe=darkgray,boxrule=1.2pt,arc=3mm,
+    left=4mm,right=4mm,top=3mm,bottom=3mm,
+    borderline={0.4pt}{1.5pt}{accent}]#1\end{tcolorbox}}
+
+% Puces : manicule pleine (ZapfDingbats 42) en bordeaux fonce
+\newcommand{\manicule}{\textcolor{bordeauxfonce}{\ding{42}}}
+\newlist{maindroite}{itemize}{1}
+\setlist[maindroite]{label=\manicule,leftmargin=*}
+\setlist[itemize]{label=\textcolor{darkgray}{\ding{228}},itemsep=2pt}
+\setlist[enumerate]{itemsep=2pt}
+
+% Encadre de synthese
+\newtcolorbox{synthese}[1][Synth\`ese]{enhanced,colback=fondtab,colframe=darkgray,
+  boxrule=0.6pt,arc=1mm,title={\sffamily\bfseries #1},fonttitle=\small,
+  left=3mm,right=3mm}
+
+\newcommand{\var}[1]{\texttt{#1}}
+\newcommand{\fichier}[1]{\texttt{\color{darkgray}#1}}
+
+
+% Code source
+\usepackage{listings}
+\lstdefinestyle{code}{basicstyle=\ttfamily\footnotesize,keywordstyle=\color{darkgray}\bfseries,
+  commentstyle=\color{ardoise}\itshape,stringstyle=\color{darkgray},numbers=left,numberstyle=\tiny\color{ardoise},
+  frame=leftline,rulecolor=\color{darkgray},framerule=2pt,xleftmargin=6mm,breaklines=true,
+  backgroundcolor=\color{fondtab},showstringspaces=false,columns=fullflexible,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ç}{{\c{c}}}1 {ê}{{\^e}}1 {É}{{\'E}}1 {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1 {œ}{{\oe}}1 {ô}{{\^o}}1 {î}{{\^i}}1}
+\lstdefinelanguage{TypeScript}{keywords={const,let,function,export,return,for,if,else,new,type,import,from,true,false},
+  sensitive=true,comment=[l]{//},morecomment=[s]{/*}{*/},morestring=[b]",morestring=[b]`}
+\lstset{style=code}
+\newcommand{\fcfa}{\,FCFA}
+
+% Encadre a filet lateral (question principale de l'introduction)
+\newtcolorbox{encadre}[1][]{enhanced,colback=white,colframe=darkgray,
+  boxrule=0pt,leftrule=3pt,arc=0pt,outer arc=0pt,left=3mm,right=3mm,top=1.5mm,bottom=1.5mm,
+  title={#1},fonttitle=\bfseries\small,coltitle=darkgray,colbacktitle=white,
+  attach title to upper={\ }}
+
+% Capture d'ecran encadree d'un filet gris
+\newcommand{\ecran}[2][0.92\linewidth]{%
+  {\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.5pt}%
+   \fcolorbox{ardoise!45}{white}{\includegraphics[width=#1,height=0.70\textheight,keepaspectratio]{#2}}}}
+
+% Tableaux : quadrillage noir, en-tete vert, texte blanc, lignes alternees
+\newcommand{\entete}{\rowcolor{darkgray}}
+\newcommand{\tete}[1]{\textcolor{white}{\bfseries #1}}
+\renewcommand{\arraystretch}{1.45}
+\setlength{\aboverulesep}{0pt}
+\setlength{\belowrulesep}{0pt}
+\setlength{\heavyrulewidth}{1pt}
+\setlength{\arrayrulewidth}{0.6pt}
+\arrayrulecolor{black}
+% Figures plus aerees
+\setlength{\intextsep}{16pt plus 4pt minus 2pt}
+\setlength{\abovecaptionskip}{8pt}
+
+% Pastilles de couleur (criteres)
+\definecolor{okvert}{HTML}{1E9E5A}
+\definecolor{kofrouge}{HTML}{C93A3A}
+\newcommand{\pastille}[1]{\tikz[baseline=-0.6ex]\fill[#1,draw=black,line width=0.4pt] (0,0) circle (1.6mm);}
+\newcommand{\oui}{\cellcolor{okvert!85}\textcolor{white}{\bfseries Oui}}
+\newcommand{\non}{\cellcolor{kofrouge!85}\textcolor{white}{\bfseries Non}}
+\usepackage{rotating}
+
+% Capture d'ecran : cadre provisoire si l'image n'existe pas encore
+\newcommand{\capture}[1]{%
+  \IfFileExists{#1}{\includegraphics[width=\linewidth]{#1}}{%
+    \fcolorbox{darkgray}{fondtab}{\parbox[c][5cm][c]{0.95\linewidth}{\centering
+      \sffamily\color{darkgray}Capture d'\'ecran \`a venir}}}}
+
+% ======================================================================
+%  HYPERLIENS (en dernier)
+% ======================================================================
+\usepackage[hidelinks,unicode]{hyperref}
+\hypersetup{pdftitle={Feu de pharmacie Angela et application O-Pharm - rapport final},
+  pdfauthor={Groupe 2 - Genie Informatique - ENSPY}}
+
+% ----------------------------------------------------------------------
+%  Sommaire de chapitre (bloc "Contenu"), repris du modele STI.
+%  Usage : \sommairechapitre juste apres le paragraphe d'introduction.
+% ----------------------------------------------------------------------
+\usepackage{etoc}
+\newcommand{\sommairechapitre}{%
+  \begingroup\small\SingleSpacing\setlength{\parskip}{0pt}%
+  \etocsetnexttocdepth{subsection}%
+  \etocsetstyle{section}{}{\leftskip1.5em\rightskip2.8em\parfillskip-\rightskip\hangindent2.9em\hangafter1\relax}
+    {\bfseries\makebox[2.9em][l]{\etocthelinkednumber}\etocthelinkedname\nobreak\leaders\hbox{\,.\,}\hfill\nobreak\makebox[2.8em][r]{\etocthelinkedpage}\par}{}%
+  \etocsetstyle{subsection}{}{\leftskip4.4em\rightskip2.8em\parfillskip-\rightskip\hangindent3.3em\hangafter1\relax}
+    {\makebox[3.3em][l]{\etocthelinkednumber}\etocthelinkedname\nobreak\leaders\hbox{\,.\,}\hfill\nobreak\makebox[2.8em][r]{\etocthelinkedpage}\par}{}%
+  \etocsettocstyle{\par\vspace{2ex}\noindent{\large\bfseries\color{darkgray}Contenu}\par\vspace{2pt}{\color{darkgray}\hrule height 0.6pt}\vspace{8pt}}
+    {\vspace{6pt}{\color{darkgray}\hrule height 0.6pt}\par}%
+  \localtableofcontents
+  \endgroup\clearpage}
+
+\renewcommand{\listfigurename}{Liste des figures}
+\renewcommand{\listtablename}{Liste des tableaux}
+\addto\captionsfrench{\renewcommand{\bibname}{R\'ef\'erences}}
+\bibintoc
+
+\graphicspath{{figures/final/}{figures/}{figures/captures/}{figures/conception/}{figures/proteus/}{figures/composants/}{logos/}}
+
+% ======================================================================
+\usepackage{etoolbox}
+\AtBeginEnvironment{table}{\rowcolors{2}{white}{fondtab}}
+\begin{document}
+% ======================================================================
+
+\frontmatter
+\pagenumbering{roman}
+\input{frontmatter/title}
+\input{frontmatter/resume}
+\input{frontmatter/abstract}
+
+\begin{SingleSpace}
+\renewcommand{\contentsname}{Table des mati\`eres}
+\markboth{Table des mati\`eres}{Table des mati\`eres}
+\tableofcontents*
+\clearpage
+\listoffigures*
+\addcontentsline{toc}{chapter}{Liste des figures}
+\clearpage
+\listoftables*
+\addcontentsline{toc}{chapter}{Liste des tableaux}
+\end{SingleSpace}
+\clearpage
+
+\input{frontmatter/sigles}
+
+\mainmatter
+\input{chapters/introduction}
+\input{chapters/chap1-analyse}
+\input{chapters/chap2-materiel}
+\input{chapters/chap3-application}
+\input{chapters/chap4-realisation}
+\input{chapters/conclusion}
+\input{chapters/references}
+
+\appendix
+\input{chapters/annexes}
+
+\end{document}

@@ -1,0 +1,56 @@
+%
+% file: conclusion.tex
+% Conclusion generale et perspectives. Chapitre non numerote.
+%
+
+\chapter*{Conclusion G\'en\'erale et Perspectives}
+\addcontentsline{toc}{chapter}{Conclusion G\'en\'erale et Perspectives}
+\markboth{Conclusion G\'en\'erale}{Conclusion G\'en\'erale}
+
+\initial{C}e projet avait pour but de réaliser un feu de pharmacie animé en logique
+câblée, piloté par une seule horloge, et un outil logiciel capable de produire sans
+erreur le contenu de ses mémoires. Les deux volets sont atteints.
+
+Côté matériel, le montage simulé sous Proteus associe une horloge de 1~kHz, deux
+compteurs 74HC4040 en cascade, un décodeur 74HC138, quatre EPROM 27C512 et quatre
+matrices 8$\times$8 réunies en un écran unique de 16$\times$16. L'adresse de 16~bits
+sert à trois choses à la fois~: ses bits rapides balaient les lignes, les deux
+suivants comptent les balayages d'une image, et les onze derniers choisissent
+l'image. Le feu affiche ainsi 2\,048~images de 32~ms, soit 65,5~secondes d'animation
+fluide à 31~images par seconde, sans aucun processeur. Le montage est passé par trois
+versions, du schéma d'origine à 16~images jusqu'à celui-ci.
+
+Côté logiciel, l'application \appli{} transforme l'outil de dessin initial en une
+plateforme en ligne pour une pharmacie~: comptes et rôles, catalogue animé de
+51~motifs dont deux spectacles de 65~s, aperçu fidèle, Studio avec outils de dessin,
+texte et dix effets, abonnements au paiement simulé, programmation horaire,
+gestion de l'équipe et administration du catalogue. Une animation arrive dans Proteus
+de deux façons~: d'un clic, grâce à un petit agent local, ou par le téléchargement des
+quatre fichiers \texttt{.BIN}. L'application est déployée sur Vercel et Render, avec
+une base PostgreSQL Neon. Les 204~fichiers produits pour le catalogue sont identiques,
+octet par octet, à ceux du générateur de référence, et la simulation affiche les
+motifs attendus. Tous les critères d'évaluation fixés au départ reçoivent une réponse
+positive.
+
+Ce travail nous a permis de relier concrètement des notions souvent vues
+séparément~: comptage binaire, décodage, adressage mémoire, multiplexage et
+persistance rétinienne d'un côté~; analyse des besoins, architecture logicielle,
+sécurité et ergonomie de l'autre. Il montre surtout qu'un format de données précis,
+partagé par le matériel et le logiciel, est la clé de leur cohérence.
+
+\section*{Perspectives}
+\addcontentsline{toc}{section}{Perspectives}
+
+\begin{itemize}
+  \item \textbf{Enrichir le catalogue}~: d'autres motifs saisonniers et un import
+  d'images ou de GIF dans le Studio.
+  \item \textbf{Réaliser le montage physique}~: programmer de vraies EPROM, ajouter
+  les résistances de limitation et les étages de puissance nécessaires à une croix de
+  vitrine.
+  \item \textbf{Varier la vitesse}~: un diviseur d'horloge sélectionnable permettrait
+  des animations plus lentes ou plus rapides, que l'application prendrait en compte.
+  \item \textbf{Passer à une offre payante d'hébergement}, sans mise en veille, et
+  brancher un véritable prestataire de paiement mobile.
+  \item \textbf{Programmer de vraies EPROM} directement depuis l'agent, à l'aide d'un
+  programmateur USB, en gardant l'action explicite de l'utilisateur.
+\end{itemize}

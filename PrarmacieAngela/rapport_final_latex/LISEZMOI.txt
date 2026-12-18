@@ -1,0 +1,21 @@
+Rapport final du projet "feu de pharmacie Angela" + application O-Pharm (Groupe 2, GI, ENSPY)
+==============================================================================================
+
+COMPILER (MiKTeX, sur ce poste)
+  latexmk -pdf main.tex          -> main.pdf (pdfLaTeX, 2 a 3 passes automatiques)
+  Sur Overleaf : Upload Project avec ce dossier zippe, Compiler = pdfLaTeX, Main document = main.tex.
+
+STRUCTURE
+  main.tex              preambule (couleurs vertes, en-tetes et sommaires de chapitre repris du modele STI),
+                        identite du rapport, ordre des chapitres
+  frontmatter/          page de garde (11 membres), resume, abstract, sigles
+  chapters/             introduction, chap1 a chap4, conclusion, references, annexes (A catalogue, B brochage, C agent)
+  figures/final/        captures REELLES : schema Proteus 27C512, zooms U1/U2/U3/U7, simulations,
+                        captures de l'application (locale, comptes de demonstration), apercus de motifs
+  figures/conception/   diagrammes draw.io exportes en PDF (architecture, workflow, chaine .BIN, cas d'utilisation, classes)
+  diagrammes/           generer_drawio.py -> architecture_o_pharm.drawio (5 pages)
+  logos/                logo ENSPY, logos des technologies
+
+MODIFIER UN DIAGRAMME
+  python diagrammes/generer_drawio.py, puis exporter la page voulue (index a partir de 0) :
+  "C:/Program Files/draw.io/draw.io.exe" -x -f pdf -p 0 --crop -o figures/conception/architecture_systeme.pdf diagrammes/architecture_o_pharm.drawio

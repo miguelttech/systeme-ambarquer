@@ -1,0 +1,34 @@
+%
+% file: resume.tex
+%
+
+\chapter*{R\'esum\'e}
+\addcontentsline{toc}{chapter}{R\'esum\'e}
+\markboth{R\'esum\'e}{R\'esum\'e}
+
+\initial{L}a croix lumineuse est le signe distinctif des officines. Dans le cadre du
+cours de \emph{Systèmes temps réel et embarqués}, nous avons conçu un \textbf{feu de
+pharmacie dynamique} en \textbf{logique câblée}, sans microcontrôleur, puis une
+application web, \textbf{\appli}, qui permet de choisir, de dessiner et de préparer
+les animations affichées par ce feu, celui de la Pharmacie Angela. Le montage, simulé
+sous Proteus~8.4, repose sur une horloge unique de 1~kHz, deux compteurs binaires
+74HC4040 en cascade, un décodeur 74HC138, quatre mémoires EPROM 27C512 et quatre
+matrices de 8$\times$8~LED assemblées en un écran unique de 16$\times$16. L'adresse
+de 16~bits produite par les compteurs balaie les lignes de l'écran et, dans le même
+temps, parcourt les images rangées en mémoire~: le feu affiche 2\,048~images de
+32~ms, soit 65,5~secondes d'animation fluide à 31~images par seconde. L'application
+\appli{} est un monolithe Next.js, déployé sur Vercel et Render, adossé à une base
+PostgreSQL Neon (SQLite hors ligne). Elle offre un catalogue de 51~motifs
+prévisualisés sur une croix virtuelle, un Studio de dessin avec texte et effets, des
+formules d'abonnement au paiement simulé, une programmation horaire avec mode garde
+et une administration du catalogue. Après contrôle des droits et de la
+compatibilité, elle génère les quatre fichiers \texttt{.BIN} et les envoie à Proteus
+d'un clic, par un agent local, ou les fait télécharger avec une notice. Les
+204~fichiers produits pour le catalogue sont identiques, octet par octet, à ceux de
+notre générateur de référence, et la simulation affiche les motifs attendus.
+
+\vspace{6mm}
+\noindent\textbf{Mots-clés~: feu de pharmacie, logique câblée, matrice LED,
+multiplexage, EPROM 27C512, 74HC4040, Proteus, Next.js, Neon, Vercel}
+
+\clearpage

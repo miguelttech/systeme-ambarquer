@@ -1,0 +1,416 @@
+% !TEX root = ../main.tex
+%
+% file: chap4-realisation.tex
+% Chapitre 4 : realisation, captures, publication dans Proteus, deploiement, tests et evaluation.
+%
+
+\chapter{R\'ealisation et r\'esultats}
+\label{chap:realisation}
+
+\initial{C}e chapitre présente ce qui a été réalisé et ce qui a été mesuré. Il
+commence par l'environnement technique. Il parcourt ensuite l'application dans
+l'ordre où un utilisateur la découvre, captures à l'appui. Il détaille la
+publication des fichiers dans Proteus, d'un clic ou par téléchargement, puis la mise
+en ligne. Il termine par les tests effectués, l'évaluation au regard des critères du
+chapitre~\ref{chap:analyse} et les limites. Toutes les captures de ce chapitre ont été
+prises sur l'application en fonctionnement, avec les comptes de démonstration.
+
+\sommairechapitre
+
+% ======================================================================
+\section{Environnement technique}
+% ======================================================================
+
+\newcommand{\logotech}[1]{\raisebox{-0.42\height}{\includegraphics[height=7mm]{logos/tech/#1}}}
+\newcommand{\logotechlarge}[1]{\raisebox{-0.42\height}{\includegraphics[width=16mm]{logos/tech/#1}}}
+\newcommand{\nomtech}[1]{{\sffamily\bfseries\small #1}}
+
+Le tableau~\ref{tab:outils} présente les technologies et les services employés.
+
+\begin{table}[H]
+\centering
+\caption{Technologies, services et outils utilisés}
+\label{tab:outils}
+\begin{SingleSpace}\small
+\renewcommand{\arraystretch}{1.7}
+\renewcommand{\tabularxcolumn}[1]{m{#1}}
+\begin{tabularx}{\linewidth}{|>{\centering\arraybackslash}m{1.9cm}|>{\bfseries}m{2.9cm}|>{\centering\arraybackslash}m{1.4cm}|X|}
+\hline
+\entete \tete{Logo} & \tete{Technologie} & \tete{Version} & \tete{Usage} \\ \hline
+\logotechlarge{nextjs} & Next.js et React & 16.2 / 19.2 & Cadriciel web~: pages, actions serveur, routes de génération \\ \hline
+\logotech{nodejs} & Node.js et TypeScript & 22 / 5.9 & Exécution du serveur~; langage typé de toute l'application \\ \hline
+\logotech{tailwind} & Tailwind CSS & 4.3 & Mise en forme, thème clair et sombre \\ \hline
+\nomtech{Neon} & PostgreSQL (Neon) & 17 & Base de données en ligne (Francfort), pilote \texttt{@neondatabase/serverless} \\ \hline
+\logotech{sqlite} & SQLite & 3 & Base locale dans un fichier, module \texttt{node:sqlite} \\ \hline
+\nomtech{Vercel} & Vercel & -- & Hébergement principal (région \texttt{fra1}) \\ \hline
+\nomtech{Render} & Render & -- & Hébergement de secours (Francfort), déployé depuis GitHub \\ \hline
+\logotech{proteus} & Proteus & 8.4 & Saisie du schéma et simulation du feu \\ \hline
+\logotech{python} & Python & 3 & Agent Proteus local, générateur de référence des fichiers et des motifs \\ \hline
+\logotech{drawio} & draw.io & -- & Diagrammes d'architecture, de workflow, de cas d'utilisation et de classes \\ \hline
+\end{tabularx}
+\end{SingleSpace}
+\end{table}
+
+L'application compte environ \textbf{5\,900~lignes} de TypeScript réparties en
+55~fichiers, dont 13~pages. L'agent Proteus est un script Python de 143~lignes, sans
+dépendance extérieure. Le code est publié sur GitHub, dans le dépôt
+\fichier{miguelttech/systeme-ambarquer}.
+
+% ======================================================================
+\section{Visite de l'application}
+% ======================================================================
+
+\subsection{Connexion}
+
+La page de connexion (figure~\ref{fig:connexion}) occupe tout l'écran avec une
+photographie réelle d'une croix de pharmacie à LED, prise à Paris par Daniel Stockman
+et publiée sous licence CC~BY-SA~2.0 sur Wikimedia Commons~\cite{photo-croix}~; le
+crédit est affiché sur la page. Le formulaire est placé à droite, sur un panneau
+translucide et flouté, à angles droits. Au-dessus du formulaire, une petite croix
+joue l'animation de démonstration \og Éveil de la croix \fg{}. Sur téléphone, la
+photographie passe en fond et le formulaire occupe la largeur de l'écran.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[c]{0.76\linewidth}\centering\ecran[\linewidth]{app_connexion.png}\end{minipage}\hfill
+\begin{minipage}[c]{0.21\linewidth}\centering\ecran[\linewidth]{app_connexion_mobile.png}\end{minipage}
+\caption{Page de connexion sur ordinateur (à gauche) et sur téléphone (à droite)}
+\label{fig:connexion}
+\end{figure}
+
+\subsection{Accueil et navigation}
+
+Une fois connecté, l'utilisateur arrive sur son tableau de bord
+(figure~\ref{fig:accueil})~: ce qui tourne sur sa croix, son abonnement, les
+nouveautés et l'activité récente. Un menu latéral donne accès au Studio, au
+catalogue, aux animations longues, aux favoris, aux créations, à \og Ma croix \fg{}, à
+la programmation, à l'abonnement et aux paramètres, puis aux neuf catégories. En bas
+du menu, un rappel indique la pharmacie et son montage (\og 27C512 · 65~s ·
+31~img/s \fg{}).
+
+\begin{figure}[H]
+\centering
+\ecran[0.82\linewidth]{app_accueil.png}
+\caption{Tableau de bord de la Pharmacie Angela}
+\label{fig:accueil}
+\end{figure}
+
+\subsection{Catalogue et fiche d'une animation}
+
+Le catalogue (figure~\ref{fig:catalogue}) se parcourt par catégorie, par recherche
+(insensible aux accents) et par tri~: popularité, nouveauté, prix. Chaque carte joue
+l'animation, rendue par le même moteur que les fichiers \texttt{.BIN}. Le filtre
+\og Animations longues \fg{} regroupe les deux spectacles de 65~s.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.49\linewidth}\centering\ecran[\linewidth]{app_catalogue.png}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\centering\ecran[\linewidth]{app_catalogue_type_longues.png}\end{minipage}
+\caption{Catalogue complet (à gauche) et filtre des animations longues (à droite)}
+\label{fig:catalogue}
+\end{figure}
+
+La fiche d'une animation (figure~\ref{fig:fiche}) montre l'aperçu en grand, en mode
+nuit, plein jour ou avant et après, le nombre d'images, la durée, la formule requise
+et le prix à l'unité. Deux vérifications sont affichées~: les droits (RG1) et la
+compatibilité avec le montage (RG2). Le bas de la fiche explique en trois étapes ce
+que fait l'application, puis propose les deux façons d'envoyer l'animation à la
+croix~: \og Publier dans Proteus \fg{} et \og Télécharger les fichiers .BIN (zip) \fg{}.
+
+\begin{figure}[H]
+\centering
+\ecran[0.80\linewidth]{app_catalogue_angela_spectacle_pharmacie_angela.png}
+\caption{Fiche du Spectacle Pharmacie Angela~: 2\,048 images de 32~ms, vérifications et envoi vers Proteus}
+\label{fig:fiche}
+\end{figure}
+
+\subsection{Le Studio}
+
+Le Studio (figure~\ref{fig:studio}) répond aux critères A1 et A2. La capture de gauche
+montre l'outil \emph{Texte}~: le mot \og GARDE \fg{} est posé sur deux lignes de la
+grille. Celle de droite montre l'onglet \emph{Effets}~: l'effet \og Zoom avant \fg{}
+est sélectionné, son aperçu tourne en haut à droite, et le bouton \og Ajouter à
+l'animation et lire \fg{} insère les 25~images calculées (0,8~s).
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.49\linewidth}\centering\ecran[\linewidth]{app_studio_texte.png}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\centering\ecran[\linewidth]{app_studio_effets.png}\end{minipage}
+\caption{Studio~: outil Texte (à gauche) et onglet Effets avec l'effet Zoom avant (à droite)}
+\label{fig:studio}
+\end{figure}
+
+\subsection{Ma croix}
+
+La page \og Ma croix \fg{} (figure~\ref{fig:macroix}) indique le projet Proteus
+détecté, son dossier, et la taille et la date des quatre fichiers \texttt{.BIN}. Elle
+permet de choisir parmi les trois montages et rappelle quel fichier va dans quelle
+EPROM. Quand l'application tourne en ligne, cette page affiche l'état de l'agent
+Proteus du poste~: présent ou absent.
+
+\begin{figure}[H]
+\centering
+\ecran[0.80\linewidth]{app_ma_croix.png}
+\caption{Ma croix~: fichiers du projet Proteus et choix du montage}
+\label{fig:macroix}
+\end{figure}
+
+\subsection{Abonnement et paiement simulé}
+
+La page \og Abonnement \fg{} présente les quatre formules, en mensuel ou en annuel
+avec $-15\,\%$, et l'achat d'une animation à l'unité. Le paiement est simulé en deux
+temps~: le gérant choisit MTN Mobile Money, Orange Money ou la carte et saisit son
+numéro~; l'application affiche un code de confirmation à recopier. La formule n'est
+activée qu'après cette confirmation (RG8). Un reçu s'affiche alors en haut de la page
+(figure~\ref{fig:abonnement}, à droite), et le paiement rejoint l'historique. Un
+paiement en attente peut être annulé.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.49\linewidth}\centering\ecran[\linewidth]{app_abonnement.png}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\centering\ecran[\linewidth]{app_paiement_confirme.png}\end{minipage}
+\caption{Formules d'abonnement (à gauche) et reçu après un paiement confirmé, en thème sombre (à droite)}
+\label{fig:abonnement}
+\end{figure}
+
+\subsection{Programmation, paramètres et administration}
+
+La page \og Programmation \fg{} montre ce qui doit être affiché en ce moment, un
+planning de la semaine sur 24~heures et le formulaire d'ajout d'un créneau. La
+capture montre trois créneaux de démonstration. Le \textbf{mode garde}, prioritaire
+sur le planning, s'active d'un clic. La même page assemble plusieurs animations en une
+séquence et en produit les quatre fichiers.
+
+Les paramètres regroupent le profil, le mot de passe, les informations de la
+pharmacie et l'équipe~: le gérant y ajoute ou retire des employés. L'administrateur
+dispose d'une page à part~: statistiques (pharmacies, utilisateurs, fichiers générés,
+revenus simulés), catalogue avec la formule et le prix de chaque animation,
+pharmacies et derniers paiements. Un prix modifié est enregistré aussitôt et le
+catalogue est rafraîchi.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.49\linewidth}\centering\ecran[\linewidth]{app_programmation.png}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\centering\ecran[\linewidth]{app_parametres.png}\end{minipage}
+\caption{Programmation avec trois créneaux (à gauche) et paramètres de la pharmacie (à droite)}
+\label{fig:programmation}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.49\linewidth}\centering\ecran[\linewidth]{app_admin.png}\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\centering\ecran[\linewidth]{app_admin_prix.png}\end{minipage}
+\caption{Administration~: statistiques et catalogue (à gauche), modification d'un prix (à droite)}
+\label{fig:admin}
+\end{figure}
+
+% ======================================================================
+\section{Mettre une animation dans Proteus}
+\label{sec:chargement}
+% ======================================================================
+
+L'application propose deux chemins, au choix de l'utilisateur
+(figure~\ref{fig:fiche}).
+
+\subsection{Par un clic~: \og Publier dans Proteus \fg{}}
+
+Sur le poste où Proteus est installé, on lance une fois l'agent~:
+\begin{center}
+\texttt{outils\textbackslash agent\_proteus.cmd}
+\end{center}
+L'agent écoute sur \texttt{http://127.0.0.1:8765}. La page de l'application le
+détecte (requête \texttt{GET /etat}, délai d'attente de 1,5~s) et active le bouton
+\og Publier dans Proteus \fg{}. Au clic~:
+\begin{enumerate}
+  \item le serveur vérifie les droits et la compatibilité, génère les quatre
+  fichiers et les renvoie au navigateur, encodés en base~64~;
+  \item le navigateur les transmet à l'agent (\texttt{POST /publier})~;
+  \item l'agent écrit \fichier{U3\_HG.BIN}, \fichier{U4\_HD.BIN}, \fichier{U5\_BG.BIN}
+  et \fichier{U6\_BD.BIN} dans le dossier du projet, puis relance la simulation
+  Proteus~;
+  \item le serveur enregistre la génération dans l'historique, avec le mode
+  \og agent \fg{}.
+\end{enumerate}
+
+Quand l'application tourne sur le poste lui-même (\texttt{npm run dev}), le serveur
+écrit directement les fichiers dans le dossier \fichier{proteus/}, sans passer par
+l'agent.
+
+\subsection{Par téléchargement}
+
+Le bouton \og Télécharger les fichiers .BIN (zip) \fg{} fournit une archive contenant
+les quatre fichiers et une notice. Pour les charger à la main~:
+
+\begin{enumerate}
+  \item copier les quatre fichiers dans le dossier du projet Proteus~;
+  \item double-cliquer sur chaque EPROM et indiquer son fichier dans le champ
+  \emph{Image File}~: U3~$\rightarrow$~HG, U4~$\rightarrow$~HD, U5~$\rightarrow$~BG,
+  U6~$\rightarrow$~BD~;
+  \item arrêter puis relancer la simulation~: les EPROM ne relisent leurs fichiers
+  qu'au démarrage.
+\end{enumerate}
+
+Le projet \fichier{feu\_pharmacie.pdsprj} pointe déjà vers ces quatre noms~: il suffit
+de remplacer les fichiers. Les fichiers d'un montage ne conviennent pas aux autres~;
+la notice le rappelle.
+
+% ======================================================================
+\section{Mise en ligne}
+\label{sec:deploiement}
+% ======================================================================
+
+L'application est en ligne aux adresses du tableau~\ref{tab:deploiement}.
+
+\begin{table}[H]
+\centering
+\caption{Services de mise en ligne}
+\label{tab:deploiement}
+\begin{SingleSpace}\small
+\begin{tabularx}{\linewidth}{|>{\bfseries}l|l|X|}
+\hline
+\entete \tete{Service} & \tete{Adresse ou identifiant} & \tete{Rôle} \\ \hline
+Vercel & \url{https://o-pharm.vercel.app} & Adresse principale, région Francfort (\texttt{fra1}) \\ \hline
+Render & \url{https://o-pharm.onrender.com} & Adresse de secours, offre gratuite (mise en veille après inactivité) \\ \hline
+Neon & projet \texttt{o-pharm} & Base PostgreSQL~17, région \texttt{aws-eu-central-1} \\ \hline
+GitHub & \texttt{miguelttech/systeme-ambarquer} & Code source~; Render se redéploie à chaque envoi sur \texttt{main} \\ \hline
+\end{tabularx}
+\end{SingleSpace}
+\end{table}
+
+Le même code sert les trois environnements~: quand la variable
+\texttt{DATABASE\_URL} est présente, \fichier{lib/db.ts} utilise Neon~; sinon, il crée
+une base SQLite locale. Au premier démarrage, la base est créée et remplie~: neuf
+tables, les 51~motifs, deux pharmacies et quatre comptes de démonstration. Sur Neon,
+ce remplissage a pris 72~s. Pour ne pas renvoyer les motifs à chaque démarrage, le
+serveur compare l'empreinte MD5 des trames déjà enregistrées et n'envoie que ce qui a
+changé. Le catalogue est ensuite gardé 60~s en mémoire par instance du serveur.
+
+Les comptes de démonstration utilisent tous le mot de passe \texttt{demo1234}~:
+\begin{itemize}
+  \item \texttt{gerant@o-pharm.cm}~: gérant de la Pharmacie Angela (formule Premium,
+  montage 27C512)~;
+  \item \texttt{employe@o-pharm.cm}~: employé de la Pharmacie Angela~;
+  \item \texttt{gare@o-pharm.cm}~: gérant de la Pharmacie de la Gare (formule
+  Gratuite)~;
+  \item \texttt{admin@o-pharm.cm}~: administrateur de la plateforme.
+\end{itemize}
+
+% ======================================================================
+\section{Tests et vérifications}
+% ======================================================================
+
+Le tableau~\ref{tab:tests} résume les tests effectués et leur résultat réel.
+
+\begin{table}[H]
+\centering
+\caption{Tests effectués et résultats}
+\label{tab:tests}
+\begin{SingleSpace}\small
+\begin{tabularx}{\linewidth}{|>{\bfseries}p{3.4cm}|X|>{\centering\arraybackslash}p{1.6cm}|}
+\hline
+\entete \tete{Test} & \tete{Méthode et résultat} & \tete{Verdict} \\ \hline
+Exactitude des fichiers & Les 51~motifs ont été encodés en montage 27C512 par l'application (TypeScript) et par le générateur Python de référence (\fichier{animations/moteur.py}), écrit séparément. \textbf{204~fichiers comparés octet par octet, aucun écart.} & \oui \\ \hline
+Fichiers dans Proteus & Les quatre fichiers chargés dans le projet Proteus (spectacle \emph{Nuit de garde}) sont identiques à ceux que l'application génère pour ce motif. & \oui \\ \hline
+Simulation & Le Spectacle Pharmacie Angela (2\,048~images) est joué sous Proteus~; 44~vues relevées entre 4,75 et 58,65~s (figure~\ref{fig:spectacle}). & \oui \\ \hline
+Agent Proteus & Sur un dossier de test~: requête préliminaire CORS acceptée, 4~fichiers de 64~Ko écrits, simulation relancée~; requête venant d'une origine étrangère refusée (code~403). & \oui \\ \hline
+Parcours complet (local) & Script de navigation automatisée~: connexion (mauvais puis bon mot de passe), abonnement Essentiel (numéro invalide, code faux, confirmation), achat à l'unité puis archive zip, annulation d'un paiement en attente, retour en formule Gratuite, ajout et retrait d'un employé, tableau d'administration, modification d'un prix. & \oui \\ \hline
+Pages (local) & Toutes les pages répondent (code 200) pour le gérant et l'administrateur~; l'archive zip d'un spectacle pèse 263~Ko. & \oui \\ \hline
+Pages (en ligne) & Avec une session de test sur Vercel~: accueil, catalogue, Ma croix, programmation et abonnement répondent (code 200). & \oui \\ \hline
+Droits & Une pharmacie en formule Gratuite qui demande un motif Premium est refusée (code 403)~; les pages réservées redirigent les autres rôles. & \oui \\ \hline
+Code & Le compilateur TypeScript ne signale aucune erreur~; la construction de production (\texttt{next build}) réussit. & \oui \\ \hline
+\end{tabularx}
+\end{SingleSpace}
+\end{table}
+
+Deux points restent à surveiller. Depuis notre connexion, le premier chargement d'une
+page en ligne après une période d'inactivité est lent (démarrage à froid du serveur et
+de la base)~; une fois chauds, le catalogue arrive en environ 5~s (85~Ko compressés).
+Lors du parcours automatisé en ligne, trois étapes (annulation d'un paiement, ajout
+d'un créneau, retour à la page de connexion) ont dépassé le délai d'attente du script~;
+les pages correspondantes répondent pourtant normalement quand on les ouvre.
+
+% ======================================================================
+\section{Évaluation au regard des critères}
+% ======================================================================
+
+Le tableau~\ref{tab:criteres} reprend chacun des critères fixés au
+chapitre~\ref{chap:analyse} et indique la preuve correspondante. La couleur de la
+case \og Réponse \fg{} suit la légende du tableau~\ref{tab:legende}.
+
+\begin{table}[H]
+\centering
+\caption{Légende des réponses}
+\label{tab:legende}
+\begin{SingleSpace}\small
+\begin{tabular}{|c|l|}
+\hline
+\entete \tete{Couleur} & \tete{Signification} \\ \hline
+\pastille{okvert} & Oui~: le critère est satisfait \\ \hline
+\pastille{kofrouge} & Non~: le critère n'est pas satisfait \\ \hline
+\end{tabular}
+\end{SingleSpace}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Réponses aux critères d'évaluation}
+\label{tab:criteres}
+\begin{SingleSpace}\small
+\begin{tabularx}{\linewidth}{|>{\bfseries}p{0.8cm}|X|>{\centering\arraybackslash}p{1.1cm}|>{\raggedright\arraybackslash}p{4.1cm}|}
+\hline
+\entete \tete{N\textsuperscript{o}} & \tete{Critère} & \tete{Réponse} & \tete{Preuve} \\ \hline
+E1 & Le système affiche-t-il correctement une image sur la matrice 16$\times$16~? & \oui & Fig.~\ref{fig:ecran}, \ref{fig:sim-debut} \\ \hline
+E2 & Les données en mémoire sont-elles correctement interprétées~? & \oui & Tab.~\ref{tab:octets}, fig.~\ref{fig:spectacle} \\ \hline
+E3 & L'animation est-elle dynamique~? & \oui & 2\,048 images à 31~images/s \\ \hline
+E4 & Le système fonctionne-t-il avec une seule horloge~? & \oui & DCLOCK unique, U7 cadencé par U1 \\ \hline
+E5 & Le montage est-il fonctionnel et simulé sous Proteus~? & \oui & Fig.~\ref{fig:schema-final}, \ref{fig:spectacle} \\ \hline
+A1 & L'application permet-elle de dessiner une image 16$\times$16~? & \oui & Studio, fig.~\ref{fig:studio} \\ \hline
+A2 & L'utilisateur peut-il définir une animation~? & \oui & Images, effets, texte, fig.~\ref{fig:studio} \\ \hline
+A3 & Les fichiers produits sont-ils exploitables par le système~? & \oui & 204~fichiers identiques, simulation \\ \hline
+A4 & L'application est-elle simple à installer et à utiliser~? & \oui & En ligne, sans installation~; publication en un clic \\ \hline
+\end{tabularx}
+\end{SingleSpace}
+\end{table}
+
+% ======================================================================
+\section{État d'avancement et limites}
+% ======================================================================
+
+Tous les critères sont satisfaits~; le tableau~\ref{tab:avancement} fait le point sur
+les fonctions de l'application.
+
+\begin{table}[H]
+\centering
+\caption{État d'avancement des fonctions de l'application}
+\label{tab:avancement}
+\begin{SingleSpace}\small
+\begin{tabularx}{\linewidth}{|>{\bfseries}p{4.2cm}|>{\centering\arraybackslash}p{2cm}|X|}
+\hline
+\entete \tete{Fonction} & \tete{État} & \tete{Commentaire} \\ \hline
+Comptes, rôles, sessions & Réalisé & Connexion, inscription, déconnexion \\ \hline
+Catalogue, recherche, favoris & Réalisé & 51~motifs, 9~catégories, tri, animations longues \\ \hline
+Aperçu fidèle & Réalisé & Nuit, plein jour, avant et après \\ \hline
+Studio & Réalisé & 8 outils, 10 effets, texte, jusqu'à 512 images \\ \hline
+Publication dans Proteus & Réalisé & Clic direct (agent local) ou archive zip \\ \hline
+Ma croix & Réalisé & 3 montages, état de l'agent, historique \\ \hline
+Abonnements et paiement simulé & Réalisé & 4 formules, achat à l'unité, reçu, annulation \\ \hline
+Programmation, séquences & Réalisé & Planning 24~h, mode garde, séquences \\ \hline
+Paramètres, équipe, administration & Réalisé & Profil, mot de passe, employés, prix du catalogue \\ \hline
+Mise en ligne & Réalisé & Vercel, Render, Neon \\ \hline
+\end{tabularx}
+\end{SingleSpace}
+\end{table}
+
+Les principales limites sont les suivantes~:
+\begin{itemize}
+  \item le feu n'a été validé qu'en \textbf{simulation}~; un montage réel
+  demanderait de programmer physiquement les EPROM et d'ajouter des résistances de
+  limitation de courant~;
+  \item l'écran est \textbf{monochrome}~; la cadence maximale (31~images/s) et la
+  durée de la boucle (65,5~s) sont fixées par l'horloge et la taille des mémoires~;
+  \item le clic direct exige que l'agent tourne sur le poste Proteus~; sans lui, le
+  chargement se fait par l'archive~;
+  \item les hébergements gratuits se mettent en veille~: le premier accès après une
+  pause est lent~;
+  \item les paiements restent simulés.
+\end{itemize}

@@ -1,0 +1,36 @@
+%
+% file: abstract.tex
+%
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+\markboth{Abstract}{Abstract}
+
+\begin{otherlanguage}{english}
+\initial{T}he illuminated green cross is the emblem of pharmacies. As part of the
+\emph{Real-Time and Embedded Systems} course, we designed a \textbf{dynamic pharmacy
+sign} built with \textbf{hard-wired logic} only, without any microcontroller, together
+with a web application, \textbf{\appli}, used to choose, draw and prepare the
+animations it displays, here for the Pharmacie Angela. The circuit, simulated in
+Proteus~8.4, relies on a single 1~kHz clock, two cascaded 74HC4040 binary counters, a
+74HC138 decoder, four 27C512 EPROMs and four 8$\times$8 LED matrices forming a single
+16$\times$16 display. The 16-bit address produced by the counters scans the rows of
+the display while stepping through the frames stored in memory: the sign plays
+2\,048~frames of 32~ms, i.e. 65.5~seconds of smooth animation at 31~frames per
+second. \appli{} is a monolithic Next.js application deployed on Vercel and Render,
+backed by a Neon PostgreSQL database (SQLite when offline). It provides a catalogue of
+51~patterns previewed on a virtual cross, a drawing studio with text and effects,
+subscription plans with simulated payment, time-based scheduling with an on-duty
+mode, and catalogue administration. After checking access rights and hardware
+compatibility, it generates the four \texttt{.BIN} files and either sends them to
+Proteus in one click, through a small local agent, or lets the user download them
+with instructions. The 204~files generated for the catalogue are byte-for-byte
+identical to those of our reference generator, and the simulation shows the expected
+patterns.
+
+\vspace{6mm}
+\noindent\textbf{Keywords: pharmacy sign, hard-wired logic, LED matrix,
+multiplexing, 27C512 EPROM, 74HC4040, Proteus, Next.js, Neon, Vercel}
+\end{otherlanguage}
+
+\clearpage

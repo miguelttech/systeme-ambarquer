@@ -1,0 +1,233 @@
+% !TEX root = ../main.tex
+%
+% file: chap1-analyse.tex
+% Chapitre 1 : description du projet, analyse des besoins, notions de base.
+%
+
+\chapter{Analyse des besoins et notions de base}
+\label{chap:analyse}
+
+\initial{C}e chapitre précise ce que le système doit faire avant de décrire comment
+il le fait. Nous commençons par une présentation générale du projet tel qu'il nous a
+été confié. Nous traduisons ensuite cette demande en besoins fonctionnels, pour le feu
+comme pour l'application, puis en besoins non fonctionnels. Nous fixons alors les
+critères qui serviront à juger le résultat, et nous terminons par un rappel des
+notions d'électronique numérique sur lesquelles repose tout le montage.
+
+\sommairechapitre
+
+% ======================================================================
+\section{Description du projet}
+% ======================================================================
+
+Le projet consiste à réaliser un \textbf{feu de pharmacie dynamique} à partir de
+\textbf{matrices à LED}, de \textbf{mémoires} et de \textbf{compteurs}. Les images à
+afficher sont stockées en mémoire sous forme de données binaires. Un compteur
+parcourt ces données séquentiellement~: à chaque incrémentation, il désigne une case
+mémoire précise, qui correspond à une partie d'une trame de l'animation. Les données
+lues sont dirigées vers les matrices, qui affichent le motif lumineux. En faisant
+défiler les trames, le système produit une animation.
+
+Le projet associe donc un système électronique simple mais structuré et un outil
+logiciel de génération de données. Il doit démontrer la cohérence entre la
+conception logique, le stockage de l'information et l'affichage visuel.
+
+% ======================================================================
+\section{Besoins fonctionnels}
+% ======================================================================
+
+\subsection{Système embarqué}
+
+Le système embarqué est le cœur du feu. Il doit~:
+\begin{itemize}
+  \item afficher une image, puis une animation, sur une matrice LED 16$\times$16~;
+  \item lire ses images dans des mémoires chargées à partir de fichiers binaires~;
+  \item enchaîner les trames en boucle, sans perte de synchronisation entre le
+  balayage des lignes et le changement d'image.
+\end{itemize}
+
+\subsection{Application O-Pharm}
+
+L'analyse des besoins de l'application, menée avec le dossier de conception UX/UI,
+compte 32~besoins fonctionnels (BF1 à BF32). Le tableau~\ref{tab:bf} les regroupe par
+domaine. Les besoins liés à un microcontrôleur (génération et compilation d'un
+programme Arduino) ont été remplacés, après notre décision de rester en logique
+câblée, par la \textbf{génération des quatre fichiers \texttt{.BIN}}.
+
+\begin{table}[H]
+\centering
+\caption{Besoins fonctionnels de l'application, regroupés par domaine}
+\label{tab:bf}
+\begin{SingleSpace}\small
+\begin{tabularx}{\linewidth}{|>{\bfseries}p{3.1cm}|X|>{\centering\arraybackslash}p{1.6cm}|}
+\hline
+\entete \tete{Domaine} & \tete{Besoins principaux} & \tete{Réf.} \\ \hline
+Comptes & s'inscrire, se connecter, gérer sa pharmacie et son équipe & BF1--BF5 \\ \hline
+Catalogue & nouveautés, parcours, recherche et filtres, aperçu fidèle, fiche d'animation & BF6--BF11 \\ \hline
+Création & éditeur de motifs LED par LED, séquence d'images, aperçu en direct, enregistrer et modifier ses créations, validation matérielle & BF12--BF16 \\ \hline
+Fichiers & générer les 4 fichiers \texttt{.BIN}, les \textbf{publier dans Proteus d'un clic} ou les télécharger avec la notice de chargement, historique des générations & BF17--BF23 \\ \hline
+Abonnements & formules, souscription et paiement (simulé), blocage des animations non incluses & BF24--BF29 \\ \hline
+Administration & catalogue, utilisateurs, formules et tarifs & BF30--BF32 \\ \hline
+\end{tabularx}
+\end{SingleSpace}
+\end{table}
+
+\subsection{Règles de gestion}
+
+Les règles de gestion encadrent ces fonctions. Le tableau~\ref{tab:rg} les énonce~;
+nous les citerons par leur numéro dans la suite du rapport.
+
+\begin{table}[H]
+\centering
+\caption{Règles de gestion retenues}
+\label{tab:rg}
+\begin{SingleSpace}\small
+\begin{tabularx}{\linewidth}{|>{\bfseries\color{darkgray}}p{1.2cm}|X|}
+\hline
+\entete \tete{Règle} & \tete{Énoncé} \\ \hline
+RG1 & Chaque animation du catalogue est associée à une formule minimale~; une pharmacie y accède si sa formule est égale ou supérieure, ou si elle a acheté l'animation à l'unité. \\ \hline
+RG2 & Toute animation est validée par rapport au matériel avant génération (16$\times$16~LED, nombre d'images autorisé par le montage)~; en cas d'échec, la génération est refusée avec le motif. \\ \hline
+RG5 & Chaque génération de fichiers crée une entrée d'historique. \\ \hline
+RG6 & Une création n'est visible que par la pharmacie qui l'a réalisée. \\ \hline
+RG7 & Tout paramètre reçu du navigateur est validé (type, bornes) avant usage. \\ \hline
+RG8 & Un abonnement n'est activé qu'après confirmation du paiement. \\ \hline
+\end{tabularx}
+\end{SingleSpace}
+\end{table}
+
+% ======================================================================
+\section{Besoins non fonctionnels}
+% ======================================================================
+
+Pour le système embarqué~:
+\begin{itemize}
+  \item une \textbf{seule horloge} synchronise le compteur, la lecture des mémoires et
+  l'affichage~;
+  \item \textbf{quatre matrices 8$\times$8} forment l'écran 16$\times$16, qui doit être
+  perçu comme une image unique, sans séparation visible~;
+  \item l'image doit être \textbf{stable} à l'œil~: le balayage des lignes doit être
+  assez rapide pour exploiter la persistance rétinienne.
+\end{itemize}
+
+Pour l'application~:
+\begin{itemize}
+  \item \textbf{disponibilité}~: l'application doit être utilisable en ligne, depuis
+  un simple navigateur, sans installation chez la pharmacie~; elle doit aussi pouvoir
+  tourner sur un poste isolé, avec une base dans un fichier~;
+  \item \textbf{simplicité d'usage}~: obtenir un motif en trois gestes (choisir,
+  prévisualiser, appliquer), interface en français, thème clair et sombre,
+  utilisable sur ordinateur et sur téléphone~;
+  \item \textbf{fidélité}~: l'aperçu affiché doit être produit à partir des mêmes
+  données que les fichiers \texttt{.BIN}~;
+  \item \textbf{exactitude}~: les fichiers produits doivent être identiques à ceux d'un
+  générateur de référence vérifié en simulation~;
+  \item \textbf{sécurité}~: mots de passe hachés, sessions protégées, droits
+  vérifiés côté serveur, paiements simulés sans aucune donnée bancaire réelle.
+\end{itemize}
+
+% ======================================================================
+\section{Critères d'évaluation}
+% ======================================================================
+
+Afin de juger le résultat de façon synthétique, nous avons retenu des critères sous
+forme de questions fermées, auxquelles on répond par \emph{oui} ou par \emph{non}. Le
+chapitre~\ref{chap:realisation} y répondra.
+
+\begin{multicols}{2}
+\textbf{\color{darkgray}Système embarqué}
+\begin{enumerate}[label=E\arabic*.]
+  \item Le système affiche-t-il correctement une image sur la matrice 16$\times$16~?
+  \item Les données en mémoire sont-elles correctement interprétées~?
+  \item L'animation est-elle dynamique~?
+  \item Le système fonctionne-t-il avec une seule horloge~?
+  \item Le montage est-il fonctionnel et simulé sous Proteus~?
+\end{enumerate}
+\columnbreak
+\textbf{\color{darkgray}Application}
+\begin{enumerate}[label=A\arabic*.]
+  \item Permet-elle de dessiner une image sur une grille 16$\times$16~?
+  \item L'utilisateur peut-il définir une animation~?
+  \item Les fichiers produits sont-ils exploitables par le système embarqué~?
+  \item L'application est-elle simple à installer et à utiliser~?
+\end{enumerate}
+\end{multicols}
+
+% ======================================================================
+\section{Notions d'électronique numérique}
+\label{sec:notions}
+% ======================================================================
+
+\subsection{L'horloge et le compteur binaire 74HC4040}
+
+L'horloge produit un signal carré~; le 74HC4040 avance à chaque passage de 1 à 0
+(\emph{front descendant}). Réglée à \textbf{1~kHz}, elle donne un top toutes les millisecondes.
+
+Le \textbf{74HC4040} compte ces tops et présente le résultat en binaire sur
+12~sorties Q0 à Q11. Q0 change à chaque top~; chaque sortie suivante va deux fois moins
+vite que la précédente~: Q1 change tous les 2~tops, Q2 tous les 4, Q8 tous les 256.
+Après $2^{12} = 4\,096$~tops, le compteur revient à zéro. L'entrée MR (\emph{Master
+Reset}) le remet à zéro lorsqu'elle vaut~1.
+
+\begin{synthese}[Idée centrale du projet]
+Un compteur fournit à la fois des signaux \textbf{rapides} (Q0--Q2) et des signaux
+\textbf{lents} (Q5 et au-delà). Les bits rapides servent à \emph{balayer les lignes} de
+l'écran, les bits lents à \emph{changer d'image}. En cascadant deux 74HC4040, on
+obtient 16~bits d'adresse, donc 65\,536 positions.
+\end{synthese}
+
+\subsection{Le décodeur 74HC138}
+
+Le \textbf{74HC138} reçoit un nombre de 3~bits sur ses entrées A, B, C et active une
+seule de ses huit sorties Y0 à Y7, en la mettant à~0 (sorties actives à l'état bas).
+Pour la combinaison $\ell$ (de 0 à 7), seule la sortie Y$_\ell$ vaut~0. Il ne fonctionne que s'il est validé~: dans le modèle Proteus, E1 doit être à~1 et E2,
+E3 à~0.
+
+
+\subsection{La mémoire EPROM 27C512}
+
+Une EPROM garde son contenu sans alimentation. On peut la voir comme une armoire de
+\textbf{65\,536~tiroirs numérotés}~: le numéro du tiroir est l'\textbf{adresse},
+présentée sur A0 à A15 (16~bits)~; chaque tiroir contient un \textbf{octet}, qui sort
+sur D0 à D7. Pour une lecture permanente, CE et OE/VPP sont reliés à la masse. Dans
+Proteus, le contenu d'une 27C512 est un simple fichier binaire de 65\,536~octets
+(64~Ko), désigné dans le champ \emph{Image File} de ses propriétés. Le montage
+d'origine utilisait des 27C64, huit fois plus petites (8\,192~octets, A0 à A12).
+
+\subsection{La matrice LED 8$\times$8 et le multiplexage}
+
+Une matrice 8$\times$8 contient 64~LED mais seulement 16~broches~: les LED d'une même
+ligne partagent un fil, celles d'une même colonne aussi. Dans le composant Proteus
+\textsc{matrix-8x8-green}, les broches A à H sont les \textbf{lignes}, actives à~0, et
+les broches 1 à 8 sont les \textbf{colonnes}, actives à~1. Une LED s'allume lorsque sa
+ligne est à~0 \emph{et} sa colonne à~1.
+
+On ne peut donc pas afficher n'importe quel dessin d'un coup~: on allume \textbf{une
+seule ligne à la fois}, en présentant sur les colonnes le motif de cette ligne, puis
+la suivante, et ainsi de suite. Les huit lignes défilent en 8~ms, soit 125~fois par
+seconde~: l'œil, trop lent pour percevoir le clignotement, voit l'image complète.
+C'est la \textbf{persistance rétinienne}.
+
+Le tableau~\ref{tab:composants} récapitule les composants du montage, avec leur
+image et leur rôle.
+
+\begin{table}[H]
+\centering
+\caption{Composants du montage et rôle de chacun}
+\label{tab:composants}
+\begin{SingleSpace}\small
+\newcommand{\imgcomp}[2][9mm]{\raisebox{-0.45\height}{\includegraphics[height=#1,width=2.6cm,keepaspectratio]{#2}}}
+\renewcommand{\arraystretch}{1.9}
+\renewcommand{\tabularxcolumn}[1]{m{#1}}
+\begin{tabularx}{\linewidth}{|>{\centering\arraybackslash}m{2.8cm}|>{\bfseries}m{3.2cm}|X|}
+\hline
+\entete \tete{Image} & \tete{Composant} & \tete{Rôle dans le montage} \\ \hline
+\imgcomp{horloge_signal.png} & DCLOCK (1~kHz) & Horloge unique~: donne le rythme de tout le système. \\ \hline
+\imgcomp[8mm]{puce_4040.png} & 74HC4040 (U1) & Compteur 12~bits~: Q0--Q2 vers le décodeur (balayage), Q0--Q11 vers les adresses A0--A11 des EPROM. \\ \hline
+\imgcomp[8mm]{puce_138.png} & 74HC138 (U2) & Décodeur 3 vers 8~: active une ligne à la fois sur les quatre matrices. \\ \hline
+\imgcomp[8mm]{puce_27c512.png} & 27C512 $\times$ 4 (U3--U6) & Une mémoire par quart d'écran~: fournit, pour la ligne active, les colonnes à allumer. \\ \hline
+\imgcomp[12mm]{matrice8x8.png} & MATRIX-8X8-GREEN $\times$ 4 & Les quatre quarts de l'écran 16$\times$16. \\ \hline
+\imgcomp[8mm]{logicstate.png} & LOGICSTATE $\times$ 2 & Validation du décodeur (E1 = 1) et remise à zéro du compteur (MR = 0). \\ \hline
+\imgcomp[8mm]{puce_4040.png} & 74HC4040 (U7) & Second compteur, cadencé par Q11 de U1~: Q0--Q3 vers A12--A15, soit 2\,048~images de 32~ms. \\ \hline
+\end{tabularx}
+\end{SingleSpace}
+\end{table}
