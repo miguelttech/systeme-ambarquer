@@ -99,13 +99,14 @@ La figure~\ref{fig:archi} présente l'architecture générale du système, réal
 
 \paragraph{Pourquoi un agent local~?} Un site hébergé sur Internet ne peut pas écrire sur le disque de l'utilisateur. La publication \og d'un clic \fg{} passe donc par l'agent~: le serveur prépare les fichiers, le navigateur les remet à l'agent, qui est le seul à toucher au dossier Proteus. L'agent n'accepte que les demandes venant de l'application (adresses locales, \fichier{*.vercel.app} et \fichier{*.onrender.com}) et refuse les autres. Sans agent, l'utilisateur garde le téléchargement de l'archive.
 
-\section{Workflow général~: obtenir un motif sur sa croix}
+\clearpage
+\section[Workflow général]{Workflow général~: obtenir un motif sur sa croix}
 
 La figure~\ref{fig:workflow} décrit le parcours complet d'une pharmacie qui veut afficher un motif, réparti entre trois couloirs~: l'utilisateur, l'application et le poste de simulation.
 
-\begin{figure}[p]
+\begin{figure}[H]
 \centering
-\includegraphics[width=\linewidth,height=0.92\textheight,keepaspectratio]{workflow.png}
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{workflow.png}
 \caption{Workflow général d'obtention d'un motif, du choix dans l'application à l'affichage dans Proteus (draw.io)}
 \label{fig:workflow}
 \end{figure}
@@ -121,14 +122,15 @@ Le parcours se lit ainsi~:
   \item La croix affiche l'animation dans Proteus.
 \end{enumerate}
 
+\clearpage
 \section{Diagramme de classes métier}
 \label{sec:classes}
 
 Le diagramme de classes de la figure~\ref{fig:classes} décrit les objets métier manipulés par \appli{} et leurs relations. Il reprend les neuf tables de la base de données.
 
-\begin{figure}[p]
+\begin{figure}[H]
 \centering
-\includegraphics[width=\linewidth,height=0.9\textheight,keepaspectratio]{classes-metier.png}
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{classes-metier.png}
 \caption{Diagramme de classes métier de l'application \appli{} (draw.io)}
 \label{fig:classes}
 \end{figure}
