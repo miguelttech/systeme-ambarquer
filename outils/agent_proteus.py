@@ -1,9 +1,9 @@
 """
-Agent local O-Pharm : relie la version en ligne de l'application (Vercel) au projet Proteus de ce PC.
+Agent local Pharmacie Angela : relie la version en ligne de l'application (Vercel) au projet Proteus de ce PC.
 
 Le navigateur ne peut pas écrire sur le disque et le serveur en ligne ne voit pas votre ordinateur.
 Ce petit serveur, lancé sur votre PC, écoute uniquement sur 127.0.0.1 : quand vous cliquez sur
-« Publier dans Proteus » dans O-Pharm, la page lui envoie les 4 fichiers .BIN, il les écrit à côté de
+« Publier dans Proteus » dans Pharmacie Angela, la page lui envoie les 4 fichiers .BIN, il les écrit à côté de
 feu_pharmacie.pdsprj puis relance la simulation (outils/proteus.py relancer).
 
     python outils/agent_proteus.py              (ou double-clic sur outils/agent_proteus.cmd)
@@ -133,7 +133,7 @@ def main() -> None:
     a = p.parse_args()
     Agent.dossier = os.path.abspath(a.dossier)
     e = etat(Agent.dossier)
-    print("Agent O-Pharm prêt.")
+    print("Agent Pharmacie Angela prêt.")
     print(f"  Projet : {e['projet'] or 'AUCUN .pdsprj trouvé'}  ({Agent.dossier})")
     print(f"  Adresse : http://127.0.0.1:{a.port}  (laisser cette fenêtre ouverte, Ctrl+C pour arrêter)")
     ThreadingHTTPServer(("127.0.0.1", a.port), Agent).serve_forever()

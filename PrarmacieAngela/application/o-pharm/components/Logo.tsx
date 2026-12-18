@@ -1,4 +1,4 @@
-/** Logo O-Pharm : un anneau (le « O ») qui encadre une croix de 9 points LED. */
+/** Logo Pharmacie Angela : un anneau qui encadre une croix de 9 points LED. */
 const PAS = 4.2;
 // 9 points : centre, 4 voisins directs, 4 extremites des bras
 const POINTS = [
@@ -17,7 +17,7 @@ export function Logo({ taille = 32, texte = true, clair = false }: { taille?: nu
       </svg>
       {texte && (
         <span className={`font-titre text-[20px] font-semibold tracking-tight ${clair ? "text-white" : "text-texte"}`}>
-          O-Pharm
+          Pharmacie Angela
         </span>
       )}
     </span>

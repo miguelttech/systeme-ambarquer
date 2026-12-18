@@ -277,7 +277,7 @@ export async function remplir(m: Moteur) {
     ["gerant@o-pharm.cm", "Aïcha Mbarga", "gerant", p1],
     ["employe@o-pharm.cm", "Paul Essomba", "employe", p1],
     ["gare@o-pharm.cm", "Brice Nkoulou", "gerant", p2],
-    ["admin@o-pharm.cm", "Administrateur O-Pharm", "admin", null],
+    ["admin@o-pharm.cm", "Administrateur Pharmacie Angela", "admin", null],
   ] as const)
     await m.executer("INSERT INTO utilisateurs (email, mot_de_passe, nom, role, pharmacie_id) VALUES (?, ?, ?, ?, ?)",
       [email, mdp, nom, role, p]);

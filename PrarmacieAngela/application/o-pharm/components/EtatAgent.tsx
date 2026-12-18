@@ -18,7 +18,7 @@ export function EtatAgent() {
   }, []);
   useEffect(chercher, [chercher]);
 
-  if (etat === "recherche") return <p className="mt-4 text-secondaire">Recherche de l&apos;agent O-Pharm sur ce PC…</p>;
+  if (etat === "recherche") return <p className="mt-4 text-secondaire">Recherche de l&apos;agent Pharmacie Angela sur ce PC…</p>;
   if (etat && etat.projet)
     return (
       <dl className="mt-6 grid gap-x-8 gap-y-3 text-[14px] sm:grid-cols-2">

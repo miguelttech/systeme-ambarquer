@@ -393,7 +393,7 @@ export function Studio(p: Props) {
       <header className="flex h-14 shrink-0 items-center gap-2 bg-nuit-900 px-2 text-white">
         <Link href={p.retour} className="flex h-9 items-center gap-1.5 rounded-lg px-2 text-[14px] text-white/80 hover:bg-white/10 hover:text-white"
           onClick={(e) => { if (modifie && !confirm("Quitter sans enregistrer ?")) e.preventDefault(); }}>
-          <ArrowLeft size={16} /> O-Pharm
+          <ArrowLeft size={16} /> Pharmacie Angela
         </Link>
         <span className="h-6 w-px bg-white/15" />
         <div className="flex items-center gap-0.5" role="toolbar" aria-label="Outils de dessin">

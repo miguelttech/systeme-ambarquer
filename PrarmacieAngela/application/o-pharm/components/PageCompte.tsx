@@ -9,7 +9,7 @@ import { compacter } from "@/lib/apercu";
  * Fond : une vraie croix de pharmacie à LED photographiée dans une rue de Paris (Wikimedia Commons),
  * retournée sur grand écran pour que la croix reste entière à gauche du panneau.
  * À droite, sur toute la hauteur, un panneau de verre dépoli sans arrondi porte le formulaire et, en
- * tête, la croix virtuelle d'O-Pharm qui joue une animation du catalogue : la croix réelle à gauche,
+ * tête, la croix virtuelle de Pharmacie Angela qui joue une animation du catalogue : la croix réelle à gauche,
  * celle que l'on programme à droite.
  */
 export async function PageCompte({ titre, sousTitre, children }: { titre: string; sousTitre: string; children: React.ReactNode }) {

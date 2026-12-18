@@ -7,7 +7,7 @@ import "./globals.css";
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "O-Pharm — Votre croix, votre lumière",
+  title: "Pharmacie Angela — Votre croix, votre lumière",
   description: "Choisissez, créez et préparez les animations de votre croix de pharmacie LED.",
 };
 

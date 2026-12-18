@@ -158,7 +158,7 @@ export function Deploiement({ slugs, controles, fichiers, eprom, tailleKo, prote
                 {proteus.trouve ? (
                   proteus.compatible ? `${proteus.projet} · 4 EPROM ${eprom} de ${tailleKo} Ko` : proteus.raison
                 ) : agent === "recherche" ? (
-                  "Recherche de l'agent O-Pharm sur ce PC…"
+                  "Recherche de l'agent Pharmacie Angela sur ce PC…"
                 ) : agentPret ? (
                   agentCompatible
                     ? `Agent local prêt · ${agent.projet} · 4 EPROM ${eprom} de ${tailleKo} Ko`

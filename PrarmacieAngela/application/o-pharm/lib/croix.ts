@@ -213,7 +213,7 @@ export function notice(titre: string, nbTrames: number, montage: Montage, dureeI
   const m = MONTAGES[montage];
   const ips = (1000 / dureeImageMs).toFixed(1);
   return [
-    `O-Pharm - ${titre}`,
+    `Pharmacie Angela - ${titre}`,
     "=".repeat(40),
     "",
     `Montage : ${m.nom}`,

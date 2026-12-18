@@ -40,7 +40,7 @@ export default async function MaCroix() {
             <CroixLed trames={compacter(enPlace.trames)} dureeMs={enPlace.duree_image_ms} taille="auto" />
           ) : (
             <div className="plaque grid aspect-square place-items-center px-6 text-center">
-              Rien de publié depuis O-Pharm pour l&apos;instant
+              Rien de publié depuis Pharmacie Angela pour l&apos;instant
             </div>
           )}
           <p className="plaque mt-3 text-center">U3 · U4 / U5 · U6</p>

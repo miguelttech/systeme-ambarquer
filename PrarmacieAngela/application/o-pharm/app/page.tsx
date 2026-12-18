@@ -11,7 +11,7 @@ const STYLES = ["angela-eveil-de-la-croix", "angela-lettres-qui-tombent", "angel
 const ETAPES = [
   ["Choisir", "Une animation du catalogue, ou la vôtre créée dans le Studio."],
   ["Voir", "L'aperçu fidèle sur la croix virtuelle, de nuit comme de jour."],
-  ["Générer", "O-Pharm vérifie vos droits et fabrique les 4 fichiers des EPROM."],
+  ["Générer", "L’application vérifie vos droits et fabrique les 4 fichiers des EPROM."],
   ["Publier", "Les fichiers partent dans le projet Proteus et la simulation redémarre."],
 ];
 
