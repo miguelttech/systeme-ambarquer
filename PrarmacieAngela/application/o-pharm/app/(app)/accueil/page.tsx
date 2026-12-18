@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { exigerUtilisateur } from "@/lib/auth";
-import { db } from "@/lib/db";
-import { aLeDroit, FORMULES, formaterPrix, listerAnimations, trouverAnimation, type Formule } from "@/lib/catalogue";
+import { tous } from "@/lib/db";
+import { achatsDe, aLeDroit, FORMULES, formaterPrix, listerAnimations, trouverAnimation, type Formule } from "@/lib/catalogue";
 import { dureeTexte, estMontage, MONTAGES } from "@/lib/croix";
 import { compacter } from "@/lib/apercu";
 import { CroixLed } from "@/components/CroixLed";
@@ -13,23 +13,22 @@ const date = (iso: string) => new Date(iso).toLocaleString("fr-FR", { dateStyle:
 
 export default async function Accueil() {
   const u = await exigerUtilisateur();
+  const achats = await achatsDe(u.pharmacie_id);
   if (u.role === "admin") redirect("/admin");
-  const activite = db
-    .prepare(
+  const activite = await tous<{ statut: string; via: string; cree_le: string; titre: string; slug: string; par: string }>(
       `SELECT g.statut, g.via, g.cree_le, a.titre, a.slug, ut.nom AS par FROM generations g
        JOIN animations a ON a.id = g.animation_id JOIN utilisateurs ut ON ut.id = g.utilisateur_id
        WHERE g.pharmacie_id = ? ORDER BY g.id DESC LIMIT 6`,
-    )
-    .all(u.pharmacie_id ?? -1) as { statut: string; via: string; cree_le: string; titre: string; slug: string; par: string }[];
+      u.pharmacie_id ?? -1);
   const derniere = activite.find((g) => g.via === "proteus") ?? activite[0];
-  const enCours = (derniere && trouverAnimation(derniere.slug, u.pharmacie_id)) || trouverAnimation("angela-spectacle-pharmacie-angela");
-  const toutes = listerAnimations({ pharmacieId: u.pharmacie_id });
-  const accessibles = toutes.filter((a) => aLeDroit(u, a).ok).length;
+  const enCours = (derniere && (await trouverAnimation(derniere.slug, u.pharmacie_id))) || (await trouverAnimation("angela-spectacle-pharmacie-angela"));
+  const toutes = (await listerAnimations({ pharmacieId: u.pharmacie_id }));
+  const accessibles = toutes.filter((a) => aLeDroit(u, a, achats).ok).length;
   const creations = toutes.filter((a) => a.origine === "creation").length;
-  const nouveautes = listerAnimations({ pharmacieId: u.pharmacie_id, tri: "nouveaute", type: "courtes" })
+  const nouveautes = (await listerAnimations({ pharmacieId: u.pharmacie_id, tri: "nouveaute", type: "courtes" }))
     .filter((a) => a.origine === "catalogue")
     .slice(0, 4);
-  const spectacles = listerAnimations({ pharmacieId: u.pharmacie_id, type: "longues", tri: "nouveaute" }).filter((a) => a.origine === "catalogue").slice(0, 2);
+  const spectacles = (await listerAnimations({ pharmacieId: u.pharmacie_id, type: "longues", tri: "nouveaute" })).filter((a) => a.origine === "catalogue").slice(0, 2);
   const formule = FORMULES[(u.formule ?? "gratuite") as Formule];
   const montage = MONTAGES[estMontage(u.montage) ? u.montage : "un-compteur"];
   const maintenant = new Date();
@@ -99,7 +98,7 @@ export default async function Accueil() {
           </div>
           <div className="space-y-12">
             {spectacles.map((a) => (
-              <CarteLongue key={a.id} animation={a} droit={aLeDroit(u, a).ok} prix={formaterPrix(a.prix)} />
+              <CarteLongue key={a.id} animation={a} droit={aLeDroit(u, a, achats).ok} prix={formaterPrix(a.prix)} />
             ))}
           </div>
         </section>
@@ -112,7 +111,7 @@ export default async function Accueil() {
         </div>
         <div className="grid grid-cols-2 gap-x-5 gap-y-9 md:grid-cols-4">
           {nouveautes.map((a) => (
-            <CarteAnimation key={a.id} animation={a} droit={aLeDroit(u, a).ok} prix={formaterPrix(a.prix)} />
+            <CarteAnimation key={a.id} animation={a} droit={aLeDroit(u, a, achats).ok} prix={formaterPrix(a.prix)} />
           ))}
         </div>
       </section>

@@ -4,6 +4,8 @@ import { ChoixTheme } from "@/components/ChoixTheme";
 import { VitrineStyles } from "@/components/VitrineStyles";
 import { trouverAnimation } from "@/lib/catalogue";
 
+export const revalidate = 3600; // vitrine relue au plus une fois par heure
+
 const STYLES = ["angela-eveil-de-la-croix", "angela-lettres-qui-tombent", "angela-coupe-hygie-serpent", "angela-ecg-et-coeur", "angela-feu-artifice-croix"];
 
 const ETAPES = [
@@ -13,8 +15,8 @@ const ETAPES = [
   ["Publier", "Les fichiers partent dans le projet Proteus et la simulation redémarre."],
 ];
 
-export default function Accueil() {
-  const styles = STYLES.map((s) => trouverAnimation(s)).filter((a) => a !== null);
+export default async function Accueil() {
+  const styles = (await Promise.all(STYLES.map((s) => trouverAnimation(s)))).filter((a) => a !== null);
   return (
     <div className="min-h-screen">
       <section className="bg-nuit-900 text-white">

@@ -3,9 +3,9 @@
  * connexion, droits sur chaque animation (RG1), compatibilité avec le montage (RG2), génération.
  */
 import type { Utilisateur } from "./auth";
-import { aLeDroit, trouverAnimation, type Animation } from "./catalogue";
+import { achatsDe, aLeDroit, trouverAnimation, type Animation } from "./catalogue";
 import { adapterAuMontage, estMontage, genererSequence, validerSequence, type Montage, type Segment } from "./croix";
-import { db } from "./db";
+import { executer, horodatage, inserer } from "./db";
 
 export type Preparation =
   | { ok: true; montage: Montage; animations: Animation[]; bins: Record<string, Uint8Array>; nbImages: number; dureeMin: number }
@@ -17,7 +17,7 @@ export function montageDe(u: Pick<Utilisateur, "role" | "montage">): Montage {
   return estMontage(u.montage) ? u.montage : "un-compteur";
 }
 
-export function preparer(u: Utilisateur | null, slugs: string[]): Preparation {
+export async function preparer(u: Utilisateur | null, slugs: string[]): Promise<Preparation> {
   if (!u) return { ok: false, erreur: "Veuillez vous connecter.", statut: 401 };
   const admin = u.role === "admin";
   if (!u.pharmacie_id && !admin) return { ok: false, erreur: "Ce compte n'est rattaché à aucune pharmacie.", statut: 403 };
@@ -28,10 +28,11 @@ export function preparer(u: Utilisateur | null, slugs: string[]): Preparation {
     return { ok: false, erreur: "Les séquences demandent un montage à deux compteurs (page Ma croix).", statut: 422 };
 
   const animations: Animation[] = [];
+  const achats = await achatsDe(u.pharmacie_id);
   for (const slug of propres) {
-    const a = trouverAnimation(slug, u.pharmacie_id);
+    const a = await trouverAnimation(slug, u.pharmacie_id);
     if (!a) return { ok: false, erreur: `Animation introuvable : ${slug}`, statut: 404 };
-    const d = admin ? { ok: true, raison: "" } : aLeDroit(u, a);
+    const d = admin ? { ok: true, raison: "" } : aLeDroit(u, a, achats);
     if (!d.ok) return { ok: false, erreur: `« ${a.titre} » : ${d.raison}`, statut: 403 };
     animations.push(a);
   }
@@ -50,19 +51,16 @@ export function preparer(u: Utilisateur | null, slugs: string[]): Preparation {
 }
 
 /** Historique : une génération par animation ; « chargee » directement quand elle est publiée dans Proteus. */
-export function enregistrerGenerations(u: Utilisateur, p: Extract<Preparation, { ok: true }>, via: "zip" | "proteus"): number {
-  const ins = db.prepare(
-    `INSERT INTO generations (pharmacie_id, utilisateur_id, animation_id, montage, nb_trames, statut, chargee_le, via)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-  );
+export async function enregistrerGenerations(u: Utilisateur, p: Extract<Preparation, { ok: true }>, via: "zip" | "proteus"): Promise<number> {
   let id = 0;
   if (!u.pharmacie_id) return id; // administrateur : pas d'historique de pharmacie
   for (const a of p.animations) {
-    id = Number(
-      ins.run(u.pharmacie_id, u.id, a.id, p.montage, a.trames.length, via === "proteus" ? "chargee" : "telechargee",
-        via === "proteus" ? new Date().toISOString().slice(0, 19).replace("T", " ") : null, via).lastInsertRowid,
-    );
-    db.prepare("UPDATE animations SET popularite = popularite + 1 WHERE id = ?").run(a.id);
+    id = await inserer(
+      `INSERT INTO generations (pharmacie_id, utilisateur_id, animation_id, montage, nb_trames, statut, chargee_le, via)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      u.pharmacie_id, u.id, a.id, p.montage, a.trames.length, via === "proteus" ? "chargee" : "telechargee",
+      via === "proteus" ? horodatage() : null, via);
+    await executer("UPDATE animations SET popularite = popularite + 1 WHERE id = ?", a.id);
   }
   return id;
 }

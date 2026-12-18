@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { exigerUtilisateur } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { tous } from "@/lib/db";
 import { trouverAnimation } from "@/lib/catalogue";
 import { dureeTexte, estMontage, MONTAGES, QUADRANTS, type Montage } from "@/lib/croix";
 import { etatProteus } from "@/lib/proteus";
+import { EtatAgent } from "@/components/EtatAgent";
 import { changerMontage } from "@/app/actions/compte";
 import { compacter } from "@/lib/apercu";
 import { CroixLed } from "@/components/CroixLed";
@@ -15,17 +16,15 @@ export default async function MaCroix() {
   const montage = estMontage(u.montage) ? u.montage : "un-compteur";
   const m = MONTAGES[montage];
   const proteus = etatProteus();
-  const historique = db
-    .prepare(
+  const historique = await tous<{
+    id: number; montage: string; nb_trames: number; statut: string; via: string; cree_le: string; titre: string; slug: string; par: string;
+  }>(
       `SELECT g.id, g.montage, g.nb_trames, g.statut, g.via, g.cree_le, a.titre, a.slug, ut.nom AS par
        FROM generations g JOIN animations a ON a.id = g.animation_id JOIN utilisateurs ut ON ut.id = g.utilisateur_id
        WHERE g.pharmacie_id = ? ORDER BY g.id DESC LIMIT 30`,
-    )
-    .all(u.pharmacie_id ?? -1) as {
-    id: number; montage: string; nb_trames: number; statut: string; via: string; cree_le: string; titre: string; slug: string; par: string;
-  }[];
+      u.pharmacie_id ?? -1);
   const publiee = historique.find((g) => g.via === "proteus");
-  const enPlace = publiee ? trouverAnimation(publiee.slug, u.pharmacie_id) : null;
+  const enPlace = publiee ? (await trouverAnimation(publiee.slug, u.pharmacie_id)) : null;
   const tailleOk = proteus.tailleActuelle === null || proteus.tailleActuelle === m.tailleEprom;
 
   return (
@@ -49,7 +48,7 @@ export default async function MaCroix() {
         <div>
           <p className="text-[14px] text-secondaire">Dans le projet Proteus</p>
           <h2 className="mt-1 font-titre text-[28px] font-semibold leading-tight">
-            {enPlace ? enPlace.titre : proteus.trouve ? "Fichiers d'origine du projet" : "Projet Proteus introuvable"}
+            {enPlace ? enPlace.titre : proteus.trouve ? "Fichiers d'origine du projet" : "Projet Proteus de votre PC"}
           </h2>
           {enPlace && publiee && (
             <p className="mt-1 text-secondaire">
@@ -76,10 +75,7 @@ export default async function MaCroix() {
               ))}
             </dl>
           ) : (
-            <p className="mt-4 text-secondaire">
-              Aucun projet dans <span className="font-mono text-[13px]">{proteus.dossier}</span>. La publication directe est
-              désactivée ; le téléchargement du zip reste possible.
-            </p>
+            <EtatAgent />
           )}
           {!tailleOk && (
             <p className="mt-4 rounded-xl border border-ambre/40 bg-ambre/10 px-4 py-3 text-[14px]">

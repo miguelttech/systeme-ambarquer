@@ -20,7 +20,7 @@ import spectacle_garde
 TOUTES = {**scenes.CATALOGUE, **spectacle_garde.CATALOGUE, **scenes_3d.CATALOGUE}
 
 ICI = os.path.dirname(os.path.abspath(__file__))
-SEED = os.path.join(ICI, "..", "PrarmacieAngela", "application", "seed", "motifs.json")
+SEED = os.path.join(ICI, "..", "PrarmacieAngela", "application", "o-pharm", "seed", "motifs.json")
 DUREE_IMAGE_MS = 32
 
 # slug (sans préfixe) : (titre, catégorie, formule, prix en FCFA)

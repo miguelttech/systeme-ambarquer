@@ -6,9 +6,9 @@
  */
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { db } from "@/lib/db";
+import { executer, un } from "@/lib/db";
 import { exigerUtilisateur } from "@/lib/auth";
-import { CATEGORIES, FORMULES } from "@/lib/catalogue";
+import { CATEGORIES, FORMULES, invaliderCatalogue } from "@/lib/catalogue";
 import { DUREES_STUDIO, MAX_STUDIO, type Trame } from "@/lib/croix";
 
 export type ResultatStudio = { ok: true; slug: string } | { ok: false; erreur: string };
@@ -49,22 +49,22 @@ export async function enregistrerCreation(d: Donnees): Promise<ResultatStudio> {
     const formule = d.formule && d.formule in FORMULES ? d.formule : "gratuite";
     const description = String(d.description ?? "").trim().slice(0, 240) || `${nb} image${nb > 1 ? "s" : ""}, ajoutée par l'administration.`;
     if (d.slug) {
-      const r = db
-        .prepare(
-          `UPDATE animations SET titre = ?, description = ?, categorie = ?, formule = ?, trames = ?, duree_image_ms = ?,
+      const r = await executer(
+          `UPDATE animations SET titre = ?, description = ?, categorie = ?, formule = ?, trames = ?, nb_images = ?, duree_image_ms = ?,
            prix = CASE WHEN ? = 'gratuite' THEN 0 ELSE prix END, editee = 1 WHERE slug = ? AND origine = 'catalogue'`,
-        )
-        .run(titre, description, categorie, formule, json, d.dureeImageMs, formule, d.slug);
-      if (Number(r.changes) === 0) return { ok: false, erreur: "Animation introuvable." };
-      revalidatePath("/", "layout");
+          titre, description, categorie, formule, json, nb, d.dureeImageMs, formule, d.slug);
+      if (r === 0) return { ok: false, erreur: "Animation introuvable." };
+      invaliderCatalogue();
+  revalidatePath("/", "layout");
       return { ok: true, slug: d.slug };
     }
     const slug = "atelier-" + randomBytes(4).toString("hex");
-    db.prepare(
-      `INSERT INTO animations (slug, titre, description, categorie, formule, prix, trames, duree_image_ms, origine)
-       VALUES (?, ?, ?, ?, ?, 0, ?, ?, 'catalogue')`,
-    ).run(slug, titre, description, categorie, formule, json, d.dureeImageMs);
-    revalidatePath("/", "layout");
+    await executer(
+      `INSERT INTO animations (slug, titre, description, categorie, formule, prix, trames, nb_images, duree_image_ms, origine)
+       VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, 'catalogue')`,
+      slug, titre, description, categorie, formule, json, nb, d.dureeImageMs);
+    invaliderCatalogue();
+  revalidatePath("/", "layout");
     return { ok: true, slug };
   }
 
@@ -72,20 +72,20 @@ export async function enregistrerCreation(d: Donnees): Promise<ResultatStudio> {
   const allumees = d.trames.filter((t) => t.some((l) => l.includes("#"))).length;
   const description = `Création de ${u.pharmacie_nom ?? "la pharmacie"} · ${nb} image${nb > 1 ? "s" : ""}${allumees === 0 ? " (vide)" : ""}`;
   if (d.slug) {
-    const r = db
-      .prepare(
-        "UPDATE animations SET titre = ?, description = ?, trames = ?, duree_image_ms = ? WHERE slug = ? AND origine = 'creation' AND pharmacie_id = ?",
-      )
-      .run(titre, description, json, d.dureeImageMs, d.slug, u.pharmacie_id);
-    if (Number(r.changes) === 0) return { ok: false, erreur: "Création introuvable." };
-    revalidatePath("/", "layout");
+    const r = await executer(
+        "UPDATE animations SET titre = ?, description = ?, trames = ?, nb_images = ?, duree_image_ms = ? WHERE slug = ? AND origine = 'creation' AND pharmacie_id = ?",
+        titre, description, json, nb, d.dureeImageMs, d.slug, u.pharmacie_id);
+    if (r === 0) return { ok: false, erreur: "Création introuvable." };
+    invaliderCatalogue();
+  revalidatePath("/", "layout");
     return { ok: true, slug: d.slug };
   }
   const slug = "creation-" + randomBytes(5).toString("hex");
-  db.prepare(
-    `INSERT INTO animations (slug, titre, description, categorie, formule, prix, trames, duree_image_ms, origine, pharmacie_id)
-     VALUES (?, ?, ?, 'creations', 'gratuite', 0, ?, ?, 'creation', ?)`,
-  ).run(slug, titre, description, json, d.dureeImageMs, u.pharmacie_id);
+  await executer(
+    `INSERT INTO animations (slug, titre, description, categorie, formule, prix, trames, nb_images, duree_image_ms, origine, pharmacie_id)
+     VALUES (?, ?, ?, 'creations', 'gratuite', 0, ?, ?, ?, 'creation', ?)`,
+    slug, titre, description, json, nb, d.dureeImageMs, u.pharmacie_id);
+  invaliderCatalogue();
   revalidatePath("/", "layout");
   return { ok: true, slug };
 }
@@ -93,16 +93,16 @@ export async function enregistrerCreation(d: Donnees): Promise<ResultatStudio> {
 /** Supprime une création de la pharmacie, ou (administrateur) une animation ajoutée au catalogue depuis le Studio. */
 export async function supprimerCreation(slug: string): Promise<ResultatStudio> {
   const u = await exigerUtilisateur(["gerant", "employe", "admin"]);
-  const a = (
+  const a =
     u.role === "admin"
-      ? db.prepare("SELECT id FROM animations WHERE slug = ? AND origine = 'catalogue' AND slug LIKE 'atelier-%'").get(slug)
-      : db.prepare("SELECT id FROM animations WHERE slug = ? AND origine = 'creation' AND pharmacie_id = ?").get(slug, u.pharmacie_id ?? -1)
-  ) as { id: number } | undefined;
+      ? await un<{ id: number }>("SELECT id FROM animations WHERE slug = ? AND origine = 'catalogue' AND slug LIKE 'atelier-%'", slug)
+      : await un<{ id: number }>("SELECT id FROM animations WHERE slug = ? AND origine = 'creation' AND pharmacie_id = ?", slug, u.pharmacie_id ?? -1);
   if (!a) return { ok: false, erreur: "Animation introuvable, ou fournie avec le catalogue (non supprimable)." };
-  for (const t of ["generations", "favoris", "creneaux", "achats"]) db.prepare(`DELETE FROM ${t} WHERE animation_id = ?`).run(a.id);
-  db.prepare("UPDATE pharmacies SET garde_animation_id = NULL WHERE garde_animation_id = ?").run(a.id);
-  db.prepare("UPDATE paiements SET animation_id = NULL WHERE animation_id = ?").run(a.id);
-  db.prepare("DELETE FROM animations WHERE id = ?").run(a.id);
+  for (const t of ["generations", "favoris", "creneaux", "achats"]) await executer(`DELETE FROM ${t} WHERE animation_id = ?`, a.id);
+  await executer("UPDATE pharmacies SET garde_animation_id = NULL WHERE garde_animation_id = ?", a.id);
+  await executer("UPDATE paiements SET animation_id = NULL WHERE animation_id = ?", a.id);
+  await executer("DELETE FROM animations WHERE id = ?", a.id);
+  invaliderCatalogue();
   revalidatePath("/", "layout");
   return { ok: true, slug };
 }

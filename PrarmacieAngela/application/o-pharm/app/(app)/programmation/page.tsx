@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Trash2 } from "lucide-react";
 import { exigerUtilisateur } from "@/lib/auth";
-import { db } from "@/lib/db";
-import { aLeDroit, listerAnimations } from "@/lib/catalogue";
+import { tous, un } from "@/lib/db";
+import { achatsDe, aLeDroit, listerAnimations } from "@/lib/catalogue";
 import { reglerGarde, supprimerCreneau } from "@/app/actions/gestion";
 import { FormulaireCreneau, Sequence } from "@/components/Programmation";
 import { compacter } from "@/lib/apercu";
@@ -25,17 +25,16 @@ function couvre(c: Creneau, jour: number, min: number) {
 
 export default async function Programmation() {
   const u = await exigerUtilisateur(["gerant", "employe"]);
-  const accessibles = listerAnimations({ pharmacieId: u.pharmacie_id }).filter((a) => aLeDroit(u, a).ok);
+  const achats = await achatsDe(u.pharmacie_id);
+  const accessibles = (await listerAnimations({ pharmacieId: u.pharmacie_id })).filter((a) => aLeDroit(u, a, achats).ok);
   const options = accessibles.map((a) => ({ slug: a.slug, titre: a.titre, nb: a.trames.length, dureeMs: a.duree_image_ms }));
-  const creneaux = db
-    .prepare(
+  const creneaux = await tous<Creneau>(
       `SELECT c.id, c.jours, c.debut, c.fin, a.titre, a.slug FROM creneaux c JOIN animations a ON a.id = c.animation_id
        WHERE c.pharmacie_id = ? ORDER BY c.debut`,
-    )
-    .all(u.pharmacie_id ?? -1) as Creneau[];
-  const pharma = db
-    .prepare("SELECT p.garde, a.slug AS garde_slug, a.titre AS garde_titre FROM pharmacies p LEFT JOIN animations a ON a.id = p.garde_animation_id WHERE p.id = ?")
-    .get(u.pharmacie_id ?? -1) as { garde: number; garde_slug: string | null; garde_titre: string | null };
+      u.pharmacie_id ?? -1);
+  const pharma = (await un<{ garde: number; garde_slug: string | null; garde_titre: string | null }>(
+    "SELECT p.garde, a.slug AS garde_slug, a.titre AS garde_titre FROM pharmacies p LEFT JOIN animations a ON a.id = p.garde_animation_id WHERE p.id = ?",
+    u.pharmacie_id ?? -1)) ?? { garde: 0, garde_slug: null, garde_titre: null };
 
   const maintenant = new Date();
   const jour = ((maintenant.getDay() + 6) % 7) + 1; // lundi = 1

@@ -21,6 +21,10 @@ export function FormulaireConnexion() {
         Pas encore de compte ?{" "}
         <Link href="/inscription" className="font-semibold text-teinte-texte hover:underline">Inscrire ma pharmacie</Link>
       </p>
+      <p className="border-t border-white/10 pt-4 text-[13px] leading-relaxed text-secondaire">
+        Démonstration : <span className="font-mono">gerant@o-pharm.cm</span> ou <span className="font-mono">admin@o-pharm.cm</span>,
+        mot de passe <span className="font-mono">demo1234</span>.
+      </p>
     </form>
   );
 }

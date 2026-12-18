@@ -2,7 +2,7 @@ import Link from "next/link";
 import { estMontage, MAX_STUDIO, MONTAGES } from "@/lib/croix";
 import { apercuLeger } from "@/lib/apercu";
 import { exigerUtilisateur } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { nombre, tous } from "@/lib/db";
 import { CATEGORIES, FORMULES, formaterPrix, listerAnimations, type Formule } from "@/lib/catalogue";
 import { majAnimationCatalogue, supprimerAnimationCatalogue } from "@/app/actions/gestion";
 import { PencilLine, Plus, Trash2 } from "lucide-react";
@@ -13,30 +13,29 @@ const fcfa = (v: number) => `${v.toLocaleString("fr-FR").replace(/\u202f| /g, " 
 
 export default async function Administration() {
   await exigerUtilisateur(["admin"]);
-  const n = (sql: string) => (db.prepare(sql).get() as { n: number }).n;
+  const [nbPharmacies, nbUtilisateurs, nbGenerations, revenus] = await Promise.all([
+    nombre("SELECT COUNT(*) AS n FROM pharmacies"),
+    nombre("SELECT COUNT(*) AS n FROM utilisateurs"),
+    nombre("SELECT COUNT(*) AS n FROM generations"),
+    nombre("SELECT COALESCE(SUM(montant),0) AS n FROM paiements WHERE statut = 'confirme'"),
+  ]);
   const stats = [
-    { nom: "Pharmacies", val: n("SELECT COUNT(*) AS n FROM pharmacies") },
-    { nom: "Utilisateurs", val: n("SELECT COUNT(*) AS n FROM utilisateurs") },
-    { nom: "Fichiers générés", val: n("SELECT COUNT(*) AS n FROM generations") },
-    { nom: "Revenus simulés", val: fcfa(n("SELECT COALESCE(SUM(montant),0) AS n FROM paiements WHERE statut = 'confirme'")) },
+    { nom: "Pharmacies", val: nbPharmacies },
+    { nom: "Utilisateurs", val: nbUtilisateurs },
+    { nom: "Fichiers générés", val: nbGenerations },
+    { nom: "Revenus simulés", val: fcfa(revenus) },
   ];
-  const catalogue = listerAnimations({}).filter((a) => a.origine === "catalogue");
-  const pharmacies = db
-    .prepare(
+  const catalogue = (await listerAnimations({})).filter((a) => a.origine === "catalogue");
+  const pharmacies = await tous<{ id: number; nom: string; ville: string; formule: Formule; montage: string; abonnement_expire: string | null; membres: number; generations: number; creations: number }>(
       `SELECT p.id, p.nom, p.ville, p.formule, p.montage, p.abonnement_expire,
-              (SELECT COUNT(*) FROM utilisateurs u WHERE u.pharmacie_id = p.id) AS membres,
-              (SELECT COUNT(*) FROM generations g WHERE g.pharmacie_id = p.id) AS generations,
-              (SELECT COUNT(*) FROM animations a WHERE a.pharmacie_id = p.id) AS creations
-       FROM pharmacies p ORDER BY p.nom`,
-    )
-    .all() as { id: number; nom: string; ville: string; formule: Formule; montage: string; abonnement_expire: string | null; membres: number; generations: number; creations: number }[];
-  const paiements = db
-    .prepare(
+              (SELECT CAST(COUNT(*) AS INTEGER) FROM utilisateurs u WHERE u.pharmacie_id = p.id) AS membres,
+              (SELECT CAST(COUNT(*) AS INTEGER) FROM generations g WHERE g.pharmacie_id = p.id) AS generations,
+              (SELECT CAST(COUNT(*) AS INTEGER) FROM animations a WHERE a.pharmacie_id = p.id) AS creations
+       FROM pharmacies p ORDER BY p.nom`);
+  const paiements = await tous<{ id: number; objet: string; formule: string | null; montant: number; moyen: string; statut: string; cree_le: string; pharmacie: string; titre: string | null }>(
       `SELECT p.id, p.objet, p.formule, p.montant, p.moyen, p.statut, p.cree_le, ph.nom AS pharmacie, a.titre
        FROM paiements p JOIN pharmacies ph ON ph.id = p.pharmacie_id LEFT JOIN animations a ON a.id = p.animation_id
-       ORDER BY p.id DESC LIMIT 15`,
-    )
-    .all() as { id: number; objet: string; formule: string | null; montant: number; moyen: string; statut: string; cree_le: string; pharmacie: string; titre: string | null }[];
+       ORDER BY p.id DESC LIMIT 15`);
 
   return (
     <div className="space-y-10">

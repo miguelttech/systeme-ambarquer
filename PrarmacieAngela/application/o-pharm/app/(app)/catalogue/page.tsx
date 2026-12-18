@@ -1,15 +1,16 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { exigerUtilisateur } from "@/lib/auth";
-import { aLeDroit, CATEGORIES, formaterPrix, listerAnimations } from "@/lib/catalogue";
+import { achatsDe, aLeDroit, CATEGORIES, formaterPrix, listerAnimations } from "@/lib/catalogue";
 import { CarteAnimation } from "@/components/CarteAnimation";
 import { CarteLongue } from "@/components/CarteLongue";
 
 export default async function Catalogue({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const u = await exigerUtilisateur();
+  const achats = await achatsDe(u.pharmacie_id);
   const admin = u.role === "admin";
   const { q = "", categorie = "", tri = "popularite", type = "" } = await searchParams;
-  const animations = listerAnimations({ pharmacieId: u.pharmacie_id, utilisateurId: u.id, q, categorie, tri, type });
+  const animations = (await listerAnimations({ pharmacieId: u.pharmacie_id, utilisateurId: u.id, q, categorie, tri, type }));
   const longues = type === "longues";
   const onglets = [
     { id: "", label: "Tout" },
@@ -103,13 +104,13 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
             coupure. Ils demandent le montage à deux compteurs et 27C512.
           </p>
           {animations.map((a) => (
-            <CarteLongue key={a.id} animation={a} droit={aLeDroit(u, a).ok} prix={formaterPrix(a.prix)} />
+            <CarteLongue key={a.id} animation={a} droit={aLeDroit(u, a, achats).ok} prix={formaterPrix(a.prix)} />
           ))}
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-x-5 gap-y-9 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
           {animations.map((a) => (
-            <CarteAnimation key={a.id} animation={a} droit={aLeDroit(u, a).ok} prix={formaterPrix(a.prix)} />
+            <CarteAnimation key={a.id} animation={a} droit={aLeDroit(u, a, achats).ok} prix={formaterPrix(a.prix)} />
           ))}
         </div>
       )}

@@ -1,10 +1,12 @@
 "use client";
 /**
  * Envoi d'une animation (ou d'une séquence) à la croix :
- * - « Publier dans Proteus » : les 4 .BIN sont écrits dans le dossier du projet et la simulation est relancée ;
+ * - « Publier dans Proteus » : les 4 .BIN sont écrits dans le dossier du projet et la simulation est relancée,
+ *   soit par le serveur (application lancée sur le PC du projet), soit par l'agent local outils/agent_proteus.py
+ *   (version en ligne : la page lui remet les fichiers sur http://127.0.0.1:8765) ;
  * - « Télécharger le zip » : pour un autre projet Proteus, chargement manuel puis confirmation.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, CircleAlert, Download, LoaderCircle, Send } from "lucide-react";
 import { confirmerChargement } from "@/app/actions/compte";
@@ -23,28 +25,77 @@ type Props = {
 
 type Resultat = { type: "ok" | "erreur" | "info"; texte: string };
 
+const AGENT = "http://127.0.0.1:8765";
+type EtatAgent = { projet: string | null; dossier: string; tailleActuelle: number | null };
+
+async function interrogerAgent(): Promise<EtatAgent | null> {
+  try {
+    const r = await fetch(`${AGENT}/etat`, { signal: AbortSignal.timeout(1500) });
+    return r.ok ? ((await r.json()) as EtatAgent) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function Deploiement({ slugs, controles, fichiers, eprom, tailleKo, proteus, retour }: Props) {
   const [publication, setPublication] = useState<"attente" | "encours" | "faite">("attente");
   const [resultat, setResultat] = useState<Resultat | null>(null);
   const [zip, setZip] = useState<"attente" | "encours" | number>("attente"); // number : id de la génération
   const [confirme, setConfirme] = useState(false);
-  const publiable = proteus.trouve && proteus.compatible;
+  // sans projet Proteus à côté du serveur (version en ligne), on cherche l'agent local sur ce PC
+  const [agent, setAgent] = useState<EtatAgent | null | "recherche">(proteus.trouve ? null : "recherche");
+  useEffect(() => {
+    if (!proteus.trouve) interrogerAgent().then(setAgent);
+  }, [proteus.trouve]);
+  const agentPret = !proteus.trouve && agent !== null && agent !== "recherche" && agent.projet !== null;
+  const agentCompatible =
+    agentPret && (agent.tailleActuelle === null || agent.tailleActuelle === tailleKo * 1024);
+  const publiable = proteus.trouve ? proteus.compatible : agentCompatible;
+
+  async function appeler(mode?: string) {
+    const r = await fetch("/api/proteus", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ slugs, mode }),
+    });
+    const j = (await r.json()) as {
+      erreur?: string; message?: string; relancee?: boolean; tailleKo?: number; fichiers?: Record<string, string>;
+    };
+    if (!r.ok) throw new Error(j.erreur ?? "La publication a échoué.");
+    return j;
+  }
 
   async function publier() {
     setPublication("encours");
     setResultat(null);
     try {
-      const r = await fetch("/api/proteus", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slugs }),
-      });
-      const j = (await r.json()) as { erreur?: string; message?: string; relancee?: boolean; tailleKo?: number };
-      if (!r.ok) throw new Error(j.erreur ?? "La publication a échoué.");
+      if (proteus.trouve) {
+        const j = await appeler();
+        setPublication("faite");
+        setResultat({
+          type: j.relancee ? "ok" : "info",
+          texte: `4 fichiers de ${j.tailleKo} Ko écrits dans ${proteus.dossier}. ${j.message ?? ""}`,
+        });
+        return;
+      }
+      const { fichiers: bins } = await appeler("agent");
+      let r: Response;
+      try {
+        r = await fetch(`${AGENT}/publier`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fichiers: bins }),
+        });
+      } catch {
+        throw new Error("L'agent local ne répond plus : relancez outils/agent_proteus.cmd sur votre PC.");
+      }
+      const j = (await r.json()) as { erreur?: string; message?: string; relancee?: boolean; tailleKo?: number; dossier?: string };
+      if (!r.ok) throw new Error(j.erreur ?? "L'agent local a refusé les fichiers.");
+      await appeler("confirmer");
       setPublication("faite");
       setResultat({
         type: j.relancee ? "ok" : "info",
-        texte: `4 fichiers de ${j.tailleKo} Ko écrits dans ${proteus.dossier}. ${j.message ?? ""}`,
+        texte: `4 fichiers de ${j.tailleKo} Ko écrits par l'agent dans ${j.dossier}. ${j.message ?? ""}`,
       });
     } catch (e) {
       setPublication("attente");
@@ -104,11 +155,24 @@ export function Deploiement({ slugs, controles, fichiers, eprom, tailleKo, prote
             <div>
               <p className="font-semibold">Projet Proteus</p>
               <p className="text-[14px] text-secondaire">
-                {!proteus.trouve
-                  ? "Aucun projet Proteus à côté de l'application : utilisez le zip."
-                  : proteus.compatible
-                    ? `${proteus.projet} · 4 EPROM ${eprom} de ${tailleKo} Ko`
-                    : proteus.raison}
+                {proteus.trouve ? (
+                  proteus.compatible ? `${proteus.projet} · 4 EPROM ${eprom} de ${tailleKo} Ko` : proteus.raison
+                ) : agent === "recherche" ? (
+                  "Recherche de l'agent O-Pharm sur ce PC…"
+                ) : agentPret ? (
+                  agentCompatible
+                    ? `Agent local prêt · ${agent.projet} · 4 EPROM ${eprom} de ${tailleKo} Ko`
+                    : `Le schéma de ce PC attend des EPROM de ${(agent.tailleActuelle ?? 0) / 1024} Ko ; votre montage produit ${tailleKo} Ko. Changez de montage dans « Ma croix ».`
+                ) : (
+                  <>
+                    Pour publier d&apos;un clic depuis la version en ligne, lancez l&apos;agent sur le PC qui a Proteus :{" "}
+                    <span className="font-mono text-[13px]">outils\agent_proteus.cmd</span>.{" "}
+                    <button type="button" className="lien" onClick={() => { setAgent("recherche"); interrogerAgent().then(setAgent); }}>
+                      Réessayer
+                    </button>{" "}
+                    Sinon, téléchargez le zip.
+                  </>
+                )}
               </p>
             </div>
           </li>
@@ -122,7 +186,8 @@ export function Deploiement({ slugs, controles, fichiers, eprom, tailleKo, prote
           {publication === "faite" ? "Publier à nouveau" : "Publier dans Proteus"}
         </button>
         <p className="mt-2 text-[13px] text-secondaire">
-          Écrit {fichiers.map((f) => f.fichier).join(", ")} dans le dossier du projet, puis relance la simulation.
+          Écrit {fichiers.map((f) => f.fichier).join(", ")} dans le dossier du projet, puis relance la simulation
+          {proteus.trouve ? "." : " (par l'agent local)."}
         </p>
 
         {resultat && (

@@ -9,10 +9,12 @@ import path from "node:path";
  */
 const racine = path.resolve(process.cwd()).replace(/^[a-z]:/, (lecteur) => lecteur.toUpperCase());
 
-// rendu dynamique classique : chaque page lit la session et la base SQLite
+// rendu dynamique classique : chaque page lit la session et la base (SQLite en local, Neon en ligne)
 const nextConfig: NextConfig = {
   devIndicators: false, // pas de pastille « N » de Next en developpement
   turbopack: { root: racine },
+  // le catalogue de départ est lu à l'initialisation d'une base vide : il doit accompagner les fonctions en ligne
+  outputFileTracingIncludes: { "/**": ["./seed/motifs.json"] },
 };
 
 export default nextConfig;

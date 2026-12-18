@@ -9,7 +9,7 @@ import { creerZip } from "../lib/zip.ts";
 
 const RACINE = join(import.meta.dirname, "..", "..", "..");
 const MOTIFS = join(RACINE, "Motifs");
-const seed = JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "seed", "motifs.json"), "utf8")) as {
+const seed = JSON.parse(readFileSync(join(import.meta.dirname, "..", "seed", "motifs.json"), "utf8")) as {
   numero: number;
   slug: string;
   trames: Trame[];

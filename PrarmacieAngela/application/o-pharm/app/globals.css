@@ -188,3 +188,54 @@ td {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Formulaires posés sur le verre dépoli des écrans de connexion : champs soulignés, angles vifs. */
+.formulaire-verre .etiquette {
+  color: rgb(255 255 255 / 0.62);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.formulaire-verre .champ {
+  border-radius: 0;
+  border-width: 0 0 1px;
+  border-color: rgb(255 255 255 / 0.28);
+  background: rgb(255 255 255 / 0.06);
+  color: #fff;
+  padding-inline: 14px;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.formulaire-verre .champ::placeholder {
+  color: rgb(255 255 255 / 0.35);
+}
+.formulaire-verre .champ:focus {
+  border-width: 0 0 2px;
+  border-color: var(--color-led);
+  background: rgb(255 255 255 / 0.1);
+}
+.formulaire-verre .champ:-webkit-autofill {
+  -webkit-text-fill-color: #fff;
+  box-shadow: 0 0 0 40px rgb(16 36 29) inset;
+  caret-color: #fff;
+}
+.formulaire-verre .btn-principal {
+  border-radius: 0;
+  background: var(--color-led);
+  color: var(--color-nuit-900);
+  letter-spacing: 0.01em;
+}
+.formulaire-verre .btn-principal:hover {
+  filter: brightness(1.08);
+}
+.formulaire-verre legend {
+  color: rgb(255 255 255 / 0.9);
+}
+.formulaire-verre .text-secondaire {
+  color: rgb(255 255 255 / 0.6);
+}
+.formulaire-verre a {
+  color: var(--color-led) !important;
+}
+.formulaire-verre .text-erreur {
+  color: #ff8a80;
+}

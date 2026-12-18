@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { exigerUtilisateur } from "@/lib/auth";
-import { aLeDroit, CATEGORIES, FORMULES, trouverAnimation } from "@/lib/catalogue";
+import { achatsDe, aLeDroit, CATEGORIES, FORMULES, trouverAnimation } from "@/lib/catalogue";
 import { dureesPossibles, estMontage, MAX_STUDIO, MONTAGES } from "@/lib/croix";
 import { Studio, type InitialStudio } from "@/components/Studio";
 
@@ -12,6 +12,7 @@ import { Studio, type InitialStudio } from "@/components/Studio";
  */
 export default async function PageStudio({ searchParams }: { searchParams: Promise<{ creation?: string; depuis?: string }> }) {
   const u = await exigerUtilisateur(["gerant", "employe", "admin"]);
+  const achats = await achatsDe(u.pharmacie_id);
   const admin = u.role === "admin";
   const montage = estMontage(u.montage) ? u.montage : "un-compteur";
   const { creation, depuis } = await searchParams;
@@ -20,10 +21,10 @@ export default async function PageStudio({ searchParams }: { searchParams: Promi
   let supprimable = false;
   const source = creation ?? depuis;
   if (source) {
-    const a = trouverAnimation(source, u.pharmacie_id);
+    const a = (await trouverAnimation(source, u.pharmacie_id));
     if (!a) notFound();
     if (creation && !(admin ? a.origine === "catalogue" : a.origine === "creation")) notFound();
-    if (depuis && !aLeDroit(u, a).ok) notFound();
+    if (depuis && !aLeDroit(u, a, achats).ok) notFound();
     if (a.trames.length > MAX_STUDIO)
       return (
         <div className="max-w-xl space-y-4">

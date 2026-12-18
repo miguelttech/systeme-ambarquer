@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { exigerUtilisateur } from "@/lib/auth";
-import { db } from "@/lib/db";
-import { aLeDroit, FORMULES, formaterPrix, listerAnimations, trouverAnimation, type Formule } from "@/lib/catalogue";
+import { tous, un } from "@/lib/db";
+import { achatsDe, aLeDroit, FORMULES, formaterPrix, listerAnimations, trouverAnimation, type Formule } from "@/lib/catalogue";
 import { prixFormule, annulerPaiement, revenirGratuite } from "@/app/actions/gestion";
 import { Paiement } from "@/components/Paiement";
 import { compacter } from "@/lib/apercu";
@@ -21,34 +21,40 @@ const fcfa = (n: number) => `${n.toLocaleString("fr-FR").replace(/\u202f| /g, " 
 export default async function Abonnement({
   searchParams,
 }: {
-  searchParams: Promise<{ animation?: string; periode?: string; formule?: string }>;
+  searchParams: Promise<{ animation?: string; periode?: string; formule?: string; confirme?: string }>;
 }) {
   const u = await exigerUtilisateur();
+  const achats = await achatsDe(u.pharmacie_id);
   const sp = await searchParams;
   const periode = sp.periode === "annuel" ? "annuel" : "mensuel";
   const actuelle = (u.formule ?? "gratuite") as Formule;
   const gerant = u.role === "gerant";
-  const anim = sp.animation ? trouverAnimation(sp.animation, u.pharmacie_id) : null;
-  const animDroit = anim ? aLeDroit(u, anim) : null;
+  const anim = sp.animation ? (await trouverAnimation(sp.animation, u.pharmacie_id)) : null;
+  const animDroit = anim ? aLeDroit(u, anim, achats) : null;
   const choisie = sp.formule && sp.formule in FORMULES && sp.formule !== "gratuite" ? (sp.formule as Formule) : null;
   const prix = Object.fromEntries(
     await Promise.all((Object.keys(FORMULES) as Formule[]).map(async (f) => [f, await prixFormule(f, periode)] as const)),
   ) as Record<Formule, number>;
 
-  const historique = db
-    .prepare(
+  const historique = await tous<{
+    id: number; objet: string; formule: string | null; periode: string | null; montant: number; moyen: string; statut: string; cree_le: string; titre: string | null;
+  }>(
       `SELECT p.id, p.objet, p.formule, p.periode, p.montant, p.moyen, p.statut, p.cree_le, a.titre
        FROM paiements p LEFT JOIN animations a ON a.id = p.animation_id
        WHERE p.pharmacie_id = ? ORDER BY p.id DESC LIMIT 20`,
-    )
-    .all(u.pharmacie_id ?? -1) as {
-    id: number; objet: string; formule: string | null; periode: string | null; montant: number; moyen: string; statut: string; cree_le: string; titre: string | null;
-  }[];
-  const catalogue = listerAnimations({}).filter((a) => a.origine === "catalogue");
+      u.pharmacie_id ?? -1);
+  // reçu d'un paiement qui vient d'être confirmé
+  const recu = sp.confirme
+    ? await un<{ objet: string; formule: string | null; montant: number; moyen: string; titre: string | null; slug: string | null }>(
+        `SELECT p.objet, p.formule, p.montant, p.moyen, a.titre, a.slug FROM paiements p LEFT JOIN animations a ON a.id = p.animation_id
+         WHERE p.id = ? AND p.pharmacie_id = ? AND p.statut = 'confirme'`,
+        Number(sp.confirme) || 0, u.pharmacie_id ?? -1)
+    : undefined;
+  const catalogue = (await listerAnimations({})).filter((a) => a.origine === "catalogue");
   const parNiveau = Object.fromEntries(
     (Object.keys(FORMULES) as Formule[]).map((f) => [f, catalogue.filter((a) => FORMULES[a.formule].rang <= FORMULES[f].rang).length]),
   ) as Record<Formule, number>;
-  const verrouillees = listerAnimations({ pharmacieId: u.pharmacie_id }).filter((a) => !aLeDroit(u, a).ok).length;
+  const verrouillees = (await listerAnimations({ pharmacieId: u.pharmacie_id })).filter((a) => !aLeDroit(u, a, achats).ok).length;
   const lien = (p: Record<string, string | undefined>) =>
     "/abonnement?" + new URLSearchParams(Object.entries({ animation: sp.animation, periode, ...p }).filter(([, v]) => v) as [string, string][]).toString();
 
@@ -77,6 +83,24 @@ export default async function Abonnement({
         )}
       </header>
 
+      {recu && (
+        <section role="status" className="border-l-4 border-emeraude-600 bg-emeraude-50 px-5 py-4">
+          <p className="font-semibold text-teinte-texte">Paiement confirmé · {fcfa(Number(recu.montant))} (simulation)</p>
+          {recu.objet === "abonnement" ? (
+            <p className="mt-1">
+              Formule {FORMULES[recu.formule as Formule]?.nom} activée
+              {u.abonnement_expire && <> jusqu&apos;au {new Date(u.abonnement_expire).toLocaleDateString("fr-FR")}</>}. Les animations de ce niveau sont
+              débloquées dans le <Link className="lien" href="/catalogue">catalogue</Link>.
+            </p>
+          ) : (
+            <p className="mt-1">
+              « {recu.titre} » est débloquée.{" "}
+              {recu.slug && <Link className="lien" href={`/catalogue/${recu.slug}#proteus`}>L&apos;appliquer à ma croix</Link>}
+            </p>
+          )}
+        </section>
+      )}
+
       {anim && (
         <section className="grid items-start gap-8 md:grid-cols-[minmax(0,260px)_1fr]">
           <div className="boitier p-4">
@@ -101,7 +125,6 @@ export default async function Abonnement({
                       libelle={`Achat à l'unité : ${anim.titre}`}
                       montant={anim.prix}
                       champs={{ animation: anim.slug }}
-                      retour={`/catalogue/${anim.slug}#proteus`}
                     />
                   </div>
                 )}
@@ -156,7 +179,6 @@ export default async function Abonnement({
               libelle={`Formule ${FORMULES[choisie].nom} (${periode})`}
               montant={prix[choisie]}
               champs={{ formule: choisie, periode }}
-              retour={anim ? `/catalogue/${anim.slug}` : "/catalogue"}
             />
           </div>
         )}

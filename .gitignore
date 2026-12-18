@@ -33,3 +33,10 @@ PrarmacieAngela/application/o-pharm/data/
 *.fls
 *.fdb_latexmk
 *.synctex.gz
+
+# Secrets et documents personnels (jamais publiés)
+cleapi
+.env*
+!.env.example
+LaTeX Miguel/
+formation/html/

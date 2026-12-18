@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { UserMinus } from "lucide-react";
 import { exigerUtilisateur } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { tous, un } from "@/lib/db";
 import { FORMULES, type Formule } from "@/lib/catalogue";
 import { MONTAGES, type Montage } from "@/lib/croix";
 import { ajouterEmploye, changerMotDePasse, majPharmacie, majProfil, retirerEmploye } from "@/app/actions/gestion";
@@ -14,12 +14,11 @@ export default async function Parametres() {
   const u = await exigerUtilisateur();
   const gerant = u.role === "gerant";
   const pharma = u.pharmacie_id
-    ? (db.prepare("SELECT nom, ville, telephone FROM pharmacies WHERE id = ?").get(u.pharmacie_id) as { nom: string; ville: string; telephone: string })
+    ? ((await un<{ nom: string; ville: string; telephone: string }>("SELECT nom, ville, telephone FROM pharmacies WHERE id = ?", u.pharmacie_id)) ?? null)
     : null;
   const equipe = u.pharmacie_id
-    ? (db
-        .prepare("SELECT id, nom, email, role, cree_le FROM utilisateurs WHERE pharmacie_id = ? ORDER BY role DESC, nom")
-        .all(u.pharmacie_id) as { id: number; nom: string; email: string; role: string; cree_le: string }[])
+    ? await tous<{ id: number; nom: string; email: string; role: string; cree_le: string }>(
+        "SELECT id, nom, email, role, cree_le FROM utilisateurs WHERE pharmacie_id = ? ORDER BY role DESC, nom", u.pharmacie_id)
     : [];
 
   return (

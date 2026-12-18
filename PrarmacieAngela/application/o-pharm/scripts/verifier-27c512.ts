@@ -10,7 +10,7 @@ import { genererBinaires, QUADRANTS, type Trame } from "../lib/croix.ts";
 
 const ICI = import.meta.dirname;
 const PROTEUS = join(ICI, "..", "..", "..", "..", "proteus");
-const seed = JSON.parse(readFileSync(join(ICI, "..", "..", "seed", "motifs.json"), "utf8")) as {
+const seed = JSON.parse(readFileSync(join(ICI, "..", "seed", "motifs.json"), "utf8")) as {
   slug: string;
   duree_image_ms: number;
   trames: Trame[];

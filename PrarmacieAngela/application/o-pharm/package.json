@@ -7,20 +7,22 @@
     "build": "next build",
     "start": "next start",
     "verifier": "node --experimental-strip-types --no-warnings scripts/verifier-moteur.ts",
-    "verifier:27c512": "node --experimental-strip-types --no-warnings scripts/verifier-27c512.ts"
+    "verifier:27c512": "node --experimental-strip-types --no-warnings scripts/verifier-27c512.ts",
+    "init-db": "node --experimental-strip-types --no-warnings scripts/init-db.ts"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "lucide-react": "1.25.0",
     "next": "16.2.10",
     "react": "19.2.4",
-    "react-dom": "19.2.4",
-    "lucide-react": "1.25.0"
+    "react-dom": "19.2.4"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.3.3",
-    "tailwindcss": "4.3.3",
     "@types/node": "^25",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "tailwindcss": "4.3.3",
     "typescript": "5.9.3"
   }
 }

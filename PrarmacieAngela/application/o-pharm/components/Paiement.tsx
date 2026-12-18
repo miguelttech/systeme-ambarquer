@@ -4,7 +4,6 @@
  * Aucune donnee bancaire n'est demandee ni stockee (carte = simple choix, sans saisie).
  */
 import { useActionState, useState } from "react";
-import Link from "next/link";
 import { confirmerPaiement, demarrerPaiement, type EtatPaiement } from "@/app/actions/gestion";
 
 type Props = {
@@ -12,25 +11,15 @@ type Props = {
   libelle: string;
   montant: number;
   champs: Record<string, string>;
-  retour?: string;
 };
 
 const fcfa = (n: number) => `${n.toLocaleString("fr-FR").replace(/\u202f| /g, " ")} FCFA`;
 
-export function Paiement({ objet, libelle, montant, champs, retour }: Props) {
+export function Paiement({ objet, libelle, montant, champs }: Props) {
   const [etape1, demarrer, enCours1] = useActionState<EtatPaiement, FormData>(demarrerPaiement, undefined);
   const [etape2, confirmer, enCours2] = useActionState<EtatPaiement, FormData>(confirmerPaiement, undefined);
   const [moyen, setMoyen] = useState("momo");
   const enAttente = etape2?.paiementId ? etape2 : etape1?.paiementId ? etape1 : undefined;
-
-  if (etape2?.fini)
-    return (
-      <div className="rounded-2xl border-2 border-emeraude-600 bg-emeraude-50 p-5">
-        <p className="font-semibold text-teinte-texte">Paiement confirmé (simulation)</p>
-        <p className="mt-1">{etape2.fini}</p>
-        {retour && <Link href={retour} className="btn-principal mt-4">Continuer</Link>}
-      </div>
-    );
 
   if (enAttente && !(etape2 && !etape2.paiementId && etape2.erreur))
     return (

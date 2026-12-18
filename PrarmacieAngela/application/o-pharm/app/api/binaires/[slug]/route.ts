@@ -10,14 +10,14 @@ import { enregistrerGenerations, preparer } from "@/lib/preparation";
 export async function GET(_req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const u = await utilisateurCourant();
   const { slug } = await params;
-  const p = preparer(u, [slug]);
+  const p = await preparer(u, [slug]);
   if (!p.ok) return Response.json({ erreur: p.erreur }, { status: p.statut });
   const a = p.animations[0];
   const zip = creerZip([
     ...Object.entries(p.bins).map(([nom, contenu]) => ({ nom, contenu })),
     { nom: "LISEZMOI.txt", contenu: new TextEncoder().encode(notice(a.titre, p.nbImages, p.montage, p.dureeMin)) },
   ]);
-  const id = enregistrerGenerations(u!, p, "zip");
+  const id = await enregistrerGenerations(u!, p, "zip");
   return new Response(zip, {
     headers: {
       "Content-Type": "application/zip",

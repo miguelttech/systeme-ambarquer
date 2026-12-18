@@ -2,8 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Check, CircleAlert, Copy, Heart, Lock, PencilLine, Send } from "lucide-react";
 import { exigerUtilisateur } from "@/lib/auth";
-import { db } from "@/lib/db";
-import { aLeDroit, CATEGORIES, favorisDe, FORMULES, formaterPrix, trouverAnimation } from "@/lib/catalogue";
+import { un } from "@/lib/db";
+import { achatsDe, aLeDroit, CATEGORIES, favorisDe, FORMULES, formaterPrix, trouverAnimation } from "@/lib/catalogue";
 import { dureeTexte, MAX_STUDIO, maxImages, MONTAGES, QUADRANTS, validerAnimation } from "@/lib/croix";
 import { montageDe } from "@/lib/preparation";
 import { compacter } from "@/lib/apercu";
@@ -14,24 +14,23 @@ import { basculerFavori } from "@/app/actions/compte";
 
 export default async function Fiche({ params }: { params: Promise<{ slug: string }> }) {
   const u = await exigerUtilisateur();
+  const achats = await achatsDe(u.pharmacie_id);
   const { slug } = await params;
-  const a = trouverAnimation(slug, u.pharmacie_id);
+  const a = (await trouverAnimation(slug, u.pharmacie_id));
   if (!a) notFound();
 
   const admin = u.role === "admin";
-  const droit = aLeDroit(u, a);
+  const droit = aLeDroit(u, a, achats);
   const montage = montageDe(u);
   const m = MONTAGES[montage];
   const erreurs = validerAnimation(a.trames, montage, a.duree_image_ms);
   const exportable = (admin || droit.ok) && erreurs.length === 0;
-  const favori = favorisDe(u.id).has(a.id);
-  const derniere = db
-    .prepare(
+  const favori = (await favorisDe(u.id)).has(a.id);
+  const derniere = await un<{ slug: string }>(
       `SELECT a.slug FROM generations g JOIN animations a ON a.id = g.animation_id
        WHERE g.pharmacie_id = ? AND a.slug <> ? ORDER BY g.id DESC LIMIT 1`,
-    )
-    .get(u.pharmacie_id ?? -1, a.slug) as { slug: string } | undefined;
-  const precedente = derniere ? trouverAnimation(derniere.slug, u.pharmacie_id) : null;
+      u.pharmacie_id ?? -1, a.slug);
+  const precedente = derniere ? (await trouverAnimation(derniere.slug, u.pharmacie_id)) : null;
   const basculer = basculerFavori.bind(null, a.id);
   const editable = a.trames.length <= MAX_STUDIO;
   const ips = Math.round(1000 / a.duree_image_ms);
