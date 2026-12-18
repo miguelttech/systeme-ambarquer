@@ -19,6 +19,7 @@ import {
   Stamp, Trash2, Type, Undo2, Wand2, X, GalleryVertical, SlidersHorizontal, Sparkles, Clapperboard,
 } from "lucide-react";
 import { CroixLed } from "./CroixLed";
+import { ChoixCouleur } from "./ChoixCouleur";
 import { messageDefilant } from "@/lib/police";
 import {
   allumee, composerTexte, decaler, depuisFonction, EFFETS, ellipse, epaissir, genererEffet, ligne, miroirH, miroirV,
@@ -733,6 +734,7 @@ export function Studio(p: Props) {
                 <section>
                   <p className={titreBloc}>Aperçu de l&apos;animation</p>
                   <div className="boitier p-3"><CroixLed trames={trames} dureeMs={dureeMs} taille="auto" /></div>
+                  <ChoixCouleur className="mt-3" />
                   <p className="mt-2 tabular-nums text-[13px] text-secondaire">{trames.length} images × {dureeMs} ms = {duree} s, en boucle</p>
                 </section>
                 <section>

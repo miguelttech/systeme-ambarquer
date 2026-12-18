@@ -72,6 +72,9 @@ Animations disponibles :
 - `spectacle-pharmacie-angela` (tout le spectacle)
 - nouveautés (`scenes_nouvelles.py`) : `croix-respire-douceur`, `tetris-croix`, `sablier-croix`, `snake-croix`,
   `adn-3d`, `gelules-fusion`, `flammes-croix`, et la mire `test-niveaux-de-gris`
+- lettres, santé et effets osés (`scenes_folles.py`) : `lettres-folles-angela`, `lettres-en-orbite`,
+  `stethoscope`, `thermometre-fievre`, `perfusion-goutte`, `vaccin-contre-virus`, `trou-noir`, `plasma-croix`,
+  `ronds-dans-l-eau`, `glitch-croix`, `pong-gelule`, `galaxie-spirale`
 - `python generer.py --liste` affiche toutes les animations (motifs, scènes, 3D, nouveautés)
 
 **Câblage.** Par défaut, les fichiers suivent le projet fourni (U3 et U6 câblées en équerre). Pour un montage
@@ -86,6 +89,11 @@ python generer.py flammes-croix --cablage direct
 les arrondit au quart et les répartit sur les 4 balayages de l'image. Avant de compter dessus dans Proteus,
 lancez la mire `python generer.py test-niveaux-de-gris` : les 4 bandes du haut doivent avoir 4 luminosités
 différentes.
+
+**Couleurs.** Les .BIN sont les mêmes quelle que soit la couleur : elle dépend des matrices posées dans
+Proteus (`MATRIX-8X8-GREEN`, `-RED`, `-BLUE`, `-ORANGE`…). On peut même mettre une couleur différente par
+matrice. Voir `proteus/CABLAGE.md`, section « Changer la couleur ». Sur le site, les pastilles sous les aperçus
+montrent le rendu de chaque couleur.
 
 Ajouter une animation : écrire une fonction dans `animations/scenes.py`, puis l'ajouter à `CATALOGUE`.
 Pour la publier dans l'application web, lancer `python exporter_catalogue.py`, qui met à jour `seed/motifs.json`.

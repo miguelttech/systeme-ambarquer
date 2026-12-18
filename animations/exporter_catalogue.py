@@ -18,9 +18,11 @@ import motifs_fluides
 import scenes
 import scenes_3d
 import scenes_nouvelles
+import scenes_folles
 import spectacle_garde
 
-TOUTES = {**scenes.CATALOGUE, **spectacle_garde.CATALOGUE, **scenes_3d.CATALOGUE, **scenes_nouvelles.CATALOGUE}
+TOUTES = {**scenes.CATALOGUE, **spectacle_garde.CATALOGUE, **scenes_3d.CATALOGUE, **scenes_nouvelles.CATALOGUE,
+          **scenes_folles.CATALOGUE}
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 SEED = os.path.join(ICI, "..", "PrarmacieAngela", "application", "o-pharm", "seed", "motifs.json")
@@ -63,6 +65,19 @@ FICHES = {
     "adn-3d": ("Double hélice d'ADN 3D", "3d", "essentiel", 3000),
     "gelules-fusion": ("Gélules qui fusionnent", "sante", "essentiel", 3000),
     "flammes-croix": ("Croix devant les flammes", "effets", "premium", 4000),
+    # lettres qui sautent, illustrations médicales et effets osés (scenes_folles.py)
+    "lettres-folles-angela": ("ANGELA : les lettres sautent partout", "texte", "essentiel", 3000),
+    "lettres-en-orbite": ("PHARMACIE en orbite 3D", "texte", "premium", 4000),
+    "stethoscope": ("Stéthoscope qui écoute le cœur", "sante", "essentiel", 3000),
+    "thermometre-fievre": ("Thermomètre et fièvre", "sante", "gratuite", 0),
+    "perfusion-goutte": ("Perfusion goutte à goutte", "sante", "essentiel", 2500),
+    "vaccin-contre-virus": ("Vaccin contre le virus", "sante", "premium", 4000),
+    "trou-noir": ("La croix et le trou noir", "effets", "premium", 5000),
+    "plasma-croix": ("Plasma et croix", "effets", "essentiel", 3000),
+    "ronds-dans-l-eau": ("Ronds dans l'eau", "effets", "gratuite", 0),
+    "glitch-croix": ("Croix piratée (glitch)", "effets", "essentiel", 3000),
+    "pong-gelule": ("Pong à la gélule", "effets", "essentiel", 2500),
+    "galaxie-spirale": ("Galaxie spirale", "3d", "essentiel", 3000),
 }
 
 

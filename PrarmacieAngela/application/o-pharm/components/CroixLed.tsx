@@ -12,6 +12,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { decompacter } from "@/lib/apercu";
+import { TEINTES, teinteDe, useCouleurLed, type CouleurLed, type NomTeinte } from "@/lib/couleurLed";
 
 type Props = {
   trames: string[][] | string; // images, ou code compact (lib/apercu)
@@ -21,16 +22,17 @@ type Props = {
   mode?: "nuit" | "jour";
   trameFixe?: number; // affiche une seule trame (pas d'animation)
   className?: string;
+  couleur?: CouleurLed; // impose une couleur ; sinon celle choisie par l'utilisateur (ChoixCouleur)
 };
 
-const LED_ON = "#3DF59A";
 const LUMIERE: Record<string, number> = { "#": 1, "3": 0.75, "2": 0.5, "1": 0.25 };
 
 const cache = new Map<string, HTMLCanvasElement>();
 
 /** Image d'une LED allumee avec son halo, preparee une seule fois par taille et par mode. */
-function spriteAllumee(pas: number, mode: "nuit" | "jour"): HTMLCanvasElement {
-  const cle = `on|${pas}|${mode}`;
+function spriteAllumee(pas: number, mode: "nuit" | "jour", teinte: NomTeinte): HTMLCanvasElement {
+  const cle = `on|${pas}|${mode}|${teinte}`;
+  const t = TEINTES[teinte];
   let s = cache.get(cle);
   if (s) return s;
   s = document.createElement("canvas");
@@ -38,12 +40,12 @@ function spriteAllumee(pas: number, mode: "nuit" | "jour"): HTMLCanvasElement {
   const ctx = s.getContext("2d")!;
   const c = s.width / 2;
   const r = pas * 0.37;
-  ctx.shadowColor = LED_ON;
+  ctx.shadowColor = t.on;
   ctx.shadowBlur = mode === "nuit" ? pas * 0.85 : pas * 0.3;
   const g = ctx.createRadialGradient(c - r * 0.3, c - r * 0.3, r * 0.1, c, c, r); // point chaud : relief de la LED
-  g.addColorStop(0, mode === "nuit" ? "#d9ffec" : "#e6fff2");
-  g.addColorStop(0.45, mode === "nuit" ? LED_ON : "#7cf7bb");
-  g.addColorStop(1, mode === "nuit" ? "#22c77a" : "#4fdc97");
+  g.addColorStop(0, t.chaud);
+  g.addColorStop(0.45, mode === "nuit" ? t.on : t.jour);
+  g.addColorStop(1, t.froid);
   ctx.fillStyle = g;
   ctx.beginPath();
   ctx.arc(c, c, r, 0, Math.PI * 2);
@@ -53,8 +55,8 @@ function spriteAllumee(pas: number, mode: "nuit" | "jour"): HTMLCanvasElement {
 }
 
 /** Boitier et 256 LED eteintes : dessine une seule fois par taille et par mode. */
-function fond(cote: number, pas: number, mode: "nuit" | "jour"): HTMLCanvasElement {
-  const cle = `fond|${cote}|${pas}|${mode}`;
+function fond(cote: number, pas: number, mode: "nuit" | "jour", couleur: CouleurLed): HTMLCanvasElement {
+  const cle = `fond|${cote}|${pas}|${mode}|${couleur}`;
   let f = cache.get(cle);
   if (f) return f;
   f = document.createElement("canvas");
@@ -62,9 +64,9 @@ function fond(cote: number, pas: number, mode: "nuit" | "jour"): HTMLCanvasEleme
   const ctx = f.getContext("2d")!;
   ctx.fillStyle = mode === "nuit" ? "#0B1B2B" : "#1d2a33";
   ctx.fillRect(0, 0, cote, cote);
-  ctx.fillStyle = mode === "nuit" ? "#12301f" : "#2a3b33";
   for (let y = 0; y < 16; y++)
     for (let x = 0; x < 16; x++) {
+      ctx.fillStyle = mode === "nuit" ? TEINTES[teinteDe(couleur, x, y)].eteinte : "#2a3b33";
       ctx.beginPath();
       ctx.arc(pas * (x + 0.5), pas * (y + 0.5), pas * 0.36, 0, Math.PI * 2);
       ctx.fill();
@@ -73,7 +75,9 @@ function fond(cote: number, pas: number, mode: "nuit" | "jour"): HTMLCanvasEleme
   return f;
 }
 
-export function CroixLed({ trames: source, taille = 240, dureeMs = 256, lecture = true, mode = "nuit", trameFixe, className }: Props) {
+export function CroixLed({ trames: source, taille = 240, dureeMs = 256, lecture = true, mode = "nuit", trameFixe, className, couleur: imposee }: Props) {
+  const choisie = useCouleurLed();
+  const couleur = imposee ?? choisie;
   const canvas = useRef<HTMLCanvasElement>(null);
   const auto = taille === "auto";
   const [mesure, setMesure] = useState(0);
@@ -101,9 +105,9 @@ export function CroixLed({ trames: source, taille = 240, dureeMs = 256, lecture 
       c.height = px;
     }
     const pas = Math.round((px / 16) * 4) / 4; // peu de tailles de sprite differentes
-    const arriere = fond(px, pas, mode);
-    const on = spriteAllumee(pas, mode);
-    const d = on.width / 2;
+    const arriere = fond(px, pas, mode, couleur);
+    const sprites = Array.from({ length: 256 }, (_, i) => spriteAllumee(pas, mode, teinteDe(couleur, i & 15, i >> 4)));
+    const d = sprites[0].width / 2;
     const n = Math.max(trames.length, 1);
     const eclat = new Float32Array(256); // luminosite de chaque LED (0..1)
 
@@ -114,7 +118,7 @@ export function CroixLed({ trames: source, taille = 240, dureeMs = 256, lecture 
         const b = eclat[i];
         if (b < 0.03) continue;
         ctx.globalAlpha = b;
-        ctx.drawImage(on, pas * ((i & 15) + 0.5) - d, pas * ((i >> 4) + 0.5) - d);
+        ctx.drawImage(sprites[i], pas * ((i & 15) + 0.5) - d, pas * ((i >> 4) + 0.5) - d);
       }
       ctx.globalAlpha = 1;
     };
@@ -157,7 +161,7 @@ export function CroixLed({ trames: source, taille = 240, dureeMs = 256, lecture 
       observateur.disconnect();
       cancelAnimationFrame(id);
     };
-  }, [trames, cote, dureeMs, lecture, mode, trameFixe]);
+  }, [trames, cote, dureeMs, lecture, mode, trameFixe, couleur]);
 
   return (
     <canvas

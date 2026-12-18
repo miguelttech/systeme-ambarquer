@@ -671,3 +671,37 @@ Les simulations (sable, flammes, Tetris, Snake) sont précalculées avec une gra
   après le dernier export : réexporter donne 90 images différentes. Le seed a été laissé tel quel ; lancer
   `python exporter_catalogue.py` le remettra à jour quand la nouvelle version du serpent sera validée.
 - `next build` n'a pas pu être lancé ici (pas d'accès à Google Fonts) ; `tsc --noEmit` ne signale aucune erreur.
+
+## 17. Lettres folles, illustrations médicales, effets osés et couleurs des LED (branche `animations-couleurs`)
+
+### Douze nouvelles animations (`animations/scenes_folles.py`), ajoutées au catalogue (70 motifs)
+
+| Animation | Durée | Catégorie, formule |
+|---|---|---|
+| ANGELA : les lettres tremblent, sautent partout (gravité, rebonds, traînée) puis reviennent comme aimantées | 8,5 s | Texte, Essentiel |
+| PHARMACIE en orbite 3D autour d'une croix (lettres du fond plus sombres) | 9,6 s | Texte, Premium |
+| Stéthoscope : le pavillon bat, le son remonte les tubes jusqu'aux oreilles | 3,2 s | Santé, Essentiel |
+| Thermomètre : le mercure monte, la fièvre fait clignoter le bulbe, puis redescend | 5,6 s | Santé, gratuite |
+| Perfusion goutte à goutte : poche qui clapote, goutte, perle dans le tube | 3,2 s | Santé, Essentiel |
+| Vaccin contre le virus : quatre anticorps en Y, le virus éclate, la croix pousse | 8,0 s | Santé, Premium |
+| La croix et le trou noir : aspirée en spirale, disque qui tourne, recrachée | 8,0 s | Effets, Premium |
+| Plasma de démo-scène et croix en creux | 6,4 s | Effets, Essentiel |
+| Ronds dans l'eau : trois gouttes, ondes qui se croisent | 4,8 s | Effets, gratuite |
+| Croix piratée (glitch) : lignes décalées, bruit, négatif, coupures | 6,4 s | Effets, Essentiel |
+| Pong à la gélule (trajectoire périodique, boucle parfaite) | 7,7 s | Effets, Essentiel |
+| Galaxie spirale à deux bras | 6,4 s | 3D, Essentiel |
+
+Toutes bouclent sans saut et utilisent les niveaux de gris (sauf les lettres, en noir et blanc avec une traînée
+en gris). Les 12 nouveaux motifs ont été ajoutés au seed sans réexporter les anciens.
+
+### Couleurs des LED
+- Les .BIN ne dépendent pas de la couleur : elle vient des matrices posées dans Proteus.
+- Site : `lib/couleurLed.ts` (vert, rouge, bleu, orange, ou une couleur par matrice U3 rouge, U4 vert, U5 bleu,
+  U6 orange), choix gardé dans le navigateur et partagé par tous les aperçus. `components/ChoixCouleur.tsx`
+  (pastilles + rappel du composant Proteus) sous l'aperçu d'une animation, sur « Ma croix » et dans le Studio.
+  `CroixLed` prend aussi une prop `couleur` pour imposer une teinte.
+- Proteus : procédure dans `proteus/CABLAGE.md`, section « Changer la couleur des LED ».
+
+### Vérifications
+- `npm run verifier:catalogue` : 280 fichiers (70 motifs × 4 EPROM) identiques entre Python et l'application.
+- `tsc --noEmit` sans erreur. `generer.py --dossier` crée maintenant le dossier s'il n'existe pas.

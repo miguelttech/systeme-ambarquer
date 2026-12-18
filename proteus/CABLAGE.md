@@ -53,3 +53,19 @@ Un montage refait avec le tutoriel (D0 → broche 1 sur les 4 matrices) n'a pas 
 générez alors avec `python generer.py <animation> --cablage direct`.
 
 Option d'animation « Show Logic State of Pins » désactivée (System → Set Animation Options).
+
+## Changer la couleur des LED
+
+La couleur ne dépend que des 4 matrices : les fichiers .BIN et le câblage ne changent pas.
+
+1. Dans Proteus, ouvrez *Pick Devices* (touche **P**) et tapez `MATRIX-8X8` : la liste montre les couleurs
+   disponibles (`MATRIX-8X8-GREEN`, `MATRIX-8X8-RED`, `MATRIX-8X8-BLUE`, `MATRIX-8X8-ORANGE`… selon la
+   version de la bibliothèque).
+2. Choisissez la nouvelle couleur et posez-la **exactement par-dessus** l'ancienne matrice : Proteus propose de la
+   remplacer en gardant les fils. Sinon, supprimez l'ancienne, posez la nouvelle au même endroit et refaites
+   les 16 liaisons (8 lignes L0–L7, 8 colonnes D0–D7) en suivant le tableau ci-dessus.
+3. Recommencez pour les 4 matrices, ou mettez une couleur par matrice (par exemple U3 rouge, U4 verte, U5 bleue,
+   U6 orange : c'est le mode « une couleur par matrice » de l'aperçu du site).
+4. Stop puis Play, et vérifiez avec la mire `python generer.py test-niveaux-de-gris`. Si l'image d'une matrice
+   apparaît en négatif (fond allumé, motif éteint), ce composant a ses anodes et cathodes dans l'autre sens :
+   reprenez la matrice verte, ou demandez un encodage inversé.

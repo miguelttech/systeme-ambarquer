@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { ChoixCouleur } from "./ChoixCouleur";
 import { CroixLed } from "./CroixLed";
 
 /** Aperçu grand format : nuit, plein jour, ou avant/après (animation actuellement sur la croix à gauche). */
@@ -52,6 +53,7 @@ export function ApercuAnimation({ trames, dureeMs = 256, avant, avantDureeMs = 2
           ))}
         </div>
       </div>
+      <ChoixCouleur sombre className="w-full" />
     </div>
   );
 }

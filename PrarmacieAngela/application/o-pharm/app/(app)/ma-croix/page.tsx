@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChoixCouleur } from "@/components/ChoixCouleur";
 import { exigerUtilisateur } from "@/lib/auth";
 import { tous } from "@/lib/db";
 import { trouverAnimation } from "@/lib/catalogue";
@@ -46,6 +47,7 @@ export default async function MaCroix() {
             </div>
           )}
           <p className="plaque mt-3 text-center">U3 · U4 / U5 · U6</p>
+          <ChoixCouleur sombre className="mt-4" />
         </div>
         <div>
           <p className="text-[14px] text-secondaire">Dans le projet Proteus</p>

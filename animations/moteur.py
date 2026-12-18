@@ -433,6 +433,7 @@ def encoder(balayages: list[Image], materiel: Materiel) -> dict[str, bytes]:
 
 
 def ecrire_bins(bins: dict[str, bytes], dossier: str) -> None:
+    os.makedirs(dossier, exist_ok=True)
     for nom, data in bins.items():
         with open(os.path.join(dossier, nom), "wb") as f:
             f.write(data)
