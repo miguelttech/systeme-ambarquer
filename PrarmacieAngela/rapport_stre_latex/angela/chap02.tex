@@ -1,0 +1,231 @@
+% !TEX root = ../[PROJET STRE]G2_Pharmacie_Angela.tex
+%
+% file: chap02.tex
+% Chapitre 2 : analyse et conception generale (description, exigences, acteurs, cas d'utilisation).
+
+\chapter[Analyse et conception]{Analyse et conception}
+\label{chap:analyse}
+
+\initial{C}e chapitre précise ce que le système doit faire avant de décrire comment il le fait. Nous commençons par la description du projet tel qu'il nous a été confié. Nous en tirons les exigences du domaine, puis les exigences fonctionnelles et non fonctionnelles, pour le feu comme pour l'application. Nous présentons enfin les acteurs du système et le diagramme de cas d'utilisation qui résume leurs interactions.
+
+\sommairechapitre
+
+\section{Description du projet}
+
+Le projet consiste à réaliser un \textbf{feu de pharmacie dynamique} à partir de \textbf{matrices à LED}, de \textbf{mémoires} et de \textbf{compteurs}~\cite{cours-stre}. Les images à afficher sont stockées en mémoire sous forme de données binaires. Un compteur parcourt ces données dans l'ordre~: à chaque pas, il désigne une case mémoire précise, qui correspond à une partie d'une image de l'animation. Les données lues sont dirigées vers les matrices, qui affichent le motif lumineux. En faisant défiler les images, le système produit une animation.
+
+Le projet associe donc deux parties~:
+\begin{itemize}
+  \item un \textbf{système électronique} en logique câblée, le feu, simulé sous Proteus~;
+  \item un \textbf{outil logiciel}, l'application \appli{}, qui produit les données binaires à charger dans les mémoires et permet à une pharmacie de choisir, créer et programmer ses animations.
+\end{itemize}
+Il doit démontrer la cohérence entre la conception logique, le stockage de l'information et l'affichage visuel.
+
+\section{Exigences du domaine}
+
+Les exigences du domaine sont les règles imposées par le métier et par l'enseignant, indépendamment de toute solution technique. Le tableau~\ref{tab:ex-domaine} les énonce.
+
+\begin{table}[H]
+\centering
+\caption{Exigences du domaine}
+\label{tab:ex-domaine}
+\begin{SingleSpace}
+\small
+\begin{tabular}{|>{\centering\arraybackslash}p{1.2cm}|>{\raggedright\arraybackslash}p{12.6cm}|}
+\hline
+\tete{N\textsuperscript{o}} & \tete{Exigence} \\
+\hline
+ED1 & La croix est le signe distinctif de l'officine~: elle doit rester lisible de loin, de jour comme de nuit. \\
+\hline
+ED2 & Le système fonctionne avec une \textbf{seule horloge}, qui synchronise le comptage, la lecture des mémoires et l'affichage. \\
+\hline
+ED3 & L'écran est formé d'\textbf{exactement quatre matrices 8$\times$8}, réunies en une matrice globale de 16$\times$16~LED. \\
+\hline
+ED4 & L'animation est \textbf{dynamique}~: elle est faite de plusieurs images successives lues en mémoire. \\
+\hline
+ED5 & Le montage est entièrement \textbf{simulable sous Proteus}, avec les composants étudiés en cours. \\
+\hline
+ED6 & Le chargement des mémoires est toujours \textbf{déclenché par l'utilisateur}~: aucun envoi automatique vers la croix. \\
+\hline
+ED7 & Une pharmacie n'utilise que les animations auxquelles elle a droit (formule souscrite ou achat à l'unité). \\
+\hline
+\end{tabular}
+\end{SingleSpace}
+\end{table}
+
+\section{Exigences fonctionnelles}
+
+\subsection{Le feu de pharmacie}
+
+\begin{table}[H]
+\centering
+\caption{Exigences fonctionnelles du feu de pharmacie}
+\label{tab:ef-feu}
+\begin{SingleSpace}
+\small
+\begin{tabular}{|>{\centering\arraybackslash}p{1.2cm}|>{\raggedright\arraybackslash}p{12.6cm}|}
+\hline
+\tete{N\textsuperscript{o}} & \tete{Le feu doit\ldots} \\
+\hline
+EF1 & afficher une image de 16$\times$16~LED, perçue comme un seul dessin~; \\
+\hline
+EF2 & lire ses images dans quatre mémoires, une par quart d'écran, chargées à partir de fichiers binaires~; \\
+\hline
+EF3 & enchaîner les images en boucle, sans perte de synchronisation entre le balayage des lignes et le changement d'image~; \\
+\hline
+EF4 & afficher une animation fluide et assez longue pour un véritable spectacle lumineux. \\
+\hline
+\end{tabular}
+\end{SingleSpace}
+\end{table}
+
+\subsection{L'application \appli}
+
+\begin{table}[H]
+\centering
+\caption{Exigences fonctionnelles de l'application, regroupées par domaine}
+\label{tab:ef-appli}
+\begin{SingleSpace}
+\small
+\begin{tabular}{|>{\centering\arraybackslash}p{1.2cm}|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}p{9.6cm}|}
+\hline
+\tete{N\textsuperscript{o}} & \tete{Domaine} & \tete{L'application doit permettre de\ldots} \\
+\hline
+EF5 & Comptes & s'inscrire, se connecter, gérer sa pharmacie, son profil et son équipe (employés) \\
+\hline
+EF6 & Catalogue & parcourir les motifs par catégorie, rechercher, trier, voir l'aperçu animé sur une croix virtuelle, marquer des favoris \\
+\hline
+EF7 & Création & dessiner une image LED par LED dans un Studio, ajouter du texte et des effets, composer une animation et l'enregistrer \\
+\hline
+EF8 & Fichiers & générer les quatre fichiers \fichier{.BIN}, les envoyer dans Proteus d'un clic ou les télécharger avec une notice, garder l'historique \\
+\hline
+EF9 & Abonnements & souscrire une formule ou acheter un motif à l'unité, avec un paiement simulé \\
+\hline
+EF10 & Programmation & planifier les animations par créneau horaire, activer le mode garde, assembler une séquence \\
+\hline
+EF11 & Ma croix & choisir le montage de sa croix et suivre les fichiers chargés \\
+\hline
+EF12 & Administration & gérer le catalogue (formule et prix de chaque motif), suivre les pharmacies et les paiements \\
+\hline
+\end{tabular}
+\end{SingleSpace}
+\end{table}
+
+\subsection{Règles de gestion}
+
+\begin{table}[H]
+\centering
+\caption{Règles de gestion}
+\label{tab:rg}
+\begin{SingleSpace}
+\small
+\begin{tabular}{|>{\centering\arraybackslash}p{1.2cm}|>{\raggedright\arraybackslash}p{12.6cm}|}
+\hline
+\tete{Règle} & \tete{Énoncé} \\
+\hline
+RG1 & Chaque motif du catalogue a une formule minimale~; une pharmacie y accède si sa formule est égale ou supérieure, ou si elle a acheté le motif à l'unité. \\
+\hline
+RG2 & Toute animation est validée par rapport au montage avant génération (16$\times$16~LED, nombre d'images autorisé)~; en cas d'échec, la génération est refusée avec le motif du refus. \\
+\hline
+RG3 & Seul le gérant peut acheter~; l'employé consulte, crée et applique. \\
+\hline
+RG4 & Chaque génération de fichiers crée une entrée d'historique. \\
+\hline
+RG5 & Une création du Studio n'est visible que par la pharmacie qui l'a réalisée. \\
+\hline
+RG6 & Un abonnement n'est activé qu'après confirmation du paiement. \\
+\hline
+\end{tabular}
+\end{SingleSpace}
+\end{table}
+
+\section{Exigences non fonctionnelles}
+
+\begin{table}[H]
+\centering
+\caption{Exigences non fonctionnelles}
+\label{tab:enf}
+\begin{SingleSpace}
+\small
+\begin{tabular}{|>{\centering\arraybackslash}p{1.3cm}|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}p{9.6cm}|}
+\hline
+\tete{N\textsuperscript{o}} & \tete{Qualité} & \tete{Exigence} \\
+\hline
+ENF1 & Stabilité & L'image du feu est stable à l'œil~: l'écran est balayé au moins 100 fois par seconde. \\
+\hline
+ENF2 & Fidélité & L'aperçu affiché par l'application est calculé à partir des mêmes données que les fichiers \fichier{.BIN}. \\
+\hline
+ENF3 & Exactitude & Les fichiers produits sont identiques à ceux d'un générateur de référence vérifié en simulation. \\
+\hline
+ENF4 & Disponibilité & L'application est utilisable en ligne, depuis un simple navigateur~; elle peut aussi tourner sur un poste isolé. \\
+\hline
+ENF5 & Simplicité & Obtenir un motif en trois gestes (choisir, prévisualiser, appliquer)~; interface en français, sur ordinateur et sur téléphone. \\
+\hline
+ENF6 & Sécurité & Mots de passe hachés, sessions protégées, droits vérifiés côté serveur, paiements simulés sans donnée bancaire. \\
+\hline
+\end{tabular}
+\end{SingleSpace}
+\end{table}
+
+\section{Les acteurs}
+
+Un \textbf{acteur} est une personne ou un système extérieur qui interagit avec le système étudié. Le système \appli{} compte quatre acteurs, présentés au tableau~\ref{tab:acteurs}.
+
+\begin{table}[H]
+\centering
+\caption{Acteurs du système et leur rôle}
+\label{tab:acteurs}
+\begin{SingleSpace}
+\small
+\begin{tabular}{|>{\raggedright\arraybackslash}p{3.2cm}|>{\raggedright\arraybackslash}p{1.8cm}|>{\raggedright\arraybackslash}p{8.8cm}|}
+\hline
+\tete{Acteur} & \tete{Type} & \tete{Rôle} \\
+\hline
+\textbf{Employé} & Humain & Personnel de la pharmacie. Consulte le catalogue, prévisualise, crée dans le Studio, applique une animation à la croix, programme les créneaux et active la garde. Il ne peut rien acheter. \\
+\hline
+\textbf{Gérant} & Humain & Responsable de la pharmacie. Il fait tout ce que fait l'employé et y ajoute ce qui engage la pharmacie~: souscrire une formule, acheter un motif, choisir le montage de la croix, gérer l'équipe. \\
+\hline
+\textbf{Administrateur} & Humain & Gère la plateforme~: catalogue, formule et prix de chaque motif, suivi des pharmacies et des paiements. Il n'applique rien sur une croix. \\
+\hline
+\textbf{Agent Proteus} & Système & Petit programme installé sur le poste de simulation. Il reçoit les quatre fichiers, les écrit dans le dossier du projet Proteus et relance la simulation. \\
+\hline
+\end{tabular}
+\end{SingleSpace}
+\end{table}
+
+\section{Diagramme de cas d'utilisation}
+
+La figure~\ref{fig:cas} présente le diagramme de cas d'utilisation, réalisé avec draw.io. Le \textbf{gérant} hérite de tous les cas de l'employé (flèche de généralisation) et y ajoute ceux qui engagent la pharmacie. Le cas \og Appliquer une animation à la croix \fg{} \emph{inclut} toujours la vérification des droits et de la compatibilité (RG1, RG2) puis la génération des quatre fichiers~; il peut se terminer de deux façons, par le téléchargement de l'archive ou par l'envoi à l'agent Proteus. Le déblocage d'un motif (formule ou achat) \emph{étend} ce cas lorsque le droit manque, et inclut le paiement simulé. L'administrateur agit sur le catalogue, les prix et le suivi.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth,height=0.9\textheight,keepaspectratio]{cas-utilisation.png}
+\caption{Diagramme de cas d'utilisation du système \appli{} (draw.io)}
+\label{fig:cas}
+\end{figure}
+
+Le tableau~\ref{tab:cas-principal} décrit le cas central, \og Appliquer une animation à la croix \fg{}.
+
+\begin{table}[H]
+\centering
+\caption{Description du cas \og Appliquer une animation à la croix \fg{}}
+\label{tab:cas-principal}
+\begin{SingleSpace}
+\small
+\begin{tabular}{|>{\raggedright\arraybackslash}p{3.1cm}|>{\raggedright\arraybackslash}p{10.7cm}|}
+\hline
+\tete{Rubrique} & \tete{Contenu} \\
+\hline
+Acteurs & Employé ou gérant~; agent Proteus (secondaire) \\
+\hline
+Précondition & L'utilisateur est connecté~; le motif est choisi dans le catalogue ou dans \og Mes créations \fg{}. \\
+\hline
+Scénario nominal & 1.~L'utilisateur ouvre la fiche du motif et le prévisualise. 2.~Il clique sur \og Mettre dans Proteus \fg{}, puis sur \og Publier dans Proteus \fg{} ou sur \og Télécharger les fichiers .BIN (zip) \fg{}. 3.~Le serveur vérifie les droits (RG1) et la compatibilité avec le montage (RG2). 4.~Il génère les quatre fichiers \fichier{.BIN} et inscrit la génération à l'historique (RG4). 5.~Les fichiers sont remis à l'agent, qui les écrit et relance la simulation, ou bien téléchargés dans une archive. \\
+\hline
+Scénarios alternatifs & 3a.~Droit manquant~: le gérant débloque le motif (formule ou achat, paiement simulé)~; l'employé doit le demander au gérant. 3b.~Animation trop longue pour le montage~: la génération est refusée avec le motif. 5a.~Agent absent~: seul le téléchargement est proposé. \\
+\hline
+Postcondition & La croix affiche le motif dans Proteus~; la page \og Ma croix \fg{} est à jour. \\
+\hline
+\end{tabular}
+\end{SingleSpace}
+\end{table}

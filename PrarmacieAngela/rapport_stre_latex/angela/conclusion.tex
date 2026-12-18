@@ -1,0 +1,15 @@
+% !TEX root = ../[PROJET STRE]G2_Pharmacie_Angela.tex
+%
+% file: conclusion.tex
+
+\chapter*{Conclusion Générale}
+\addcontentsline{toc}{chapter}{Conclusion Générale}
+\markboth{Conclusion Générale}{Conclusion Générale}
+
+\initial{C}e projet avait deux objectifs~: concevoir un feu de pharmacie animé en logique câblée, piloté par une seule horloge, et réaliser une application qui permette à une pharmacie de choisir ou de créer ses animations, puis d'obtenir sans erreur les fichiers à charger dans les mémoires du feu.
+
+Le feu de la Pharmacie Angela répond au premier objectif. Une horloge de 1~kHz, deux compteurs 74HC4040 en cascade, un décodeur 74HC138 et quatre EPROM 27C512 suffisent à piloter les 256~LED d'un écran de 16$\times$16. L'idée centrale est le découpage de l'adresse de 16~bits~: ses bits rapides balaient les lignes 125 fois par seconde, ses bits lents changent d'image toutes les 32~ms. Le feu affiche ainsi 2\,048~images, soit 65,5~secondes d'animation fluide, sans aucun processeur. La simulation sous Proteus le confirme, du simple dessin fixe jusqu'au spectacle complet.
+
+L'application \appli{} répond au second objectif. Elle reproduit exactement le câblage du feu, corrections comprises, dans un moteur unique qui calcule à la fois l'aperçu affiché et les octets des mémoires~: les 204~fichiers produits pour les 51~motifs du catalogue sont identiques à ceux d'un générateur de référence écrit séparément. Autour de ce moteur, elle offre un catalogue, un Studio de dessin avec texte et effets, des abonnements au paiement simulé, une programmation horaire avec mode garde et une administration. Elle est en ligne sur Vercel et Render, avec une base Neon, et envoie les fichiers dans Proteus d'un clic, grâce à un agent local, ou par le téléchargement d'une archive.
+
+Plusieurs prolongements sont possibles. Le plus naturel est la réalisation physique du feu~: programmer de vraies EPROM, ajouter les résistances de limitation de courant et les transistors de commande des lignes. On pourrait ensuite agrandir l'écran ou passer à des LED bicolores, en doublant les mémoires, et remplacer le paiement simulé par un vrai service de paiement mobile. Le principe resterait le même~: une horloge, des compteurs et des mémoires, dont l'application calcule le contenu.

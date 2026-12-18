@@ -1,0 +1,100 @@
+% Page de garde - rapport du projet feu de pharmacie Angela (groupe 2, onze membres)
+
+
+\begin{titlingpage}
+\begin{SingleSpace}
+% ------------------------------------------------- bordure ornementale
+% Modele "Cover with frame - e02" du catalogue ornaments.pdf : double filet,
+% coins 63, ornements 71 en haut et en bas, ornements 46 sur les cotes.
+{\shorthandoff{;:!?}%
+\begin{tikzpicture}[remember picture, overlay, color=darkgray, every node/.style={inner sep=0pt}]
+\draw[line width=1pt] ([xshift=12mm,yshift=-12mm]current page.north west) rectangle ([xshift=-12mm,yshift=12mm]current page.south east);
+\draw[sabcjaune, line width=0.4pt] ([xshift=14.5mm,yshift=-14.5mm]current page.north west) rectangle ([xshift=-14.5mm,yshift=14.5mm]current page.south east);
+\node[anchor=north west] at ([xshift=6mm,yshift=-6mm]current page.north west) {\pgfornament[width=3cm]{63}};
+\node[anchor=north east] at ([xshift=-6mm,yshift=-6mm]current page.north east) {\pgfornament[width=3cm,symmetry=v]{63}};
+\node[anchor=south west] at ([xshift=6mm,yshift=6mm]current page.south west) {\pgfornament[width=3cm,symmetry=h]{63}};
+\node[anchor=south east] at ([xshift=-6mm,yshift=6mm]current page.south east) {\pgfornament[width=3cm,symmetry=c]{63}};
+\node[fill=white, inner xsep=2mm] at ([yshift=-12mm]current page.north) {\pgfornament[width=7cm]{71}};
+\node[fill=white, inner xsep=2mm] at ([yshift=12mm]current page.south) {\pgfornament[width=7cm,symmetry=h]{71}};
+\node[fill=white, inner ysep=2mm, rotate=90] at ([xshift=12mm]current page.west) {\pgfornament[width=7cm]{46}};
+\node[fill=white, inner ysep=2mm, rotate=-90] at ([xshift=-12mm]current page.east) {\pgfornament[width=7cm]{46}};
+\end{tikzpicture}}%
+
+\begin{adjustwidth*}{\unitlength}{-\unitlength}
+\vspace*{-4mm}
+
+
+% ---------------------------------------------------------------- en-tete
+% Deux blocs de texte (francais a gauche, anglais a droite) avec le logo
+% ENSPY au milieu, entre les deux.
+\noindent
+\begin{minipage}[c]{0.36\linewidth}
+	\centering
+	{\large UNIVERSITE DE YAOUNDE I}\\[1.5mm]
+	\textbf{*******}\\[1.5mm]
+	\textcolor{darkgray}{ECOLE NATIONALE SUPERIEURE}\\
+	\textcolor{darkgray}{POLYTECHNIQUE DE YAOUNDE}\\[1.5mm]
+	\textbf{********}\\[1.5mm]
+	DEPARTEMENT DE GENIE INFORMATIQUE
+\end{minipage}\hfill
+\begin{minipage}[c]{0.24\linewidth}
+	\centering
+	\includegraphics[width=\linewidth]{logos/po.png}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.36\linewidth}
+	\centering
+	{\large UNIVERSITY OF YAOUNDE I}\\[1.5mm]
+	\textbf{*******}\\[1.5mm]
+	\textcolor{darkgray}{NATIONAL ADVANCED SCHOOL}\\
+	\textcolor{darkgray}{OF ENGINEERING OF YAOUNDE}\\[1.5mm]
+	\textbf{*******}\\[1.5mm]
+	DEPARTMENT OF COMPUTER ENGINEERING
+\end{minipage}
+
+\vspace{9mm}
+
+\begin{center}
+
+% ---------------------------------------------------------------- titre
+{\LARGE \textsc{\textbf{\textcolor{darkgray}{\montypedoc}}}}
+
+\vspace{1mm}
+{\large \textsc{\textcolor{sabcjaunefonce}{Cours~: \moncours{} (5\textsuperscript{e} ann\'ee) --- \mongroupe}}}
+
+\vspace{4mm}
+\cadretheme{{\Large\linespread{1.35}\selectfont \textcolor{darkgray}{\textsc{\montitre}}}}
+
+\vspace{4mm}
+{\Large Pr\'esent\'e par :}
+
+\vspace{2mm}
+\begin{SingleSpace}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}p{9.2cm}r@{}}
+\textbf{\textcolor{darkgray}{\textsc{\membreA}}} & \textbf{\membreAm} \\
+\textbf{\textcolor{darkgray}{\textsc{\membreB}}} & \textbf{\membreBm} \\
+\textbf{\textcolor{darkgray}{\textsc{\membreC}}} & \textbf{\membreCm} \\
+\textbf{\textcolor{darkgray}{\textsc{\membreD}}} & \textbf{\membreDm} \\
+\textbf{\textcolor{darkgray}{\textsc{\membreE}}} & \textbf{\membreEm} \\
+\textbf{\textcolor{darkgray}{\textsc{\membreF}}} & \textbf{\membreFm} \\
+\textbf{\textcolor{darkgray}{\textsc{\membreG}}} & \textbf{\membreGm} \\
+\textbf{\textcolor{darkgray}{\textsc{\membreH}}} & \textbf{\membreHm} \\
+\textbf{\textcolor{darkgray}{\textsc{\membreI}}} & \textbf{\membreIm} \\
+\textbf{\textcolor{darkgray}{\textsc{\membreJ}}} & \textbf{\membreJm} \\
+\textbf{\textcolor{darkgray}{\textsc{\membreK}}} & \textbf{\membreKm} \\
+\end{tabular}
+\end{SingleSpace}
+
+\vspace{3.5mm}
+{\Large Sous la supervision de :}\\[1mm]
+{\large
+\textsc{\textbf{\textcolor{darkgray}{\monencadrant}}}\par}
+
+\vfill
+{\Large \textbf{\textcolor{darkgray}{Ann\'ee acad\'emique \monannee}}}
+\end{center}
+
+\end{adjustwidth*}
+
+\end{SingleSpace}
+\end{titlingpage}

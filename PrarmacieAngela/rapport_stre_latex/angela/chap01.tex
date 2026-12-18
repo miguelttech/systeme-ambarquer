@@ -1,0 +1,222 @@
+% !TEX root = ../[PROJET STRE]G2_Pharmacie_Angela.tex
+%
+% file: chap01.tex
+% Chapitre 1 : generalites et concepts generaux.
+
+\chapter[Généralités et concepts de base]{Généralités et concepts de base}
+\label{chap:generalites}
+
+\initial{A}vant de décrire le feu de pharmacie et son application, ce chapitre définit les notions sur lesquelles repose tout le projet. Nous partons de la notion de système embarqué et de système temps réel, puis nous distinguons la logique câblée de la logique programmée. Nous présentons ensuite les composants du montage~: horloge, compteur, décodeur, mémoire EPROM et matrice à LED, ainsi que le principe du multiplexage. Nous terminons par les notions logicielles utiles à la suite~: application web, base de données, hébergement et simulation.
+
+\sommairechapitre
+
+\section{Système embarqué}
+
+Un \textbf{système embarqué} est un système électronique et informatique conçu pour une tâche précise, intégré dans l'objet qu'il commande~\cite{heath-2003,cours-stre}. À la différence d'un ordinateur de bureau, il n'est pas fait pour exécuter n'importe quel programme~: il remplit toujours la même fonction, souvent sans écran ni clavier, avec des ressources limitées (mémoire, énergie, coût). Une montre numérique, un lave-linge, un feu tricolore ou une enseigne lumineuse sont des systèmes embarqués.
+
+Un système embarqué possède en général~:
+\begin{itemize}
+  \item des \textbf{entrées}, qui reçoivent des informations (capteurs, boutons, horloge)~;
+  \item une \textbf{unité de traitement}, qui décide de ce qu'il faut faire~; elle peut être un processeur qui exécute un programme, ou un ensemble de circuits logiques câblés~;
+  \item des \textbf{mémoires}, qui conservent les données~;
+  \item des \textbf{sorties}, qui agissent sur le monde (moteurs, voyants, afficheurs).
+\end{itemize}
+
+Le feu de pharmacie est un système embarqué~: sa seule fonction est d'afficher des animations sur un écran de LED. Son entrée est une horloge, son traitement est assuré par des compteurs et un décodeur, ses données sont rangées dans des EPROM et sa sortie est l'écran (figure~\ref{fig:g-embarque}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{g_embarque.png}
+\caption{Les parties d'un système embarqué, appliquées au feu de pharmacie}
+\label{fig:g-embarque}
+\end{figure}
+
+\section{Système temps réel}
+
+Un \textbf{système temps réel} est un système dont la justesse dépend non seulement du résultat produit, mais aussi du \textbf{moment} où il est produit~\cite{kopetz-2011,cours-stre}. Une réponse juste mais tardive est une réponse fausse. On distingue~:
+\begin{itemize}
+  \item le \textbf{temps réel strict}~: une échéance manquée est une défaillance (freinage d'une voiture, pilote automatique)~;
+  \item le \textbf{temps réel souple}~: une échéance manquée dégrade la qualité sans être grave (lecture vidéo).
+\end{itemize}
+
+Le feu de pharmacie a des contraintes temporelles fortes~: chaque ligne de l'écran doit rester allumée exactement 1~ms, l'écran entier doit être balayé 125 fois par seconde pour que l'œil voie une image stable, et chaque image doit durer 32~ms pour que le mouvement soit fluide. Dans notre montage, ces échéances sont garanties par construction~: elles découlent directement de l'horloge et du câblage, sans programme qui pourrait prendre du retard. La figure~\ref{fig:g-temps-reel} montre ces échéances sur la durée d'une image.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{g_temps_reel.png}
+\caption{Échéances temporelles du feu~: 1~ms par ligne, 8~ms par balayage, 32~ms par image}
+\label{fig:g-temps-reel}
+\end{figure}
+
+\section{Logique câblée et logique programmée}
+
+Une fonction numérique peut être réalisée de deux manières~\cite{tocci-2017}~:
+\begin{itemize}
+  \item en \textbf{logique câblée}, par des circuits logiques (portes, compteurs, décodeurs, mémoires) reliés entre eux~; la fonction est fixée par le schéma~;
+  \item en \textbf{logique programmée}, par un processeur ou un microcontrôleur qui exécute un programme~; la fonction est fixée par le logiciel.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{g_cablee.png}
+\caption{Logique câblée et logique programmée}
+\label{fig:g-cablee}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Comparaison entre logique câblée et logique programmée}
+\label{tab:cablee}
+\begin{SingleSpace}
+\small
+\begin{tabular}{|>{\raggedright\arraybackslash}p{3.2cm}|>{\raggedright\arraybackslash}p{5.2cm}|>{\raggedright\arraybackslash}p{5.2cm}|}
+\hline
+\tete{Critère} & \tete{Logique câblée} & \tete{Logique programmée} \\
+\hline
+Réalisation & Circuits reliés par des fils & Processeur et programme \\
+\hline
+Modification & Changer le schéma ou les données en mémoire & Changer le programme \\
+\hline
+Respect du temps & Exact, fixé par l'horloge et le câblage & Dépend du programme et de sa charge \\
+\hline
+Complexité possible & Limitée & Très grande \\
+\hline
+Dans ce projet & Retenue~: compteurs, décodeur, EPROM & Écartée (pas de microcontrôleur) \\
+\hline
+\end{tabular}
+\end{SingleSpace}
+\end{table}
+
+Le projet retient la logique câblée~: le comportement du feu est entièrement déterminé par le schéma et par le contenu des mémoires. Pour changer d'animation, on ne modifie aucun programme~: on remplace les fichiers chargés dans les EPROM.
+
+\section{L'horloge}
+
+Une \textbf{horloge} est un générateur de signal carré~: une tension qui passe régulièrement de 0 à 1 puis de 1 à 0. Le nombre de périodes par seconde est la \textbf{fréquence}, exprimée en hertz (Hz). Chaque passage de 1 à 0 est un \textbf{front descendant}~; chaque passage de 0 à 1 est un \textbf{front montant}. Dans Proteus, l'horloge est le générateur \textsc{dclock}. Réglée à \textbf{1~kHz}, elle donne un front toutes les millisecondes~: c'est le rythme de tout le feu (figure~\ref{fig:g-horloge}).
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[c]{0.62\linewidth}\centering\includegraphics[width=\linewidth]{g_horloge.png}\end{minipage}\hfill
+\begin{minipage}[c]{0.3\linewidth}\centering\includegraphics[width=\linewidth]{horloge.png}\end{minipage}
+\caption{Signal d'horloge de 1~kHz (à gauche) et générateur \textsc{dclock} dans Proteus (à droite)}
+\label{fig:g-horloge}
+\end{figure}
+
+\section{Le compteur binaire 74HC4040}
+
+Un \textbf{compteur} compte les fronts d'horloge et présente le résultat en binaire sur ses sorties. Le \textbf{74HC4040} est un compteur de 12~bits qui avance à chaque front descendant~\cite{ds-4040}. Ses sorties Q0 à Q11 ont chacune un rythme propre~: Q0 change à chaque front, Q1 tous les 2~fronts, Q2 tous les 4, et ainsi de suite~; chaque sortie va deux fois moins vite que la précédente. Après $2^{12} = 4\,096$ fronts, le compteur revient à zéro. L'entrée MR (\emph{Master Reset}) le remet à zéro lorsqu'elle vaut~1.
+
+Cette propriété est au cœur du projet~: un même compteur fournit des signaux \textbf{rapides} (Q0 à Q2), qui serviront à balayer les lignes de l'écran, et des signaux \textbf{lents} (au-delà de Q5), qui serviront à changer d'image. En reliant la dernière sortie d'un compteur à l'horloge d'un second compteur, on obtient un compteur plus long~: c'est la \textbf{mise en cascade}.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[c]{0.28\linewidth}\centering\includegraphics[width=\linewidth]{puce_4040.png}\end{minipage}\hfill
+\begin{minipage}[c]{0.68\linewidth}\centering\includegraphics[width=\linewidth]{g_compteur.png}\end{minipage}
+\caption{Le 74HC4040 (à gauche) et ses trois premières sorties~: chacune va deux fois moins vite que la précédente (à droite)}
+\label{fig:g-compteur}
+\end{figure}
+
+\section{Le décodeur 74HC138}
+
+Un \textbf{décodeur} active une seule de ses sorties selon le nombre binaire présent sur ses entrées. Le \textbf{74HC138} reçoit un nombre de 3~bits sur ses entrées A, B et C et met à~0 une seule de ses huit sorties Y0 à Y7 (sorties actives à l'état bas)~\cite{ds-138}. Pour la combinaison $\ell$ (de 0 à 7), seule la sortie Y$_\ell$ vaut~0. Il ne fonctionne que s'il est validé~: dans le modèle Proteus, l'entrée E1 doit être à~1 et les entrées E2 et E3 à~0. La figure~\ref{fig:g-decodeur} montre le circuit et sa table de vérité.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[c]{0.4\linewidth}\centering\includegraphics[width=\linewidth]{puce_138.png}\end{minipage}\hfill
+\begin{minipage}[c]{0.55\linewidth}\centering\small\begin{SingleSpace}
+\begin{tabular}{|c|c|c|c|}
+\hline
+\tete{C} & \tete{B} & \tete{A} & \tete{Sortie à 0} \\
+\hline
+0 & 0 & 0 & Y0 \\
+\hline
+0 & 0 & 1 & Y1 \\
+\hline
+0 & 1 & 0 & Y2 \\
+\hline
+0 & 1 & 1 & Y3 \\
+\hline
+1 & 0 & 0 & Y4 \\
+\hline
+1 & 0 & 1 & Y5 \\
+\hline
+1 & 1 & 0 & Y6 \\
+\hline
+1 & 1 & 1 & Y7 \\
+\hline
+\end{tabular}
+\end{SingleSpace}\end{minipage}
+\caption{Le décodeur 74HC138 (à gauche) et sa table de vérité, circuit validé (à droite)}
+\label{fig:g-decodeur}
+\end{figure}
+
+\section{La mémoire EPROM 27C512}
+
+Une \textbf{EPROM} (\emph{Erasable Programmable Read-Only Memory}) est une mémoire morte~: elle garde son contenu sans alimentation, on la programme une fois puis on la lit autant qu'on veut~\cite{ds-27c512}. On peut la voir comme une armoire de tiroirs numérotés~: le numéro du tiroir est l'\textbf{adresse}, présentée sur les broches A0 à A15~; chaque tiroir contient un \textbf{octet} (8~bits), qui sort sur les broches D0 à D7.
+
+La \textbf{27C512} possède 16~lignes d'adresse, donc $2^{16} = 65\,536$ tiroirs d'un octet~: 64~Ko. Pour une lecture permanente, ses entrées CE et OE/VPP sont reliées à la masse. Dans Proteus, le contenu d'une 27C512 est un simple fichier binaire de 65\,536~octets, désigné dans le champ \emph{Image File} de ses propriétés. Le montage d'origine utilisait des 27C64, huit fois plus petites (8\,192~octets, adresses A0 à A12).
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[c]{0.42\linewidth}\centering\includegraphics[width=\linewidth]{puce_27c512.png}\end{minipage}\hfill
+\begin{minipage}[c]{0.5\linewidth}\centering\includegraphics[width=\linewidth]{g_eprom.png}\end{minipage}
+\caption{L'EPROM 27C512 (à gauche)~: à chaque adresse correspond un octet, dont chaque bit commande une LED (à droite)}
+\label{fig:g-eprom}
+\end{figure}
+
+\section{La matrice LED 8$\times$8 et le multiplexage}
+
+Une \textbf{LED} (diode électroluminescente) s'allume lorsqu'un courant la traverse dans le bon sens. Une \textbf{matrice 8$\times$8} réunit 64~LED, mais n'a que 16~broches~: les LED d'une même ligne partagent un fil, celles d'une même colonne aussi. Dans le composant Proteus \textsc{matrix-8x8-green}, les broches A à H sont les \textbf{lignes}, actives à~0, et les broches 1 à 8 sont les \textbf{colonnes}, actives à~1. Une LED s'allume lorsque sa ligne est à~0 \emph{et} sa colonne à~1.
+
+On ne peut donc pas allumer n'importe quel dessin d'un seul coup. On utilise le \textbf{multiplexage}~: on allume \textbf{une seule ligne à la fois}, en présentant sur les colonnes le motif de cette ligne, puis la ligne suivante, et ainsi de suite. Si les huit lignes défilent assez vite, l'œil ne perçoit pas le clignotement et voit l'image entière~: c'est la \textbf{persistance rétinienne}, qui garde une image environ 1/20 de seconde. Dans notre montage, les huit lignes défilent en 8~ms, soit 125~fois par seconde. La figure~\ref{fig:g-multiplexage} le montre sur le quart bas-gauche de la croix fixe.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[c]{0.12\linewidth}\centering\includegraphics[width=\linewidth]{matrice8x8.png}\end{minipage}\hfill
+\begin{minipage}[c]{0.84\linewidth}\centering\includegraphics[width=\linewidth]{g_multiplexage.png}\end{minipage}
+\caption{Une matrice 8$\times$8 (à gauche) et le multiplexage~: une ligne allumée par milliseconde, l'œil voit l'image entière (à droite)}
+\label{fig:g-multiplexage}
+\end{figure}
+
+Le tableau~\ref{tab:composants} récapitule les composants utilisés.
+
+\begin{table}[H]
+\centering
+\caption{Composants du feu de pharmacie}
+\label{tab:composants}
+\begin{SingleSpace}
+\small
+\newcommand{\imgcomp}[2][9mm]{\raisebox{-0.45\height}{\includegraphics[height=#1,width=2.6cm,keepaspectratio]{#2}}}
+\renewcommand{\arraystretch}{1.9}
+\begin{tabular}{|>{\centering\arraybackslash}m{2.8cm}|>{\raggedright\arraybackslash}m{3.3cm}|>{\raggedright\arraybackslash}m{7.4cm}|}
+\hline
+\tete{Image} & \tete{Composant} & \tete{Fonction} \\
+\hline
+\imgcomp{horloge_signal.png} & \textbf{DCLOCK} & Horloge unique de 1~kHz \\
+\hline
+\imgcomp[8mm]{puce_4040.png} & \textbf{74HC4040} & Compteur binaire de 12~bits (deux exemplaires, U1 et U7) \\
+\hline
+\imgcomp[8mm]{puce_138.png} & \textbf{74HC138} & Décodeur 3 vers 8~: choix de la ligne allumée (U2) \\
+\hline
+\imgcomp[8mm]{puce_27c512.png} & \textbf{27C512} & Mémoire de 64~Ko~: une par quart d'écran (U3 à U6) \\
+\hline
+\imgcomp[12mm]{matrice8x8.png} & \textbf{MATRIX-8X8-GREEN} & Matrice de 64~LED (quatre exemplaires) \\
+\hline
+\imgcomp[8mm]{logicstate.png} & \textbf{LOGICSTATE} & État logique fixe~: validation du décodeur et remise à zéro \\
+\hline
+\end{tabular}
+\end{SingleSpace}
+\end{table}
+
+\section{Notions logicielles}
+
+L'outil qui produit le contenu des mémoires est une \textbf{application web}~: un programme consulté avec un navigateur, sans installation. Elle se compose d'une partie \textbf{client}, les pages affichées dans le navigateur, et d'une partie \textbf{serveur}, qui applique les règles, stocke les données et fabrique les fichiers. Les données sont rangées dans une \textbf{base de données relationnelle}, organisée en tables et interrogée avec le langage SQL. L'application est \textbf{hébergée} chez un fournisseur de plateforme (PaaS), qui l'exécute sur ses serveurs et la rend accessible par une adresse Internet. La figure~\ref{fig:g-logiciel} relie ces notions.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{g_logiciel.png}
+\caption{Client, serveur, base SQL, fichiers et simulation}
+\label{fig:g-logiciel}
+\end{figure}
+
+Enfin, le feu est validé par \textbf{simulation}~: le logiciel \textbf{Proteus}~\cite{proteus} permet de dessiner le schéma électronique, d'y placer les composants réels (avec leur brochage) et de faire fonctionner le circuit à l'écran. Les mémoires y sont chargées à partir de fichiers binaires, exactement comme on programmerait des EPROM réelles.
+

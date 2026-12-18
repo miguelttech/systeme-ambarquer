@@ -1,0 +1,31 @@
+% !TEX root = ../[PROJET STRE]G2_Pharmacie_Angela.tex
+%
+% file: introduction.tex
+% Introduction Generale : contexte, problematique encadree, objectifs, contraintes, plan.
+
+\chapter*{Introduction Générale}
+\addcontentsline{toc}{chapter}{Introduction Générale}
+\markboth{Introduction Générale}{Introduction Générale}
+
+\initial{L}es systèmes d'affichage lumineux occupent une place importante dans la signalisation visuelle. Ils doivent transmettre une information simple et immédiate, fonctionner sans interruption et rester lisibles de jour comme de nuit. La croix verte des pharmacies en est un exemple familier~: allumée, elle signale une officine ouverte ou de garde~; animée, elle attire le regard depuis la rue.
+
+Dans un contexte pédagogique, un tel dispositif est un excellent support pour mettre en pratique les notions de base de l'électronique numérique et des systèmes embarqués~: horloge, comptage, décodage, mémoire et multiplexage. C'est l'objet du projet confié au groupe~2 dans le cadre du cours de \emph{Systèmes temps réel et embarqués} de 5\textsuperscript{e}~année du Département de Génie Informatique de l'\monecole{}, sous la supervision du \monencadrant{}~: réaliser un \textbf{feu de pharmacie dynamique} à partir de matrices à LED, de mémoires et de compteurs, et l'accompagner d'un outil logiciel capable de produire les données à afficher.
+
+Un premier groupe avait posé les bases de ce projet~: choix des composants, écran de 16$\times$16~LED piloté par quatre EPROM et page web simple de dessin~\cite{rapport-g1}. Notre travail reprend cette architecture, la valide en simulation complète et la prolonge dans deux directions. La première est la richesse des animations~: un second compteur et des EPROM 27C512 portent la capacité à 2\,048~images de 32~ms, soit 65,5~secondes d'animation fluide. La seconde est la qualité de l'outil logiciel, devenu une application en ligne complète, \textbf{\appli}, avec un catalogue de 51~motifs, un Studio de dessin, des abonnements et l'envoi direct des fichiers vers Proteus. Une question se pose alors~:
+
+\begin{bidentidad}{}
+\centering\bfseries
+Comment concevoir un feu de pharmacie animé en logique câblée, piloté par une seule horloge, et une application qui permette à une pharmacie de choisir ou de créer une animation, puis d'obtenir sans erreur les fichiers à charger dans les mémoires de sa croix~?
+\end{bidentidad}
+
+Pour y répondre, nous nous sommes fixé les objectifs suivants~:
+\begin{enumerate}
+  \item concevoir et simuler sous Proteus un écran LED 16$\times$16 animé, construit avec quatre matrices 8$\times$8, quatre EPROM 27C512, deux compteurs 74HC4040 et un décodeur 74HC138, cadencé par une horloge unique~;
+  \item définir précisément l'organisation des données en mémoire (adresse, octet, câblage) et en tirer un générateur de fichiers \fichier{.BIN} vérifiable~;
+  \item réaliser l'application \appli{}~: catalogue, aperçu fidèle, Studio de dessin, abonnements, administration, et envoi des quatre fichiers dans Proteus, d'un clic ou par téléchargement~;
+  \item mettre l'application en ligne pour qu'elle soit utilisable depuis n'importe quel navigateur.
+\end{enumerate}
+
+Les contraintes fixées par l'enseignant ont guidé toute la conception~: une \textbf{seule horloge} pour tout le système, \textbf{exactement quatre matrices 8$\times$8} formant un écran 16$\times$16, une animation \textbf{dynamique}, un montage \textbf{simulable sous Proteus} avec les composants étudiés en cours, et un outil logiciel \textbf{simple à installer et à utiliser}. Le groupe y a ajouté une décision~: \textbf{aucun microcontrôleur}. Le feu reste en logique câblée et l'application produit directement le contenu des EPROM.
+
+Le rapport est organisé en cinq chapitres. Le chapitre~\ref{chap:generalites} définit les notions générales utilisées dans tout le projet. Le chapitre~\ref{chap:analyse} présente l'analyse~: description du projet, exigences, acteurs et cas d'utilisation. Le chapitre~\ref{chap:feu} décrit le feu de pharmacie et sa conception en logique câblée. Le chapitre~\ref{chap:application} expose la conception de l'application \appli{}~: démarche, architecture, workflow et classes métier. Le chapitre~\ref{chap:resultats} présente l'implémentation et les résultats~: choix techniques, captures de l'application, chargement d'un motif dans Proteus, catalogue des motifs et tests. Une conclusion dresse le bilan et les perspectives~; les annexes donnent la liste des motifs, le brochage du montage et l'utilisation de l'agent Proteus.

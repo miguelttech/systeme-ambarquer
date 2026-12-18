@@ -1,0 +1,180 @@
+% !TEX root = ../[PROJET STRE]G2_Pharmacie_Angela.tex
+%
+% file: chap04.tex
+% Chapitre 4 : conception de l'application Pharmacie Angela.
+
+\chapter[Conception de l'application Pharmacie Angela]{Conception de l'application Pharmacie Angela}
+\label{chap:application}
+
+\initial{L}e premier outil du projet était une page web de dessin qui exportait des fichiers binaires. Nous l'avons transformé en une application complète, \appli{}, pensée pour une pharmacie réelle~: plusieurs personnes, des droits différents, un catalogue d'animations et un parcours guidé jusqu'au chargement des fichiers dans Proteus. Ce chapitre présente sa conception. Nous commençons par la démarche suivie et les décisions de cadrage, puis nous rappelons les acteurs. Nous décrivons ensuite l'architecture générale, le workflow d'obtention d'un motif et le diagramme de classes métier, avant de terminer par la génération des fichiers et la sécurité.
+
+\sommairechapitre
+
+\section{Démarche de conception}
+
+La conception s'appuie sur deux documents produits en amont~: une \textbf{analyse des besoins} (32~besoins fonctionnels, 8~règles de gestion) et un \textbf{dossier de conception UX/UI} (31~cas d'utilisation, 13~écrans, charte graphique et maquettes pour ordinateur et téléphone)~\cite{besoins}. Ces documents supposaient une croix pilotée par un microcontrôleur. Notre décision de rester en logique câblée a conduit à adapter plusieurs points, résumés au tableau~\ref{tab:decisions}. Nous avons ensuite suivi quatre étapes~:
+\begin{enumerate}
+  \item \textbf{modéliser} les acteurs, les cas d'utilisation et les classes métier (chapitre~\ref{chap:analyse} et section~\ref{sec:classes})~;
+  \item \textbf{reproduire exactement le matériel} dans le logiciel~: un moteur unique calcule à la fois l'aperçu affiché et les octets des quatre EPROM, selon les règles du chapitre~\ref{chap:feu}~;
+  \item \textbf{vérifier} ce moteur contre un générateur de référence écrit séparément en Python, puis dans Proteus~;
+  \item \textbf{mettre en ligne} l'application, en gardant la possibilité de la faire tourner sur un seul poste.
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\caption{Décisions de cadrage de l'application}
+\label{tab:decisions}
+\begin{SingleSpace}
+\small
+\begin{tabular}{|>{\raggedright\arraybackslash}p{3.1cm}|>{\raggedright\arraybackslash}p{10.7cm}|}
+\hline
+\tete{Sujet} & \tete{Décision} \\
+\hline
+Cible matérielle & Le montage réel du projet~: écran 16$\times$16, quatre EPROM 27C512. Pas de microcontrôleur ni de compilation~: le résultat est l'ensemble des quatre fichiers \fichier{.BIN}. \\
+\hline
+Montages & Les trois montages du chapitre~\ref{chap:feu} au choix, le montage 27C512 par défaut. \\
+\hline
+Envoi à la croix & Toujours à l'initiative de l'utilisateur~: un clic sur \og Publier dans Proteus \fg{}, ou le téléchargement d'une archive à charger soi-même. \\
+\hline
+Périmètre & Application complète, en ligne~; seul le paiement est simulé. Elle fonctionne aussi sur un poste isolé, avec une base SQLite. \\
+\hline
+Connexion et rôles & Adresse électronique et mot de passe~; trois rôles~: gérant, employé, administrateur. \\
+\hline
+Architecture & Un seul programme Next.js (pages, règles, génération), une base PostgreSQL hébergée en ligne et un petit agent local qui fait le lien avec Proteus. \\
+\hline
+\end{tabular}
+\end{SingleSpace}
+\end{table}
+
+\section{Les acteurs}
+
+Les quatre acteurs ont été présentés au tableau~\ref{tab:acteurs}~: l'\textbf{employé}, le \textbf{gérant}, qui hérite de ses droits et peut en plus acheter et gérer la pharmacie, l'\textbf{administrateur} de la plateforme et l'\textbf{agent Proteus}, acteur système installé sur le poste de simulation. Le tableau~\ref{tab:droits} précise, pour chaque fonction de l'application, quel acteur humain y a accès.
+
+\begin{table}[H]
+\centering
+\caption{Accès aux fonctions selon le rôle}
+\label{tab:droits}
+\begin{SingleSpace}
+\small
+\begin{tabular}{|>{\raggedright\arraybackslash}p{6.2cm}|c|c|c|}
+\hline
+\tete{Fonction} & \tete{Employé} & \tete{Gérant} & \tete{Administrateur} \\
+\hline
+Catalogue, aperçu, favoris & oui & oui & oui \\
+\hline
+Studio et créations & oui & oui & -- \\
+\hline
+Appliquer à la croix (Proteus ou zip) & oui & oui & -- \\
+\hline
+Programmation et mode garde & oui & oui & -- \\
+\hline
+Abonnement et achat à l'unité & -- & oui & -- \\
+\hline
+Montage de la croix, équipe & -- & oui & -- \\
+\hline
+Catalogue, prix, suivi des paiements & -- & -- & oui \\
+\hline
+\end{tabular}
+\end{SingleSpace}
+\end{table}
+
+\section{Architecture générale}
+
+La figure~\ref{fig:archi} présente l'architecture générale du système, réalisée avec draw.io. Elle réunit cinq zones~: les utilisateurs, le code source, l'hébergement de l'application, la base de données et le poste de simulation.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{architecture.png}
+\caption{Architecture générale du système \appli{} et du feu de pharmacie (draw.io)}
+\label{fig:archi}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Les utilisateurs}~: le gérant, l'employé et l'administrateur utilisent un simple navigateur, sur ordinateur ou sur téléphone, en HTTPS.
+  \item \textbf{Le code source} est déposé sur GitHub. Le même programme Next.js est publié sur \textbf{Vercel} (adresse principale) et sur \textbf{Render} (adresse de secours, redéployée à chaque envoi sur la branche \fichier{main}).
+  \item \textbf{L'application Next.js} réunit l'interface (pages React), les règles (comptes, catalogue, Studio, abonnements, programmation) et le moteur de génération des fichiers \fichier{.BIN}.
+  \item \textbf{La base de données} est une base PostgreSQL~17 hébergée par \textbf{Neon}, en Europe. Sur un poste isolé, le même code utilise une base SQLite dans un fichier~: une couche d'accès unique (\fichier{lib/db.ts}) traduit les requêtes pour l'un ou l'autre moteur.
+  \item \textbf{Le poste de simulation} porte Proteus~8.4 et le projet \fichier{feu\_pharmacie.pdsprj}. L'\textbf{agent Proteus}, un script Python, écoute sur l'adresse locale \fichier{127.0.0.1:8765}~: il reçoit les quatre fichiers du navigateur, les écrit dans le dossier du projet et relance la simulation.
+\end{itemize}
+
+\paragraph{Pourquoi un agent local~?} Un site hébergé sur Internet ne peut pas écrire sur le disque de l'utilisateur. La publication \og d'un clic \fg{} passe donc par l'agent~: le serveur prépare les fichiers, le navigateur les remet à l'agent, qui est le seul à toucher au dossier Proteus. L'agent n'accepte que les demandes venant de l'application (adresses locales, \fichier{*.vercel.app} et \fichier{*.onrender.com}) et refuse les autres. Sans agent, l'utilisateur garde le téléchargement de l'archive.
+
+\section{Workflow général~: obtenir un motif sur sa croix}
+
+La figure~\ref{fig:workflow} décrit le parcours complet d'une pharmacie qui veut afficher un motif, réparti entre trois couloirs~: l'utilisateur, l'application et le poste de simulation.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth,height=0.92\textheight,keepaspectratio]{workflow.png}
+\caption{Workflow général d'obtention d'un motif, du choix dans l'application à l'affichage dans Proteus (draw.io)}
+\label{fig:workflow}
+\end{figure}
+
+Le parcours se lit ainsi~:
+\begin{enumerate}
+  \item L'utilisateur se connecte, puis \textbf{choisit} le motif dans le catalogue ou le \textbf{dessine} dans le Studio, où il est enregistré parmi \og Mes créations \fg{}.
+  \item Il le \textbf{prévisualise} sur la croix virtuelle (nuit, plein jour, avant et après), puis demande l'envoi.
+  \item L'application vérifie les \textbf{droits} (RG1). S'ils manquent, le gérant débloque le motif (abonnement ou achat à l'unité, paiement simulé), puis recommence.
+  \item L'application vérifie la \textbf{compatibilité} avec le montage (RG2). Si l'animation est trop longue, la génération est refusée avec une explication~: passer au montage 27C512 ou raccourcir l'animation.
+  \item L'application \textbf{génère} les quatre fichiers \fichier{.BIN} et inscrit la génération à l'historique (RG4).
+  \item \textbf{Clic direct}~: l'agent reçoit les fichiers, les écrit dans le projet et relance la simulation. \textbf{Téléchargement}~: l'utilisateur télécharge l'archive et charge chaque fichier dans son EPROM (champ \emph{Image File}), puis relance la simulation.
+  \item La croix affiche l'animation dans Proteus.
+\end{enumerate}
+
+\section{Diagramme de classes métier}
+\label{sec:classes}
+
+Le diagramme de classes de la figure~\ref{fig:classes} décrit les objets métier manipulés par \appli{} et leurs relations. Il reprend les neuf tables de la base de données.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth,height=0.9\textheight,keepaspectratio]{classes-metier.png}
+\caption{Diagramme de classes métier de l'application \appli{} (draw.io)}
+\label{fig:classes}
+\end{figure}
+
+\begin{itemize}
+  \item Une \textbf{Pharmacie} emploie un ou plusieurs \textbf{Utilisateurs} (composition)~; chaque utilisateur a un \textbf{Rôle}~: gérant, employé ou administrateur. La pharmacie retient son \textbf{Montage} (trois valeurs), sa \textbf{Formule} (gratuite, essentiel, premium, professionnel), la fin de son abonnement et l'état du mode garde.
+  \item Une \textbf{Animation} est rangée sous la forme de ses \textbf{trames}~: une liste de 1 à 2\,048 images de 16~lignes de 16~caractères (\texttt{\#} pour une LED allumée, \texttt{.} pour une LED éteinte). Son origine est le catalogue ou une création~; une création appartient à la pharmacie qui l'a réalisée (RG5).
+  \item Un utilisateur met des animations \textbf{en favori} et lance des \textbf{Générations}~; chaque génération porte sur une animation et retient le montage, le nombre d'images et le mode d'envoi (agent ou zip).
+  \item La pharmacie \textbf{règle} des \textbf{Paiements} (simulés), \textbf{effectue} des \textbf{Achats} qui débloquent une animation, et \textbf{planifie} des \textbf{Créneaux} qui affichent une animation à certaines heures.
+\end{itemize}
+
+\section{Génération des fichiers \fichier{.BIN}}
+
+La génération transpose exactement les règles du chapitre~\ref{chap:feu}. Pour chacun des quatre quarts, elle parcourt toutes les adresses de l'EPROM (65\,536 pour une 27C512), en déduit l'image et la ligne selon le montage, applique les deux corrections du câblage (retournement du haut, inversion des colonnes de U3 et U6) et calcule l'octet. Une animation plus courte que la capacité du montage est répétée~: elle boucle.
+
+\begin{algorithm}[H]
+\caption{Génération des quatre fichiers (montage 27C512)}
+\label{alg:generation}
+\begin{algorithmic}[1]
+\Require trames $T[0..n-1]$, images de 16$\times$16
+\Ensure quatre tableaux de 65\,536 octets~: HG, HD, BG, BD
+\ForAll{adresse $a$ de 0 à 65\,535}
+  \State $\ell \gets a \bmod 8$~; \quad $i \gets \lfloor a/32 \rfloor \bmod n$ \Comment{ligne et image}
+  \ForAll{quart $q \in \{$HG, HD, BG, BD$\}$}
+    \If{$q$ est en haut} \State $y \gets 7-\ell$ \Else \State $y \gets 8+\ell$ \EndIf
+    \State octet $\gets 0$
+    \ForAll{bit $b$ de 0 à 7}
+      \If{$q \in \{$HG, BD$\}$} \State $c \gets 7-b$ \Else \State $c \gets b$ \EndIf
+      \If{la LED (ligne $y$, colonne $c$ du quart $q$) de $T[i]$ est allumée} \State octet $\gets$ octet $+ 2^b$ \EndIf
+    \EndFor
+    \State $q[a] \gets$ octet
+  \EndFor
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+Avant toute génération, le serveur vérifie la connexion, les droits (RG1) et la compatibilité (RG2)~; en cas de refus, il répond par un message explicite. Les fichiers sont ensuite soit remis à l'agent Proteus, encodés en base~64 dans une requête JSON, soit placés dans une archive zip avec une notice qui indique quel fichier charger dans quelle EPROM.
+
+\section{Sécurité}
+
+\begin{itemize}
+  \item \textbf{Mots de passe}~: hachés avec \emph{scrypt}~\cite{rfc7914} et un sel aléatoire~; la vérification se fait en temps constant.
+  \item \textbf{Sessions}~: un jeton aléatoire, conservé en base avec une date d'expiration et transmis dans un cookie \emph{httpOnly}, inaccessible aux scripts de la page.
+  \item \textbf{Droits}~: chaque page et chaque action vérifient le rôle côté serveur~; une création n'est accessible qu'à sa pharmacie (RG5).
+  \item \textbf{Validation}~: toute animation reçue du navigateur est contrôlée (nombre d'images, 16~lignes de 16~caractères \texttt{\#} ou \texttt{.}) avant d'être enregistrée ou transformée.
+  \item \textbf{Paiements}~: entièrement simulés~; aucune donnée bancaire n'est demandée ni stockée. Un paiement ne peut être confirmé qu'une fois (RG6).
+  \item \textbf{Secrets}~: l'adresse de la base Neon n'est connue que des serveurs (variable d'environnement \fichier{DATABASE\_URL})~; elle ne figure ni dans le code publié ni dans les pages.
+  \item \textbf{Agent local}~: il n'écoute que sur \fichier{127.0.0.1} et vérifie l'origine de chaque requête.
+\end{itemize}

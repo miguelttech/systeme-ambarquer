@@ -1,0 +1,271 @@
+% !TEX root = ../[PROJET STRE]G2_Pharmacie_Angela.tex
+%
+% file: chap03.tex
+% Chapitre 3 : description et conception du feu de pharmacie en logique cablee.
+
+\chapter[Le feu de pharmacie en logique câblée]{Le feu de pharmacie en logique câblée}
+\label{chap:feu}
+
+\initial{C}e chapitre décrit le feu de pharmacie tel qu'il fonctionne dans Proteus~8.4, puis explique sa conception. Il commence par une vue d'ensemble du schéma, puis détaille chaque étage~: horloge, compteurs, décodeur, mémoires et matrices. Il montre ensuite comment l'adresse de 16~bits découpe le temps, quels octets sont rangés en mémoire et pourquoi deux corrections sont nécessaires. Il se termine par le résultat en simulation et par l'historique du montage, du premier schéma à un compteur jusqu'à la version finale à quatre EPROM 27C512.
+
+\sommairechapitre
+
+\section{Description du feu de pharmacie}
+
+La figure~\ref{fig:schema-final} est une capture du schéma Proteus du projet \fichier{proteus/feu\_pharmacie.pdsprj}, pendant la simulation. On y reconnaît une horloge, sept circuits intégrés et un écran~:
+
+\begin{itemize}
+  \item une horloge \textbf{DCLOCK} de 1~kHz (à gauche, au milieu)~;
+  \item \textbf{U1}, compteur binaire 74HC4040 de 12~bits, qui produit les adresses \fichier{ADR0} à \fichier{ADR11}~;
+  \item \textbf{U7}, second 74HC4040, cadencé par \fichier{ADR11}, qui produit \fichier{ADR12} à \fichier{ADR15}~;
+  \item \textbf{U2}, décodeur 74HC138, qui transforme \fichier{ADR0}--\fichier{ADR2} en huit signaux de ligne \fichier{L0} à \fichier{L7}~;
+  \item \textbf{U3, U4, U5, U6}, quatre EPROM 27C512 de 64~Ko, une par quart d'écran~;
+  \item quatre matrices de 8$\times$8~LED vertes, réunies en un écran unique de 16$\times$16 (au centre).
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\capture{schema_27c512.png}
+\caption{Schéma Proteus du feu de pharmacie en cours de simulation~: horloge, U1 et U7 (74HC4040), U2 (74HC138), quatre EPROM 27C512 et l'écran 16$\times$16}
+\label{fig:schema-final}
+\end{figure}
+
+Toutes les EPROM reçoivent la même adresse de 16~bits. Le réseau \fichier{RST} relie l'entrée de remise à zéro (MR) des deux compteurs à un état logique fixé à~0~; la validation du décodeur est tenue à~1 par un second état logique. Le principe de fonctionnement tient en une phrase~: \emph{à chaque milliseconde, l'adresse avance d'une unité~; le décodeur allume une ligne de l'écran et les quatre EPROM présentent, pour cette ligne, les LED à allumer dans leur quart.}
+
+\section{Les étages du montage}
+
+\subsection{Horloge et compteurs}
+
+L'horloge est la seule source de temps du montage (ED2). Une période dure 1~ms~: c'est le temps pendant lequel une ligne de l'écran reste allumée. U1 compte les fronts d'horloge et présente le résultat sur ses sorties Q0 à Q11. Quand U1 repasse de 4\,095 à~0, sa sortie Q11 retombe~: ce front descendant fait avancer U7 d'une unité. Les deux compteurs se comportent donc comme un compteur unique de 16~bits~:
+\[
+\text{adresse} = 4\,096 \times \text{U7} + \text{U1}, \qquad 0 \le \text{adresse} \le 65\,535 .
+\]
+Seules les quatre premières sorties de U7 (Q0 à Q3) sont utilisées~; elles donnent \fichier{ADR12} à \fichier{ADR15}.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[c]{0.22\linewidth}\centering\capture[\linewidth]{horloge.png}\end{minipage}\hfill
+\begin{minipage}[c]{0.36\linewidth}\centering\capture[\linewidth]{u1_compteur.png}\end{minipage}\hfill
+\begin{minipage}[c]{0.36\linewidth}\centering\capture[\linewidth]{u7_compteur2.png}\end{minipage}
+\caption{Horloge DCLOCK (à gauche), compteur U1 et ses sorties ADR0--ADR11 (au centre), compteur U7 cadencé par ADR11 (à droite)}
+\label{fig:compteurs}
+\end{figure}
+
+\subsection{Décodeur de lignes}
+
+U2 reçoit les trois bits de poids faible \fichier{ADR0}, \fichier{ADR1} et \fichier{ADR2} sur ses entrées A, B et C. Une seule de ses sorties Y0 à Y7 est active à la fois~: elle sélectionne la ligne \fichier{L0} à \fichier{L7} qui s'allume, la même sur les quatre matrices. Les broches de validation sont câblées pour que le décodeur soit toujours actif~: la broche~6 (E1) est reliée à l'état logique~1, les broches~4 et~5 (E2, E3) à la masse.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[c]{0.52\linewidth}\centering\capture[\linewidth]{u2_decodeur.png}\end{minipage}\hfill
+\begin{minipage}[c]{0.34\linewidth}\centering\capture[\linewidth]{u3_eprom.png}\end{minipage}
+\caption{Décodeur U2 (à gauche) et EPROM U3 avec ses 16 lignes d'adresse et ses 8 sorties de données (à droite)}
+\label{fig:u2u3}
+\end{figure}
+
+\subsection{Mémoires et matrices}
+
+Chaque 27C512 contient 65\,536~octets. À chaque adresse, l'EPROM présente un octet sur ses sorties D0 à D7~: un bit par colonne de son quart d'écran, \texttt{1} pour une LED allumée. Les entrées CE et OE/VPP sont reliées à la masse, si bien que les mémoires sont lues en permanence. Le tableau~\ref{tab:quarts} indique quel fichier alimente quel quart.
+
+\begin{table}[H]
+\centering
+\caption{Les quatre EPROM et leur quart d'écran}
+\label{tab:quarts}
+\begin{SingleSpace}
+\small
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\tete{EPROM} & \tete{Fichier} & \tete{Quart} & \tete{Lignes retournées} & \tete{Colonnes inversées} \\
+\hline
+U3 & \fichier{U3\_HG.BIN} & haut-gauche & oui & oui \\
+\hline
+U4 & \fichier{U4\_HD.BIN} & haut-droite & oui & non \\
+\hline
+U5 & \fichier{U5\_BG.BIN} & bas-gauche & non & non \\
+\hline
+U6 & \fichier{U6\_BD.BIN} & bas-droite & non & oui \\
+\hline
+\end{tabular}
+\end{SingleSpace}
+\end{table}
+
+Les deux dernières colonnes viennent du câblage des matrices, expliqué à la section~\ref{sec:corrections}. Les matrices sont configurées dans Proteus avec l'option \fichier{INVERT=A..H}, ce qui fait correspondre un bit à~1 à une LED allumée.
+
+\section{Conception~: l'adresse découpe le temps}
+\label{sec:adresse}
+
+Le compteur avance d'une unité par milliseconde. Ses bits n'ont donc pas tous le même rythme~: les bits de poids faible changent très vite, ceux de poids fort très lentement. La conception du feu repose sur cette propriété~: une seule adresse sert à trois choses à la fois.
+
+\begin{itemize}
+  \item \fichier{ADR0}--\fichier{ADR2}~: le numéro de la \textbf{ligne} allumée (0 à 7), envoyé au décodeur et aux EPROM~;
+  \item \fichier{ADR3}--\fichier{ADR4}~: le numéro du \textbf{balayage} à l'intérieur d'une image (0 à 3)~; une image reste affichée pendant 4~balayages~;
+  \item \fichier{ADR5}--\fichier{ADR15}~: le numéro de l'\textbf{image} (0 à 2\,047).
+\end{itemize}
+
+Les relations utilisées par le générateur de fichiers s'écrivent~:
+\[
+\text{ligne} = \text{adresse} \bmod 8, \qquad
+\text{balayage} = \lfloor \text{adresse} / 8 \rfloor, \qquad
+\text{image} = \lfloor \text{adresse} / 32 \rfloor .
+\]
+
+Le tableau~\ref{tab:temps} donne les durées qui en découlent. L'écran entier est balayé 125 fois par seconde~: c'est bien au-dessus du seuil où l'œil perçoit un scintillement (ENF1), et la persistance rétinienne fait voir une image stable alors qu'une seule ligne est allumée à chaque instant.
+
+\begin{table}[H]
+\centering
+\caption{Durées produites par l'adresse de 16 bits (horloge de 1~kHz)}
+\label{tab:temps}
+\begin{SingleSpace}
+\small
+\begin{tabular}{|l|c|c|l|}
+\hline
+\tete{Grandeur} & \tete{Bits} & \tete{Valeur} & \tete{Calcul} \\
+\hline
+Ligne allumée & -- & 1~ms & une période d'horloge \\
+\hline
+Balayage de l'écran & ADR0--2 & 8~ms (125~Hz) & 8 lignes $\times$ 1~ms \\
+\hline
+Durée d'une image & ADR3--4 & 32~ms & 4 balayages $\times$ 8~ms \\
+\hline
+Cadence & -- & 31,25~images/s & 1\,000 / 32 \\
+\hline
+Nombre d'images & ADR5--15 & 2\,048 & $2^{11}$ \\
+\hline
+Durée de la boucle & ADR0--15 & 65,536~s & 65\,536 adresses $\times$ 1~ms \\
+\hline
+\end{tabular}
+\end{SingleSpace}
+\end{table}
+
+Une animation plus lente s'obtient sans toucher au matériel~: il suffit de répéter chaque image dans la mémoire. Une image de 64~ms occupe 2~emplacements, une image de 256~ms en occupe~8. Le Studio de l'application propose ainsi 4, 8, 16 ou 31~images par seconde.
+
+\paragraph{Choix de la fréquence d'horloge.} Toutes ces durées sont proportionnelles à la période de l'horloge. Le tableau~\ref{tab:frequence}, obtenu par le calcul, montre pourquoi 1~kHz est un bon compromis.
+
+\begin{table}[H]
+\centering
+\caption{Effet de la fréquence de l'horloge sur l'affichage (calcul)}
+\label{tab:frequence}
+\begin{SingleSpace}
+\small
+\begin{tabular}{|r|r|r|r|l|}
+\hline
+\tete{Horloge} & \tete{Balayage} & \tete{Image} & \tete{Boucle} & \tete{Conséquence} \\
+\hline
+100~Hz & 12,5~Hz & 320~ms & 655~s & l'écran scintille fortement \\
+\hline
+500~Hz & 62,5~Hz & 64~ms & 131~s & scintillement encore visible \\
+\hline
+\textbf{1~kHz} & \textbf{125~Hz} & \textbf{32~ms} & \textbf{65,5~s} & \textbf{image stable, animation fluide} \\
+\hline
+4~kHz & 500~Hz & 8~ms & 16,4~s & stable, mais boucle courte \\
+\hline
+\end{tabular}
+\end{SingleSpace}
+\end{table}
+
+\section{Ce que contiennent les mémoires}
+\label{sec:corrections}
+
+\subsection{Deux corrections imposées par le câblage}
+
+Dans le schéma, les matrices du haut sont montées tête-bêche~: la ligne~\fichier{L0} du décodeur allume la ligne~7 de l'écran, et non la ligne~0. De plus, les sorties de U3 et de U6 arrivent sur leurs matrices dans l'ordre inverse de celles de U4 et U5 (D0 sur la dernière colonne du quart au lieu de la première). Le générateur en tient compte~:
+
+\begin{itemize}
+  \item pour U3 et U4, la ligne d'écran lue est $7 - (\text{adresse} \bmod 8)$~;
+  \item pour U3 et U6, le bit~$b$ de l'octet correspond à la colonne $7-b$ du quart.
+\end{itemize}
+
+Sans ces corrections, la moitié haute de l'image apparaîtrait à l'envers et deux quarts seraient vus dans un miroir.
+
+\subsection{Exemple~: une croix fixe}
+
+Prenons une croix de 4~LED d'épaisseur~: les lignes~6 à~9 sont entièrement allumées, ainsi que les colonnes~6 à~9 sur toute la hauteur. Les octets du tableau~\ref{tab:octets} ont été produits par le générateur de l'application (fonction \fichier{genererBinaires}, montage 27C512)~; ce sont les 8~premiers octets de chaque fichier, en hexadécimal.
+
+\begin{table}[H]
+\centering
+\caption{Premiers octets des quatre fichiers pour une croix fixe (valeurs produites par l'application)}
+\label{tab:octets}
+\begin{SingleSpace}
+\small
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|}
+\hline
+\tete{Fichier \textbackslash{} adresse} & \tete{0} & \tete{1} & \tete{2} & \tete{3} & \tete{4} & \tete{5} & \tete{6} & \tete{7} \\
+\hline
+\fichier{U3\_HG.BIN} & FF & FF & 03 & 03 & 03 & 03 & 03 & 03 \\
+\hline
+\fichier{U4\_HD.BIN} & FF & FF & 03 & 03 & 03 & 03 & 03 & 03 \\
+\hline
+\fichier{U5\_BG.BIN} & FF & FF & C0 & C0 & C0 & C0 & C0 & C0 \\
+\hline
+\fichier{U6\_BD.BIN} & FF & FF & C0 & C0 & C0 & C0 & C0 & C0 \\
+\hline
+\end{tabular}
+\end{SingleSpace}
+\end{table}
+
+\begin{itemize}
+  \item À l'adresse~0, U5 affiche la ligne~8 de l'écran, qui est pleine~: \texttt{FF}. U3 affiche la ligne~7 (matrice retournée), pleine elle aussi.
+  \item À l'adresse~2, U5 affiche la ligne~10~: seules les colonnes~6 et~7 sont allumées, ce qui donne les bits~6 et~7, soit \texttt{C0}. U3 affiche la ligne~5~: mêmes colonnes, mais ses bits sont inversés, d'où les bits~1 et~0, soit \texttt{03}.
+  \item U4 (colonnes 8 et 9, bits 0 et 1) donne \texttt{03}~; U6, dont les colonnes sont inversées, donne \texttt{C0}.
+\end{itemize}
+
+Comme l'image ne change pas, le même bloc de 8~octets se répète sur les 65\,536 adresses. Pour une animation, chaque bloc de 32~adresses porte une nouvelle image.
+
+\section{Résultat en simulation}
+
+Les quatre matrices sont placées bord à bord (figure~\ref{fig:ecran}). Les deux filets rouges visibles au centre sont les fils de liaison du schéma, et non une séparation de l'image~: à l'écran, l'œil voit un seul dessin de 16$\times$16~LED (EF1). Une LED éteinte reste visible en vert sombre, une LED allumée en vert vif.
+
+\begin{figure}[H]
+\centering
+\capture[0.38\linewidth]{matrices.png}
+\caption{Les quatre matrices réunies en un écran 16$\times$16 pendant la simulation}
+\label{fig:ecran}
+\end{figure}
+
+La figure~\ref{fig:sim-debut} montre six vues successives de l'écran au début d'une simulation, avec la barre d'état de Proteus sous chaque vue.
+
+\begin{figure}[H]
+\centering
+\capture{simulation.png}
+\caption{Six vues successives de l'écran sous Proteus, entre 2,15~s et 5,40~s de simulation}
+\label{fig:sim-debut}
+\end{figure}
+
+\section{Historique du montage}
+\label{sec:historique}
+
+Le montage a connu trois versions, que l'application sait toutes alimenter (tableau~\ref{tab:montages}).
+
+\begin{enumerate}
+  \item \textbf{Montage d'origine, un compteur} (figure~\ref{fig:origine}). Quatre EPROM 27C64 de 8~Ko et un seul 74HC4040. L'adresse vaut $256 \times \text{image} + \text{ligne}$~: une image dure 256~ms et la boucle contient 16~images, soit 4,1~s.
+  \item \textbf{Deux compteurs, EPROM 27C64}. Un second compteur, cadencé par le premier, porte la capacité à 512~images de 256~ms (2~min~11~s). Les mémoires de 8~Ko imposent toutefois des images de 256~ms~: le mouvement reste saccadé.
+  \item \textbf{Deux compteurs, EPROM 27C512} (montage actuel). Avec des mémoires de 64~Ko, toutes les sorties utiles des compteurs deviennent des lignes d'adresse. Une image peut durer 32~ms~: le mouvement devient fluide, et la boucle atteint 65,5~s.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\capture[0.86\linewidth]{schema_origine_27c64.png}
+\caption{Schéma du montage d'origine à un compteur et quatre EPROM 27C64}
+\label{fig:origine}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Les trois montages pris en charge par l'application}
+\label{tab:montages}
+\begin{SingleSpace}
+\small
+\begin{tabular}{|l|c|c|>{\raggedright\arraybackslash}p{5.2cm}|c|}
+\hline
+\tete{Montage} & \tete{EPROM} & \tete{Fichier} & \tete{Organisation} & \tete{Boucle} \\
+\hline
+Un compteur & 27C64 & 8\,192 o & $256 \times$ image $+$ ligne~; 16 images de 256~ms & 4,1~s \\
+\hline
+Deux compteurs & 27C64 & 8\,192 o & 512 images de 256~ms & 131~s \\
+\hline
+Deux compteurs & 27C512 & 65\,536 o & $8 \times$ balayage $+$ ligne~; 2\,048 images de 32~ms & 65,5~s \\
+\hline
+\end{tabular}
+\end{SingleSpace}
+\end{table}
+

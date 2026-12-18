@@ -1,0 +1,14 @@
+%
+% file: resume.tex (rapport feu de pharmacie Angela)
+%
+
+\chapter*{R\'esum\'e}
+\addcontentsline{toc}{chapter}{R\'esum\'e}
+\markboth{R\'esum\'e}{R\'esum\'e}
+
+\initial{L}a croix lumineuse est le signe distinctif des officines. Dans le cadre du cours de \emph{Systèmes temps réel et embarqués}, le groupe~2 a conçu le \textbf{feu de pharmacie dynamique} de la Pharmacie Angela, réalisé en \textbf{logique câblée}, sans microcontrôleur, et une application web du même nom, \textbf{Pharmacie Angela}, qui permet de choisir, de dessiner et d'envoyer les animations affichées par ce feu. Le montage, simulé sous Proteus~8.4, repose sur une horloge unique de 1~kHz, deux compteurs binaires 74HC4040 en cascade, un décodeur 74HC138, quatre mémoires EPROM 27C512 et quatre matrices de 8$\times$8~LED réunies en un écran de 16$\times$16. L'adresse de 16~bits produite par les compteurs balaie les lignes de l'écran et parcourt en même temps les images rangées en mémoire~: le feu affiche 2\,048~images de 32~ms, soit 65,5~secondes d'animation fluide à 31~images par seconde.
+
+L'application est écrite avec Next.js et range ses données dans une base SQL (PostgreSQL en ligne, SQLite sur un poste isolé)~; l'agent Proteus est écrit en Python et les diagrammes sont réalisés avec draw.io. Elle propose un catalogue de 51~motifs prévisualisés sur une croix virtuelle, un Studio de dessin avec texte et effets, des formules d'abonnement au paiement simulé, une programmation horaire avec mode garde et une administration du catalogue. Après avoir vérifié les droits et la compatibilité avec le montage, elle produit les quatre fichiers binaires des EPROM et les envoie dans Proteus de deux façons~: d'un clic, grâce à un petit agent installé sur le poste de simulation, ou par le téléchargement d'une archive. Les 204~fichiers produits pour le catalogue sont identiques, octet par octet, à ceux d'un générateur de référence écrit séparément, et la simulation affiche les motifs attendus.
+
+\vspace{6mm}
+\noindent\textbf{Mots-cl\'es~: système embarqué, logique câblée, feu de pharmacie, matrice LED, multiplexage, EPROM 27C512, 74HC4040, Proteus, Next.js, SQL, Python.}

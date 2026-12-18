@@ -1,0 +1,398 @@
+% !TEX root = ../[PROJET STRE]G2_Pharmacie_Angela.tex
+%
+% file: chap05.tex
+% Chapitre 5 : implementation et resultats.
+
+\chapter[Implémentation et résultats]{Implémentation et résultats}
+\label{chap:resultats}
+
+% deux captures horizontales sur une meme page
+\newcommand{\pairecaptures}[6]{%
+\begin{figure}[p]
+\centering
+\capture[0.93\linewidth]{#1}
+\caption{#2}\label{#3}
+\vspace{7mm}
+\capture[0.93\linewidth]{#4}
+\caption{#5}\label{#6}
+\end{figure}}
+\newcommand{\logotech}[1]{\raisebox{-0.42\height}{\includegraphics[height=8mm,width=16mm,keepaspectratio]{#1}}}
+
+\initial{C}e chapitre présente ce qui a été réalisé et ce qui a été mesuré. Il commence par les choix techniques. Il parcourt ensuite l'application dans l'ordre où un utilisateur la découvre, captures à l'appui. Il détaille le parcours complet qui mène d'un motif de l'application à son affichage dans Proteus, montre le circuit en train de jouer une animation importée, puis présente tous les motifs du catalogue. Il termine par les tests effectués, l'évaluation au regard des exigences et les limites. Toutes les captures ont été prises sur l'application en fonctionnement, avec les comptes de démonstration.
+
+\sommairechapitre
+
+\section{Choix techniques}
+
+Le tableau~\ref{tab:outils} présente les technologies retenues et la raison de chaque choix.
+
+\begin{table}[H]
+\centering
+\caption{Technologies retenues et justification}
+\label{tab:outils}
+\begin{SingleSpace}
+\small
+\renewcommand{\arraystretch}{1.55}
+\begin{tabular}{|>{\centering\arraybackslash}m{2.4cm}|>{\raggedright\arraybackslash}m{2.6cm}|>{\centering\arraybackslash}m{1.4cm}|>{\raggedright\arraybackslash}m{6.7cm}|}
+\hline
+\tete{Logo} & \tete{Technologie} & \tete{Version} & \tete{Justification du choix} \\
+\hline
+\logotech{nextjs.png} & \textbf{Next.js} & 16.2 & Un seul projet pour les pages et le serveur~: la génération des fichiers partage le même code que l'aperçu \\
+\hline
+\logotech{postgresql.png}\,\logotech{sqlite.png} & \textbf{SQL} (PostgreSQL, SQLite) & 17 / 3 & Langage des bases relationnelles~: comptes, droits, motifs et paiements. PostgreSQL pour l'application en ligne, SQLite dans un simple fichier pour le poste Proteus sans Internet \\
+\hline
+\logotech{proteus.png} & \textbf{Proteus} & 8.4 & Logiciel de simulation imposé~: saisie du schéma et simulation du feu \\
+\hline
+\logotech{python.png} & \textbf{Python} & 3 & Agent Proteus local sans dépendance extérieure~; générateur de référence \\
+\hline
+\logotech{drawio.png} & \textbf{draw.io} & -- & Diagrammes de cas d'utilisation, d'architecture, de workflow et de classes \\
+\hline
+\end{tabular}
+\end{SingleSpace}
+\end{table}
+
+Les documentations officielles de ces outils ont servi de référence~\cite{nextjs,postgresql,sqlite,proteus,python,drawio}. L'application compte environ \textbf{5\,900~lignes} de TypeScript réparties en 55~fichiers, dont 13~pages. L'agent Proteus est un script Python de 143~lignes. Le code est publié sur GitHub, dans le dépôt \fichier{miguelttech/systeme-ambarquer}.
+
+\section{L'application en images}
+
+\subsection{Accueil public et connexion}
+
+La page d'accueil publique (figure~\ref{fig:racine}) présente l'application en une phrase, \og Votre croix, votre lumière \fg{}, avec deux boutons~: \og Inscrire ma pharmacie \fg{} et \og J'ai déjà un compte \fg{}. À droite, une croix de démonstration joue les motifs~; les pastilles placées dessous (Éveil de la croix, ANGELA~: les lettres tombent, Coupe d'Hygie et serpent, Moniteur ECG et cœur battant, Feu d'artifice en croix) changent l'animation affichée.
+
+La page de connexion (figure~\ref{fig:connexion}) occupe tout l'écran avec une photographie réelle d'une croix de pharmacie à LED, prise à Paris par Daniel Stockman et publiée sous licence CC~BY-SA~2.0~\cite{photo-croix}~; le crédit est affiché en bas de la page. Le formulaire (adresse électronique, mot de passe, bouton \og Se connecter \fg{}) est placé à droite, sur un panneau translucide et flouté. Au-dessus, une petite croix joue l'animation \og Éveil de la croix \fg{}.
+
+\pairecaptures{racine.png}{Page d'accueil publique de l'application \appli}{fig:racine}{connexion.png}{Page de connexion sur la photographie d'une croix de pharmacie}{fig:connexion}
+
+Sur téléphone (figure~\ref{fig:connexion-mobile}), la photographie passe en fond et le formulaire occupe toute la largeur de l'écran.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[c]{0.34\linewidth}
+\centering
+\capturehaut[0.62\textheight]{connexion_mobile.png}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.6\linewidth}
+\small
+Cette capture a été prise avec une largeur d'écran de 390~pixels, celle d'un téléphone courant. On y voit, de haut en bas~:
+\begin{itemize}
+  \item le nom de l'application et sa croix~;
+  \item la photographie de la croix de pharmacie, en fond~;
+  \item la croix de démonstration, \og En ce moment sur la croix de démonstration \fg{}~;
+  \item le formulaire de connexion, qui occupe toute la largeur (il se trouve sous la partie visible de la capture).
+\end{itemize}
+Les mêmes pages s'adaptent ainsi à l'ordinateur et au téléphone, sans application à installer (ENF5).
+\end{minipage}
+\caption{Page de connexion sur téléphone}
+\label{fig:connexion-mobile}
+\end{figure}
+
+\subsection{Tableau de bord et catalogue}
+
+Une fois connecté, l'utilisateur arrive sur son tableau de bord (figure~\ref{fig:accueil}). La capture montre le compte de la gérante de la Pharmacie Angela~: \og Bonjour Aïcha \fg{}, la dernière animation préparée pour la croix (\og Onde jaillissante \fg{}) avec les boutons \og Changer d'animation \fg{}, \og Créer la mienne \fg{} et \og Programmer \fg{}, puis le nombre d'animations accessibles (55 sur 55), les créations (1) et la formule (Premium). Un menu latéral donne accès au Studio, au catalogue, aux animations longues, aux favoris, aux créations, à \og Ma croix \fg{}, à la programmation, à l'abonnement et aux paramètres, puis aux neuf catégories. En bas du menu, un rappel indique la pharmacie et son montage (\og 27C512 · 65~s · 31~img/s \fg{}).
+
+Le catalogue (figure~\ref{fig:catalogue}) se parcourt par catégorie, par recherche et par tri (les plus utilisées, les plus récentes, prix). Chaque carte joue l'animation, calculée par le même moteur que les fichiers \fichier{.BIN}~; la mention \og Inclus \fg{} indique un motif couvert par la formule. Le catalogue de départ compte 51~motifs~; le total affiché (54) inclut trois animations d'essai ajoutées par l'administrateur pendant les tests.
+
+\pairecaptures{accueil.png}{Tableau de bord de la Pharmacie Angela}{fig:accueil}{catalogue.png}{Catalogue des animations, avec catégories, recherche et tri}{fig:catalogue}
+
+\subsection{Animations longues et fiche d'une animation}
+
+Le filtre \og Animations longues \fg{} (figure~\ref{fig:longues}) regroupe les deux spectacles qui remplissent toute la mémoire des EPROM 27C512~: \og Spectacle Pharmacie Angela (65~s) \fg{} et \og Nuit de garde (65~s) \fg{}, chacun de 2\,048~images à 31~images par seconde. Le lien \og Voir et mettre sur ma croix \fg{} ouvre la fiche du spectacle (figure~\ref{fig:fiche-haut}). Celle-ci montre l'aperçu en grand, en mode nuit, plein jour ou avant et après, le nombre d'images (2\,048 $\times$ 32~ms), la durée (65,5~s, en boucle), la formule requise (Premium) et le prix à l'unité (15\,000\fcfa{}). Deux coches confirment les droits et la compatibilité avec le montage.
+
+\pairecaptures{catalogue_longues.png}{Filtre des animations longues~: les deux spectacles de 65~s}{fig:longues}{fiche_haut.png}{Haut de la fiche du Spectacle Pharmacie Angela}{fig:fiche-haut}
+
+La figure~\ref{fig:fiche} montre la fiche entière. Sa partie basse, \og Mettre cette animation dans Proteus \fg{}, est le point de départ du chargement décrit à la section~\ref{sec:chargement}.
+
+\begin{figure}[p]
+\centering
+\capture[0.86\linewidth]{fiche_complete.png}
+\caption{Fiche complète du Spectacle Pharmacie Angela~: aperçu, vérifications et envoi vers Proteus}
+\label{fig:fiche}
+\vspace{4mm}
+\begin{minipage}{0.92\linewidth}
+\small
+La partie basse explique en trois étapes ce que fait l'application~: \textbf{1}~générer les fichiers \fichier{.BIN} (chaque image est découpée en quatre quarts de 8$\times$8~LED)~; \textbf{2}~charger chaque fichier dans son EPROM (U3~$\rightarrow$~\fichier{U3\_HG.BIN}, U4~$\rightarrow$~\fichier{U4\_HD.BIN}, U5~$\rightarrow$~\fichier{U5\_BG.BIN}, U6~$\rightarrow$~\fichier{U6\_BD.BIN})~; \textbf{3}~relancer la simulation. À droite, les trois vérifications (droits d'utilisation, compatibilité~: 2\,048 images sur 2\,048 possibles, projet Proteus détecté) précèdent les deux boutons d'envoi~: \og Publier dans Proteus \fg{} et \og Télécharger les fichiers .BIN (zip) \fg{}.
+\end{minipage}
+\end{figure}
+
+\subsection{Le Studio de création}
+
+Le Studio permet de créer ses propres animations (EF7). Sa barre d'outils propose huit outils~: dessiner, gomme, ligne, rectangle, ellipse, remplir, texte et tampon, avec annulation et rétablissement. À gauche, la liste des images de l'animation~; au centre, la grille de 16$\times$16~LED~; à droite, trois onglets~: \emph{Dessin}, \emph{Effets} et \emph{Animation}.
+
+\begin{itemize}
+  \item \textbf{Dessin} (figure~\ref{fig:studio1})~: une croix est dessinée LED par LED~; le panneau règle la taille du trait (1, 2 ou 3~LED), la symétrie et propose des transformations de l'image (décalages, miroirs, rotations) ainsi que l'import d'une image.
+  \item \textbf{Texte} (figure~\ref{fig:studio2})~: le mot \og GARDE \fg{} est saisi puis posé au centre, sur deux lignes, en petites lettres de 3$\times$5~LED~; le bouton \og Faire défiler ce texte \fg{} en fait une animation.
+  \item \textbf{Effets} (figure~\ref{fig:studio3})~: dix effets (apparition, dissolution, balayage, zoom avant, rotation~360°, pulsation, clignotement, défilement, reflet, transition) fabriquent automatiquement des images à partir de l'image courante. L'effet \og Zoom avant \fg{} est sélectionné~; son aperçu tourne en haut à droite~; sa durée est de 25~images (0,8~s).
+  \item \textbf{Lecture} (figure~\ref{fig:studio4})~: après \og Ajouter à l'animation et lire \fg{}, les 25~images sont insérées (26 images au total) et l'animation est jouée~; la barre du bas indique l'image en cours (17/26).
+\end{itemize}
+Le Studio gère jusqu'à 512~images, à 4, 8, 16 ou 31~images par seconde~; le nombre d'images reste borné par le montage de la pharmacie (RG2).
+
+\pairecaptures{studio_1_dessin.png}{Studio~: outil Dessiner et dessin d'une croix}{fig:studio1}{studio_2_texte.png}{Studio~: outil Texte et mot GARDE posé sur la grille}{fig:studio2}
+
+\pairecaptures{studio_3_effets.png}{Studio~: onglet Effets, effet Zoom avant et son aperçu}{fig:studio3}{studio_4_lecture.png}{Studio~: les 25 images de l'effet ajoutées et lues}{fig:studio4}
+
+\subsection{Ma croix et programmation}
+
+La page \og Ma croix \fg{} (figure~\ref{fig:macroix}) indique le projet Proteus détecté (\fichier{feu\_pharmacie.pdsprj}), son dossier, ainsi que la taille (64~Ko) et la date des quatre fichiers \fichier{.BIN}. Elle permet de choisir parmi les trois montages et rappelle, pour chacun, sa capacité. Quand l'application tourne en ligne, cette page affiche l'état de l'agent Proteus du poste~: présent ou absent.
+
+La page \og Programmation \fg{} (figure~\ref{fig:programmation}) montre ce qui doit être affiché en ce moment, le choix de l'animation de garde avec le bouton \og Activer la garde \fg{} (le mode garde est prioritaire sur le planning), et le planning de la semaine sur 24~heures. La capture montre trois créneaux de démonstration, du lundi au vendredi. La même page permet d'assembler plusieurs animations en une séquence.
+
+\pairecaptures{ma_croix.png}{Ma croix~: fichiers du projet Proteus et choix du montage}{fig:macroix}{programmation.png}{Programmation~: mode garde et planning de la semaine}{fig:programmation}
+
+\subsection{Abonnement et paramètres}
+
+La page \og Abonnement \fg{} (figure~\ref{fig:abonnement}) présente les quatre formules (tableau~\ref{tab:formules}), en mensuel ou en annuel avec $-15\,\%$. La formule actuelle de la Pharmacie Angela est Premium, valable jusqu'au 15/01/2027. Le paiement est simulé en deux temps~: le gérant choisit MTN Mobile Money, Orange Money ou la carte et saisit son numéro~; l'application affiche un code de confirmation à recopier. La formule n'est activée qu'après cette confirmation (RG6), et le paiement rejoint l'historique.
+
+Les paramètres (figure~\ref{fig:parametres}) regroupent le profil, le changement de mot de passe, les informations de la pharmacie (nom, ville, téléphone, formule et montage) et l'équipe~: le gérant y ajoute ou retire des employés.
+
+\pairecaptures{abonnement.png}{Abonnement~: les quatre formules et l'historique des paiements}{fig:abonnement}{parametres.png}{Paramètres~: profil, mot de passe, pharmacie et équipe}{fig:parametres}
+
+\subsection{Administration}
+
+L'administrateur dispose d'une page à part (figure~\ref{fig:admin})~: statistiques (2~pharmacies, 5~utilisateurs, 8~fichiers générés, 12\,800\fcfa{} de revenus simulés), puis le catalogue sous forme de tableau, avec pour chaque animation son aperçu, sa catégorie, son nombre d'images, sa formule, son prix et le nombre d'utilisations. Une formule ou un prix modifié est enregistré aussitôt et le catalogue est rafraîchi.
+
+\begin{figure}[H]
+\centering
+\capture[0.93\linewidth]{admin.png}
+\caption{Administration~: statistiques et gestion du catalogue}
+\label{fig:admin}
+\end{figure}
+
+\section{Du motif à Proteus~: le workflow complet}
+\label{sec:chargement}
+
+Cette section décrit, pas à pas, comment un motif choisi dans l'application arrive dans les mémoires du feu simulé. Les deux chemins partent de la fiche du motif (figure~\ref{fig:fiche}).
+
+\subsection{Étapes communes}
+
+\begin{enumerate}
+  \item Se connecter (figure~\ref{fig:connexion}) avec un compte de gérant ou d'employé.
+  \item Ouvrir le catalogue (figure~\ref{fig:catalogue}) ou \og Mes créations \fg{}, puis cliquer sur le motif pour ouvrir sa fiche.
+  \item Vérifier l'aperçu et les deux coches \og Inclus dans votre formule \fg{} et \og Compatible avec votre montage \fg{}. Si le motif n'est pas inclus, le gérant le débloque depuis la page \og Abonnement \fg{}.
+  \item Cliquer sur \og Mettre dans Proteus \fg{}~: la page descend jusqu'à la partie \og Mettre cette animation dans Proteus \fg{}.
+\end{enumerate}
+
+\subsection{Chemin 1~: télécharger le motif et le charger à la main}
+
+\begin{enumerate}
+  \item Cliquer sur \og Télécharger les fichiers .BIN (zip) \fg{}. Le serveur vérifie les droits et la compatibilité, génère les quatre fichiers et renvoie une archive zip contenant \fichier{U3\_HG.BIN}, \fichier{U4\_HD.BIN}, \fichier{U5\_BG.BIN}, \fichier{U6\_BD.BIN} et une notice. Pour le Spectacle Pharmacie Angela, l'archive pèse 263~Ko.
+  \item Décompresser l'archive et copier les quatre fichiers dans le dossier du projet Proteus.
+  \item Dans Proteus, double-cliquer sur chaque EPROM et indiquer son fichier dans le champ \emph{Image File}~: U3~$\rightarrow$~\fichier{U3\_HG.BIN}, U4~$\rightarrow$~\fichier{U4\_HD.BIN}, U5~$\rightarrow$~\fichier{U5\_BG.BIN}, U6~$\rightarrow$~\fichier{U6\_BD.BIN}. Le projet \fichier{feu\_pharmacie.pdsprj} pointe déjà vers ces quatre noms~: il suffit de remplacer les fichiers.
+  \item Arrêter puis relancer la simulation~: les EPROM ne relisent leurs fichiers qu'au démarrage.
+\end{enumerate}
+Les fichiers d'un montage ne conviennent pas aux autres~; la notice le rappelle.
+
+\subsection{Chemin 2~: publier d'un clic avec l'agent Proteus}
+
+\begin{enumerate}
+  \item Sur le poste où Proteus est installé, lancer une fois l'agent~: \fichier{outils\textbackslash agent\_proteus.cmd}. Il écoute sur \fichier{http://127.0.0.1:8765}.
+  \item La fiche du motif détecte l'agent (requête \fichier{GET /etat}) et active le bouton \og Publier dans Proteus \fg{}.
+  \item Au clic, le serveur vérifie les droits et la compatibilité, génère les quatre fichiers et les renvoie au navigateur, encodés en base~64.
+  \item Le navigateur les transmet à l'agent (\fichier{POST /publier}). L'agent écrit les quatre fichiers dans le dossier du projet et relance la simulation Proteus.
+  \item Le serveur enregistre la génération dans l'historique, avec le mode \og agent \fg{}.
+\end{enumerate}
+Quand l'application tourne sur le poste lui-même (\fichier{npm run dev}), le serveur écrit directement les fichiers dans le dossier \fichier{proteus/}, sans passer par l'agent.
+
+\section{Le circuit Proteus affichant l'animation importée}
+
+Les quatre fichiers actuellement chargés dans le projet Proteus sont identiques, octet par octet, à ceux que l'application génère pour le spectacle \og Nuit de garde \fg{}. La figure~\ref{fig:spectacle} rassemble 44 vues de l'écran prises pendant la simulation du \og Spectacle Pharmacie Angela \fg{}, l'animation de 2\,048~images qui remplit exactement les quatre EPROM. Le temps de simulation est indiqué sous chaque vue~: on lit les lettres de \og PHARMACIE \fg{} puis de \og ANGELA \fg{}, une coupe d'Hygie, la croix qui se construit, un cœur, un globe et la croix finale. La charge processeur affichée par Proteus reste comprise entre 2 et 5~\%.
+
+\begin{figure}[H]
+\centering
+\capture{spectacle.png}
+\caption{Simulation Proteus du Spectacle Pharmacie Angela~: 44 vues entre 4,75~s et 58,65~s (temps de simulation sous chaque vue)}
+\label{fig:spectacle}
+\end{figure}
+
+La figure~\ref{fig:bande-spectacle} montre, pour comparaison, huit images du même spectacle calculées directement à partir des trames du catalogue, régulièrement réparties sur ses 65~secondes. On retrouve dans la simulation les mêmes dessins aux mêmes instants~: ce que l'application montre est bien ce que le feu affiche (ENF2).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{bande_angela-spectacle-pharmacie-angela.png}
+\caption{Huit images du Spectacle Pharmacie Angela, calculées à partir des trames du catalogue (numéro d'image et instant)}
+\label{fig:bande-spectacle}
+\end{figure}
+
+\section{Les motifs du catalogue}
+
+\subsection{Répartition}
+
+Le catalogue de départ compte \textbf{51~motifs}, répartis en neuf catégories (tableau~\ref{tab:categories}). Les 26 premiers viennent de la première version du projet et ont été recalculés en 128~images de 32~ms (4,1~s) pour profiter du montage 27C512. Les 25~suivants ont été créés pour la Pharmacie Angela~: des animations de 4 à 9~secondes (128 à 281~images), dont des effets en relief (cube, globe, pyramide, diamant), et deux spectacles de 2\,048~images qui remplissent exactement les 65,5~s des EPROM. La liste complète figure en annexe~\ref{an:motifs}.
+
+\begin{table}[H]
+\centering
+\caption{Répartition des 51 motifs du catalogue (fichier \fichier{seed/motifs.json})}
+\label{tab:categories}
+\begin{SingleSpace}
+\small
+\begin{tabular}{|l|r|>{\raggedright\arraybackslash}p{8.2cm}|}
+\hline
+\tete{Catégorie} & \tete{Motifs} & \tete{Exemples} \\
+\hline
+Effets lumineux & 8 & onde jaillissante, radar, jeu de la vie \\
+\hline
+Animations 3D & 8 & cube 3D, globe 3D, croix en relief 3D \\
+\hline
+Santé & 7 & cœur battant, électrocardiogramme, gélule qui s'ouvre \\
+\hline
+Texte & 7 & PHARMACIE en grandes lettres, ANGELA, BIENVENUE \\
+\hline
+Croix & 6 & éveil de la croix, pluie qui construit la croix \\
+\hline
+Garde & 5 & pharmacie de garde, horloge 24H 7/7 \\
+\hline
+Symboles & 4 & coupe d'Hygie et serpent, gélule qui tourne \\
+\hline
+Fêtes & 4 & Père Noël, sapin et son étoile, feu d'artifice \\
+\hline
+Spectacles & 2 & Spectacle Pharmacie Angela, Nuit de garde (65~s) \\
+\hline
+\textbf{Total} & \textbf{51} & 18 gratuits, 11 Essentiel, 22 Premium \\
+\hline
+\end{tabular}
+\end{SingleSpace}
+\end{table}
+
+Chaque motif est associé à une formule minimale (RG1). Tout motif payant peut aussi être acheté à l'unité, de 1\,500 à 5\,000\fcfa{}, et 15\,000\fcfa{} pour un spectacle~; l'administrateur peut modifier ces prix. Les formules sont présentées au tableau~\ref{tab:formules}.
+
+\begin{table}[H]
+\centering
+\caption{Formules d'abonnement (paiement simulé)}
+\label{tab:formules}
+\begin{SingleSpace}
+\small
+\begin{tabular}{|l|r|l|}
+\hline
+\tete{Formule} & \tete{Prix mensuel} & \tete{Accès} \\
+\hline
+Gratuite & 0\fcfa & motifs gratuits, créations personnelles \\
+\hline
+Essentiel & 4\,900\fcfa & motifs gratuits et motifs Essentiel \\
+\hline
+Premium & 9\,900\fcfa & tous les motifs, spectacles compris \\
+\hline
+Professionnel & 19\,900\fcfa & tout le catalogue, sans exception \\
+\hline
+\end{tabular}
+\end{SingleSpace}
+\end{table}
+
+\subsection{Tous les motifs}
+
+La figure~\ref{fig:tous} présente les 51~motifs, rangés par catégorie. Pour chacun, l'image affichée est la plus lumineuse de la partie centrale de l'animation, calculée à partir de ses trames~; sous l'image figurent le titre, la catégorie, le nombre d'images et la formule minimale. Les deux motifs \og O-PHAM \fg{} sont hérités de la première version du projet et portent encore son ancien nom.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth,height=0.9\textheight,keepaspectratio]{tous_les_motifs.png}
+\caption{Les 51 motifs du catalogue, rangés par catégorie (une image de chaque animation)}
+\label{fig:tous}
+\end{figure}
+
+\subsection{Le mouvement dans le détail}
+
+Une image fixe ne montre pas le mouvement. Les figures~\ref{fig:bande-croix} et~\ref{fig:bande-coeur} présentent huit images régulièrement réparties de deux motifs gratuits de 128~images (4,1~s)~: la croix qui pivote en relief et le cœur qui bat. La figure~\ref{fig:apercus} montre enfin l'aperçu de cinq motifs créés pour la Pharmacie Angela, tel que le moteur de l'application le dessine.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{bande_croix-3d-pivotante.png}
+\caption{Croix 3D pivotante~: huit images sur 128 (numéro d'image et instant)}
+\label{fig:bande-croix}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{bande_coeur-battant.png}
+\caption{Cœur battant~: huit images sur 128 (numéro d'image et instant)}
+\label{fig:bande-coeur}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\newcommand{\apercu}[2]{\begin{minipage}[t]{0.19\linewidth}\centering\includegraphics[width=\linewidth,height=2.6cm,keepaspectratio]{#1}\\[1mm]{\scriptsize #2}\end{minipage}}
+\apercu{apercu_coupe-hygie-serpent.png}{Coupe d'Hygie}\hfill
+\apercu{apercu_ecg-et-coeur.png}{ECG et cœur}\hfill
+\apercu{apercu_globe-3d.png}{Globe 3D}\hfill
+\apercu{apercu_croix-relief-3d.png}{Croix en relief}\hfill
+\apercu{apercu_angela-lettres-qui-tombent.png}{ANGELA}
+\caption{Aperçus de cinq motifs, rendus par le moteur de l'application}
+\label{fig:apercus}
+\end{figure}
+
+\section{Tests et résultats}
+
+Le tableau~\ref{tab:tests} résume les tests effectués et leur résultat réel.
+
+\begin{table}[H]
+\centering
+\caption{Tests effectués et résultats}
+\label{tab:tests}
+\begin{SingleSpace}
+\small
+\begin{tabular}{|>{\raggedright\arraybackslash}p{3.1cm}|>{\raggedright\arraybackslash}p{9.1cm}|>{\centering\arraybackslash}p{1.3cm}|}
+\hline
+\tete{Test} & \tete{Méthode et résultat} & \tete{Verdict} \\
+\hline
+Exactitude des fichiers & Les 51~motifs ont été encodés en montage 27C512 par l'application (TypeScript) et par le générateur Python de référence (\fichier{animations/moteur.py}), écrit séparément. \textbf{204~fichiers comparés octet par octet, aucun écart.} & Réussi \\
+\hline
+Fichiers dans Proteus & Les quatre fichiers chargés dans le projet Proteus sont identiques à ceux que l'application génère pour le spectacle \og Nuit de garde \fg{}. & Réussi \\
+\hline
+Simulation & Le Spectacle Pharmacie Angela (2\,048~images) est joué sous Proteus~; 44~vues relevées entre 4,75 et 58,65~s (figure~\ref{fig:spectacle}). & Réussi \\
+\hline
+Agent Proteus & Sur un dossier de test~: 4~fichiers de 64~Ko écrits et simulation relancée~; une requête venant d'une origine étrangère est refusée (code~403). & Réussi \\
+\hline
+Droits & Avec la session de la Pharmacie de la Gare (formule Gratuite)~: le spectacle Premium est refusé (code~403)~; le motif gratuit \og Croix 3D pivotante \fg{} est accepté (code~200, archive de 34\,127~octets). & Réussi \\
+\hline
+Parcours complet & Script de navigation automatisée en local~: connexion (mauvais puis bon mot de passe), abonnement (numéro invalide, code faux, confirmation), achat à l'unité puis archive zip, annulation d'un paiement, ajout et retrait d'un employé, modification d'un prix. & Réussi \\
+\hline
+Pages en ligne & Avec une session de test sur Vercel~: accueil, catalogue, Ma croix, programmation et abonnement répondent (code~200). & Réussi \\
+\hline
+Code & Le compilateur TypeScript ne signale aucune erreur~; la construction de production (\texttt{next build}) réussit. & Réussi \\
+\hline
+\end{tabular}
+\end{SingleSpace}
+\end{table}
+
+\section{Évaluation au regard des exigences}
+
+Le tableau~\ref{tab:criteres} reprend les exigences du chapitre~\ref{chap:analyse} et indique la preuve correspondante.
+
+\begin{table}[H]
+\centering
+\caption{Satisfaction des exigences}
+\label{tab:criteres}
+\begin{SingleSpace}
+\small
+\begin{tabular}{|>{\centering\arraybackslash}p{1.3cm}|>{\raggedright\arraybackslash}p{6.4cm}|>{\centering\arraybackslash}p{1.2cm}|>{\raggedright\arraybackslash}p{4.4cm}|}
+\hline
+\tete{N\textsuperscript{o}} & \tete{Exigence} & \tete{Statut} & \tete{Preuve} \\
+\hline
+ED2 & Une seule horloge & Oui & DCLOCK unique, U7 cadencé par U1 \\
+\hline
+ED3, EF1 & Quatre matrices, une image 16$\times$16 & Oui & Fig.~\ref{fig:ecran}, \ref{fig:spectacle} \\
+\hline
+ED4, EF4 & Animation dynamique et fluide & Oui & 2\,048 images à 31~images/s \\
+\hline
+ED5 & Montage simulé sous Proteus & Oui & Fig.~\ref{fig:schema-final}, \ref{fig:spectacle} \\
+\hline
+EF2, ENF3 & Données correctement interprétées & Oui & Tab.~\ref{tab:octets}, 204 fichiers identiques \\
+\hline
+EF7 & Dessiner et animer & Oui & Studio, fig.~\ref{fig:studio1} à \ref{fig:studio4} \\
+\hline
+EF8, ED6 & Fichiers envoyés à l'initiative de l'utilisateur & Oui & Section~\ref{sec:chargement} \\
+\hline
+ED7, RG1 & Droits respectés & Oui & Test des droits (403 et 200) \\
+\hline
+ENF4, ENF5 & En ligne, simple à utiliser & Oui & Vercel, Render~; publication en un clic \\
+\hline
+\end{tabular}
+\end{SingleSpace}
+\end{table}
+
+\section{Limites}
+
+\begin{itemize}
+  \item Le feu n'a été validé qu'en \textbf{simulation}~; un montage réel demanderait de programmer physiquement les EPROM et d'ajouter des résistances de limitation de courant.
+  \item L'écran est \textbf{monochrome}~; la cadence maximale (31~images/s) et la durée de la boucle (65,5~s) sont fixées par l'horloge et la taille des mémoires.
+  \item Le clic direct exige que l'agent tourne sur le poste Proteus~; sans lui, le chargement se fait par l'archive.
+  \item Les hébergements gratuits se mettent en veille~: le premier accès après une pause est lent.
+  \item Les paiements restent simulés.
+\end{itemize}
